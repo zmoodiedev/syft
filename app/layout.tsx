@@ -15,6 +15,7 @@ const baloo_2 = Fraunces({
   variable: "--font-baloo_2",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
+  style: ["normal", "italic"],
 });
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || '';
