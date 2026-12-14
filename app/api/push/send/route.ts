@@ -4,11 +4,19 @@ import { auth, db } from '@/lib/firebase-admin';
 import webpush from 'web-push';
 import { FieldValue } from 'firebase-admin/firestore';
 
-webpush.setVapidDetails(
-  process.env.VAPID_SUBJECT!,
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!,
-);
+// Configure lazily: calling setVapidDetails at module load crashes `next build`
+// in any environment where the VAPID keys aren't set (e.g. Vercel Preview).
+let vapidConfigured = false;
+function configureVapid(): boolean {
+  if (vapidConfigured) return true;
+  const subject = process.env.VAPID_SUBJECT;
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!subject || !publicKey || !privateKey) return false;
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+  vapidConfigured = true;
+  return true;
+}
 
 export async function POST(req: NextRequest) {
   const token = req.headers.get('Authorization')?.split('Bearer ')[1];
@@ -53,6 +61,11 @@ export async function POST(req: NextRequest) {
 
   const payload = messages[type];
   if (!payload) return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
+
+  if (!configureVapid()) {
+    console.warn('Push not sent: VAPID keys are not configured in this environment.');
+    return NextResponse.json({ ok: true });
+  }
 
   try {
     await webpush.sendNotification(subscription, JSON.stringify(payload));
