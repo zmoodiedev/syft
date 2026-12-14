@@ -153,7 +153,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     pathname !== '/terms-of-service' &&
                     pathname !== '/privacy-policy' &&
                     pathname !== '/cookie-preferences' &&
-                    pathname !== '/roadmap' &&
                     !pathname.includes('/signup') &&
                     !pathname.includes('/recipes/') &&
                     !pathname.includes('/profile/')) {

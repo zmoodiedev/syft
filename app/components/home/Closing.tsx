@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { InkButton } from './ui';
+import { InkButton } from '@/app/components/editorial/ui';
 
 export default function Closing() {
   return (

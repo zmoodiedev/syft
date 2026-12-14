@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import FaqList from '@/app/components/editorial/FaqList';
 
 const faqs = [
   {
@@ -27,47 +27,10 @@ const faqs = [
   },
   {
     q: 'Does Syft work on my phone?',
-    a: "Yes. Syft runs in any browser on any device, and you can add it to your home screen like an app. A dedicated mobile app is on the roadmap.",
+    a: "Yes. Syft runs in any browser on any device, and you can add it to your home screen like an app. A dedicated mobile app is in the works.",
   },
 ];
 
-function Item({ q, a, index }: { q: string; a: string; index: number }) {
-  const [open, setOpen] = useState(false);
-  const id = `faq-${index}`;
-
-  return (
-    <li className="border-b border-cast-iron/15">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls={id}
-        className="w-full flex items-baseline gap-5 py-6 text-left group"
-      >
-        <span className="flex-1 font-display text-xl lg:text-2xl font-medium text-cast-iron leading-snug group-hover:text-green transition-colors">
-          {q}
-        </span>
-        <span className="relative w-4 h-4 shrink-0 self-center" aria-hidden="true">
-          <span className="absolute top-1/2 left-0 w-4 h-[2px] -translate-y-1/2 bg-cast-iron rounded" />
-          <span className={`absolute left-1/2 top-0 h-4 w-[2px] -translate-x-1/2 bg-cast-iron rounded transition-transform duration-300 ${open ? 'scale-y-0' : ''}`} />
-        </span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            id={id}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <p className="pr-8 pb-7 text-steel leading-relaxed max-w-2xl">{a}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </li>
-  );
-}
 
 export default function HomeFAQ() {
   return (
@@ -92,17 +55,15 @@ export default function HomeFAQ() {
           </Link>
         </motion.div>
 
-        <motion.ol
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="lg:col-span-7 lg:col-start-6 border-t-2 border-cast-iron"
+          className="lg:col-span-7 lg:col-start-6"
         >
-          {faqs.map((f, i) => (
-            <Item key={f.q} q={f.q} a={f.a} index={i} />
-          ))}
-        </motion.ol>
+          <FaqList items={faqs} />
+        </motion.div>
       </div>
     </section>
   );

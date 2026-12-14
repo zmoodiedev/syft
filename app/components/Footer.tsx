@@ -11,7 +11,6 @@ const columns = [
     links: [
       { href: "/pricing", text: "Pricing" },
       { href: "/about", text: "Who we are" },
-      { href: "/roadmap", text: "Roadmap" },
       { href: "/contact", text: "Contact" },
     ],
   },
@@ -98,8 +97,7 @@ export default function Footer() {
 
       <div className="relative border-t border-cream/10">
         <div className="container mx-auto max-w-7xl px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-cream/40">
-          <span>© {new Date().getFullYear()} Syft. Made in Alberta, Canada.</span>
-          <span className="font-display italic text-sm text-cream/50">Supervised by Ollie and Arthur.</span>
+          <span>© {new Date().getFullYear()} Syft</span>
         </div>
       </div>
     </footer>

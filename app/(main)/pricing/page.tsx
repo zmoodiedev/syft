@@ -1,96 +1,89 @@
 'use client';
 
-import { FiCheck, FiX } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
 import { useState } from 'react';
 import { useDetectedCurrency, Currency } from '@/app/hooks/useDetectedCurrency';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
+import FaqList, { Faq } from '@/app/components/editorial/FaqList';
 
-
-interface PricingTier {
-  id: string;
+interface Plan {
+  id: 'free' | 'yearly' | 'monthly';
   name: string;
   priceUSD: number;
   priceCAD: number;
-  period: string;
+  unit?: string;
   description: string;
-  features: {
-    name: string;
-    included: boolean;
-    value?: string;
-  }[];
-  popular?: boolean;
+  note?: string;
 }
 
-const pricingTiers: PricingTier[] = [
+const plans: Plan[] = [
   {
     id: 'free',
     name: 'Free',
     priceUSD: 0,
     priceCAD: 0,
-    period: 'forever',
-    description: 'A good place to start.',
-    features: [
-      { name: 'Recipe Storage', included: true, value: 'Up to 15 recipes' },
-      { name: 'Basic Recipe Features', included: true },
-      { name: 'Recipe Sharing', included: false },
-      { name: 'Friends Network', included: false },
-      { name: 'Priority Support', included: false },
-    ],
+    description: 'Up to 15 recipes. No time limit, no card.',
   },
   {
     id: 'yearly',
-    name: 'Pro Yearly',
+    name: 'Pro, yearly',
     priceUSD: 24.99,
     priceCAD: 34.49,
-    period: 'per year',
-    description: 'Best value. About $2 a month.',
-    features: [
-      { name: 'Recipe Storage', included: true, value: 'Unlimited recipes' },
-      { name: 'Premium Recipe Features', included: true },
-      { name: 'Recipe Sharing', included: true },
-      { name: 'Friends Network', included: true },
-      { name: 'Priority Support', included: true },
-    ],
-    popular: true,
+    unit: 'year',
+    description: 'Unlimited recipes, friends and sharing. A year costs less than eight months of monthly.',
+    note: 'Best value',
   },
   {
     id: 'monthly',
-    name: 'Pro Monthly',
+    name: 'Pro, monthly',
     priceUSD: 3.49,
     priceCAD: 4.82,
-    period: 'per month',
-    description: 'Full access, cancel anytime.',
-    features: [
-      { name: 'Recipe Storage', included: true, value: 'Unlimited recipes' },
-      { name: 'Premium Recipe Features', included: true },
-      { name: 'Recipe Sharing', included: true },
-      { name: 'Friends Network', included: true },
-      { name: 'Priority Support', included: true },
-    ],
+    unit: 'month',
+    description: 'Everything in Pro. Cancel whenever you like.',
   },
 ];
 
-const faqItems = [
+const comparison: { label: string; free: boolean | string; pro: boolean | string }[] = [
+  { label: 'Recipes', free: 'Up to 15', pro: 'Unlimited' },
+  { label: 'Save from recipe sites, photos or by hand', free: true, pro: true },
+  { label: 'Categories, search and cook mode', free: true, pro: true },
+  { label: 'Friends', free: false, pro: true },
+  { label: "Send recipes into a friend's collection", free: false, pro: true },
+  { label: 'Priority support', free: false, pro: true },
+];
+
+const faqs: Faq[] = [
   {
     q: 'Can I change my plan anytime?',
-    a: 'Yes! You can upgrade, downgrade, or cancel your subscription at any time. Changes take effect at your next billing cycle.',
+    a: 'Yes. Upgrade, downgrade or cancel whenever you like. Changes take effect at your next billing cycle.',
   },
   {
     q: 'What happens to my recipes if I downgrade?',
-    a: "Your recipes are always safe. If you exceed the free tier limits, you'll have read-only access to extra recipes until you upgrade again.",
+    a: "Nothing gets deleted. If you have more than 15 recipes, the extras become read-only until you upgrade again.",
   },
   {
     q: 'Is there a free trial?',
-    a: 'The free tier gives you full access to core features. Upgrade anytime to unlock unlimited storage and social features.',
+    a: "No trial, because Free doesn't expire. Use it as long as you like, and upgrade when you want unlimited recipes and sharing.",
   },
   {
-    q: 'How secure is my payment information?',
-    a: 'We use industry-standard encryption and never store your payment details. All transactions are processed securely through our payment partners.',
+    q: 'How do payments work?',
+    a: 'Payments run through Stripe. Your card details never touch Syft\'s servers.',
   },
 ];
+
+function Check({ value }: { value: boolean | string }) {
+  if (typeof value === 'string') return <span className="font-semibold text-cast-iron">{value}</span>;
+  if (value) {
+    return (
+      <svg viewBox="0 0 20 20" className="w-5 h-5 text-green inline-block" fill="none" role="img" aria-label="Included">
+        <path d="M4.5 10.5l3.5 3.5 7.5-8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return <span className="text-steel/50" role="img" aria-label="Not included">–</span>;
+}
 
 export default function PricingPage() {
   const { user } = useAuth();
@@ -99,32 +92,31 @@ export default function PricingPage() {
 
   const currentPlan = user ? 'free' : null;
 
-  const formatPrice = (tier: PricingTier) => {
-    const price = currency === 'USD' ? tier.priceUSD : tier.priceCAD;
-    const symbol = currency === 'USD' ? '$' : 'C$';
+  const formatPrice = (plan: Plan) => {
+    const price = currency === 'USD' ? plan.priceUSD : plan.priceCAD;
     if (price === 0) return '$0';
-    return `${symbol}${price.toFixed(2)}`;
+    return `${currency === 'USD' ? '$' : 'C$'}${price.toFixed(2)}`;
   };
 
-  const getButtonText = (tierId: string) => {
-    if (checkoutLoading === tierId) return 'Redirecting...';
-    if (!user) return 'Get started';
-    if (currentPlan === tierId) return 'Current plan';
-    switch (tierId) {
+  const getButtonText = (planId: string) => {
+    if (checkoutLoading === planId) return 'Redirecting...';
+    if (!user) return planId === 'free' ? 'Start free' : 'Get started';
+    if (currentPlan === planId) return 'Current plan';
+    switch (planId) {
       case 'free':    return 'Downgrade to Free';
-      case 'monthly': return 'Upgrade — monthly';
-      case 'yearly':  return 'Upgrade — yearly';
+      case 'monthly': return 'Go monthly';
+      case 'yearly':  return 'Go yearly';
       default:        return 'Get started';
     }
   };
 
-  const isButtonDisabled = (tierId: string) =>
-    Boolean((user && currentPlan === tierId) || checkoutLoading);
+  const isButtonDisabled = (planId: string) =>
+    Boolean((user && currentPlan === planId) || checkoutLoading);
 
-  const handleUpgrade = async (tierId: string) => {
+  const handleUpgrade = async (planId: string) => {
     if (!user) { window.location.href = '/signup'; return; }
-    if (tierId === 'free') return;
-    setCheckoutLoading(tierId);
+    if (planId === 'free') return;
+    setCheckoutLoading(planId);
     try {
       const token = await user.getIdToken();
       const res = await fetch('/api/stripe/create-checkout-session', {
@@ -133,7 +125,7 @@ export default function PricingPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ planId: tierId as 'monthly' | 'yearly', currency }),
+        body: JSON.stringify({ planId: planId as 'monthly' | 'yearly', currency }),
       });
       const data = await res.json();
       if (data.url) {
@@ -149,150 +141,170 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-eggshell">
-      <div className="container mx-auto px-4 sm:px-6 py-16 md:py-24 max-w-6xl">
+    <div className="paper-grain bg-eggshell min-h-screen">
 
-        <motion.div
+      {/* Header */}
+      <div className="container mx-auto max-w-7xl px-6 pt-20 lg:pt-28 pb-12 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
+        <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-14"
+          className="lg:col-span-7 font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-[-0.035em]"
         >
-          <h1 className="text-4xl md:text-5xl font-bold text-cast-iron mb-4">
-            Simple, honest pricing
-          </h1>
-          <p className="text-steel text-lg max-w-xl mx-auto mb-10">
-            Free to start. Upgrade when you&apos;re ready for more.
+          Free to start.
+          <br />
+          Cheap to keep.
+        </motion.h1>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="lg:col-span-4 lg:col-start-9"
+        >
+          <p className="text-lg text-steel leading-relaxed mb-6">
+            Save your first 15 recipes for free. Go Pro when you want more room and your friends in the mix.
           </p>
-
-          <div className="inline-flex bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+          <div className="flex items-center gap-1 text-sm" role="group" aria-label="Currency">
+            <span className="text-steel mr-2">Prices in</span>
             {(['USD', 'CAD'] as Currency[]).map((c) => (
               <button
                 key={c}
                 onClick={() => setCurrency(c)}
-                className={`px-5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                aria-pressed={currency === c}
+                className={`px-2 py-1 font-bold underline-offset-[6px] decoration-2 transition-colors ${
                   currency === c
-                    ? 'bg-cast-iron text-white'
+                    ? 'text-cast-iron underline decoration-tomato'
                     : 'text-steel hover:text-cast-iron'
                 }`}
               >
-                {c === 'USD' ? 'USD ($)' : 'CAD (C$)'}
+                {c}
               </button>
             ))}
           </div>
         </motion.div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-          {pricingTiers.map((tier, i) => (
-            <motion.div
-              key={tier.id}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className={`relative rounded-2xl p-8 flex flex-col ${
-                tier.popular
-                  ? 'bg-cast-iron shadow-xl ring-1 ring-light-green/40 md:-mt-4'
-                  : 'bg-white shadow-sm border border-gray-100'
-              }`}
-            >
-              {tier.popular && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                  <span className="bg-light-green text-white text-xs font-semibold px-4 py-1.5 rounded-full">
-                    Most Popular
-                  </span>
-                </div>
-              )}
-
-              <div className="mb-8">
-                <h3 className={`text-lg font-bold mb-4 ${tier.popular ? 'text-white' : 'text-cast-iron'}`}>
-                  {tier.name}
-                </h3>
-                <div className="flex items-baseline gap-1 mb-2">
-                  <span className={`text-5xl font-bold ${tier.popular ? 'text-white' : 'text-cast-iron'}`}>
-                    {formatPrice(tier)}
-                  </span>
-                  <span className={`text-sm ${tier.popular ? 'text-white/50' : 'text-steel'}`}>
-                    /{tier.period}{tier.priceUSD > 0 ? ` · ${currency}` : ''}
-                  </span>
-                </div>
-                <p className={`text-sm leading-relaxed ${tier.popular ? 'text-white/55' : 'text-steel'}`}>
-                  {tier.description}
-                </p>
-              </div>
-
-              <ul className="space-y-3.5 mb-8 flex-1">
-                {tier.features.map((feature, j) => (
-                  <li key={j} className="flex items-start gap-3">
-                    <span className="flex-shrink-0 mt-0.5">
-                      {feature.included
-                        ? <FiCheck className={`h-4 w-4 ${tier.popular ? 'text-light-green' : 'text-light-green'}`} />
-                        : <FiX className={`h-4 w-4 ${tier.popular ? 'text-white/25' : 'text-gray-300'}`} />
-                      }
-                    </span>
-                    <span className={`text-sm ${
-                      feature.included
-                        ? tier.popular ? 'text-white/85' : 'text-cast-iron'
-                        : tier.popular ? 'text-white/30' : 'text-gray-400'
-                    }`}>
-                      {feature.value ?? feature.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                onClick={() => handleUpgrade(tier.id)}
-                disabled={isButtonDisabled(tier.id)}
-                className={`w-full py-3 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  tier.popular
-                    ? 'bg-light-green text-white hover:bg-green'
-                    : tier.id === 'free'
-                      ? 'bg-eggshell text-cast-iron border border-gray-200 hover:bg-gray-100'
-                      : 'bg-cast-iron text-white hover:bg-cast-iron/80'
-                }`}
+      {/* The menu */}
+      <div className="container mx-auto max-w-7xl px-6">
+        <ul className="border-t-2 border-cast-iron">
+          {plans.map((plan, i) => {
+            const featured = plan.id === 'yearly';
+            return (
+              <motion.li
+                key={plan.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.15 + i * 0.08 }}
+                className="border-b border-cast-iron/15 py-8 lg:py-10 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 md:gap-12 items-center"
               >
-                {getButtonText(tier.id)}
-              </button>
-            </motion.div>
-          ))}
-        </div>
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-4">
+                    <h2 className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] shrink-0">
+                      {plan.name}
+                    </h2>
+                    {plan.note && (
+                      <span className="hidden sm:inline text-sm font-bold text-tomato shrink-0">{plan.note}</span>
+                    )}
+                    <span className="flex-1 min-w-6 border-b-2 border-dotted border-cast-iron/25 -translate-y-1.5" aria-hidden="true" />
+                    <span className="shrink-0 text-right">
+                      <span className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] tabular-nums">
+                        {formatPrice(plan)}
+                      </span>
+                      {plan.unit && <span className="block sm:inline text-steel text-sm sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-steel leading-relaxed max-w-xl">
+                    {plan.note && <span className="sm:hidden font-bold text-tomato">{plan.note}. </span>}
+                    {plan.description}
+                  </p>
+                </div>
 
+                <button
+                  onClick={() => handleUpgrade(plan.id)}
+                  disabled={isButtonDisabled(plan.id)}
+                  className={`justify-self-start md:justify-self-end md:w-44 rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato ${
+                    featured
+                      ? 'bg-cast-iron text-cream shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)]'
+                      : 'border-2 border-cast-iron/20 text-cast-iron enabled:hover:border-cast-iron'
+                  }`}
+                >
+                  {getButtonText(plan.id)}
+                </button>
+              </motion.li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Comparison */}
+      <section className="container mx-auto max-w-7xl px-6 pt-24 lg:pt-32 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <motion.h2
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="lg:col-span-4 font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
+        >
+          What&apos;s included
+        </motion.h2>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="lg:col-span-7 lg:col-start-6"
+        >
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b-2 border-cast-iron">
+                <th scope="col" className="py-3 font-normal"><span className="sr-only">Feature</span></th>
+                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-cast-iron">Free</th>
+                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-cast-iron">Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map((row) => (
+                <tr key={row.label} className="border-b border-cast-iron/15">
+                  <th scope="row" className="py-4 pr-4 font-normal text-steel leading-snug">{row.label}</th>
+                  <td className="py-4 text-center text-sm"><Check value={row.free} /></td>
+                  <td className="py-4 text-center text-sm"><Check value={row.pro} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </motion.div>
+      </section>
+
+      {/* Billing questions */}
+      <section className="container mx-auto max-w-7xl px-6 py-24 lg:py-32 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="mt-24"
+          className="lg:col-span-4"
         >
-          <h2 className="text-3xl font-bold text-cast-iron text-center mb-12">
-            Questions &amp; answers
+          <h2 className="font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance mb-6">
+            Billing questions
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {faqItems.map((item, i) => (
-              <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-                <h3 className="text-base font-semibold text-cast-iron mb-2">{item.q}</h3>
-                <p className="text-steel text-sm leading-relaxed">{item.a}</p>
-              </div>
-            ))}
-          </div>
+          <p className="text-steel text-lg leading-relaxed mb-6">Anything else on your mind?</p>
+          <Link
+            href="/contact"
+            className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-[6px] hover:decoration-[3px]"
+          >
+            Get in touch
+          </Link>
         </motion.div>
-
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center mt-16"
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="lg:col-span-7 lg:col-start-6"
         >
-          <p className="text-steel text-sm">
-            Still have questions?{' '}
-            <Link href="/contact" className="text-light-green font-semibold hover:underline">
-              Get in touch →
-            </Link>
-          </p>
+          <FaqList items={faqs} />
         </motion.div>
-
-      </div>
+      </section>
     </div>
   );
 }
