@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { FiUser, FiSettings, FiUserPlus, FiUserCheck, FiBell, FiX } from 'react-icons/fi';
+import Link from 'next/link';
+import { FiUserPlus, FiUserCheck, FiX } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
@@ -14,13 +15,69 @@ import { getUserRecipes, getUserStats } from '@/app/lib/recipe';
 import { getUserNotifications, getUnreadNotificationCount, markAllNotificationsAsRead } from '@/app/lib/notification';
 import { UserProfile, UserRelationship, UserStats, Notification } from '@/app/models/User';
 import { Recipe } from '@/app/models/Recipe';
-import UserTierBadge from '@/app/components/UserTierBadge';
-import Button from '@/app/components/Button';
+import { InkButton } from '@/app/components/editorial/ui';
 import NotificationItem from '@/app/components/NotificationItem';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { toast } from 'react-hot-toast';
+
+const pillInk =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+const pillOutline =
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-5 py-2.5 font-bold transition-colors hover:border-cast-iron/50 disabled:opacity-60 disabled:hover:border-cast-iron/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+const pillSmall =
+  'inline-flex items-center gap-1.5 rounded-full border-2 border-cast-iron/15 text-cast-iron px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-cast-iron/40 disabled:opacity-60 disabled:hover:border-cast-iron/15';
+
+function Avatar({ src, name, size }: { src?: string | null; name: string; size: number }) {
+  return (
+    <span
+      className="block rounded-full overflow-hidden bg-tomato/15 shrink-0"
+      style={{ width: size, height: size }}
+    >
+      {src ? (
+        <Image src={src} alt="" width={size} height={size} className="h-full w-full object-cover" />
+      ) : (
+        <span
+          className="h-full w-full flex items-center justify-center font-display font-semibold text-tomato"
+          style={{ fontSize: size * 0.42 }}
+          aria-hidden="true"
+        >
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The big profile portrait: a print taped to the page. */
+function Portrait({ src, name }: { src?: string | null; name: string }) {
+  return (
+    <div className="relative w-32 sm:w-40 shrink-0 -rotate-2">
+      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rotate-3 w-16 h-5 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
+      <div className="aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(44,26,14,0.55)] border border-cast-iron/10">
+        <div className="relative h-full w-full rounded-[3px] overflow-hidden bg-tomato/15">
+          {src ? (
+            <Image src={src} alt={name} fill sizes="160px" className="object-cover" priority />
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-tomato text-6xl" aria-hidden="true">
+              {name.charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="py-14 max-w-md">
+      <h2 className="font-display font-semibold text-cast-iron text-3xl leading-[1.05] tracking-[-0.02em] mb-3 text-balance">{title}</h2>
+      {children}
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const { id } = useParams();
@@ -334,91 +391,76 @@ export default function ProfilePage() {
   };
 
   
+  const name = profile?.displayName || 'User';
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-eggshell">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl pt-10">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
-            <div className="h-28 w-28 rounded-2xl bg-stone-300 animate-pulse ring-4 ring-eggshell flex-shrink-0" />
-            <div className="flex-1 sm:pb-1 space-y-2">
-              <div className="h-6 bg-stone-200 rounded-full w-40 animate-pulse" />
-              <div className="h-4 bg-stone-200 rounded-full w-64 animate-pulse" />
-            </div>
-          </div>
-          <div className="flex items-start gap-6 pb-6">
-            <div className="flex-1 h-4 bg-stone-200 rounded-full w-48 animate-pulse mt-1" />
-            <div className="flex gap-6 flex-shrink-0">
-              <div className="flex flex-col items-center gap-1">
-                <div className="h-2.5 w-12 bg-stone-200 rounded-full animate-pulse" />
-                <div className="h-7 w-8 bg-stone-200 rounded-lg animate-pulse" />
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <div className="h-2.5 w-12 bg-stone-200 rounded-full animate-pulse" />
-                <div className="h-7 w-8 bg-stone-200 rounded-lg animate-pulse" />
-              </div>
-            </div>
+      <div className="min-h-screen bg-eggshell" aria-busy="true">
+        <div className="container mx-auto max-w-6xl px-6 pt-12 sm:pt-16 pb-10 flex flex-col sm:flex-row sm:items-end gap-8">
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-[6px] bg-cast-iron/10 animate-pulse -rotate-2" />
+          <div className="flex-1 space-y-4">
+            <div className="h-12 w-72 max-w-full bg-cast-iron/10 rounded-lg animate-pulse" />
+            <div className="h-4 w-48 bg-cast-iron/10 rounded-full animate-pulse" />
           </div>
         </div>
+        <div className="border-b border-cast-iron/15" />
       </div>
     );
   }
-  
+
   if (!profile) {
     return (
-      <div className="min-h-screen bg-eggshell flex flex-col items-center justify-center gap-3">
-        <div className="w-14 h-14 bg-cast-iron/10 rounded-2xl flex items-center justify-center">
-          <i className="fa-solid fa-user-slash text-cast-iron text-xl" />
+      <div className="min-h-[70vh] bg-eggshell">
+        <div className="container mx-auto max-w-6xl px-6 pt-16">
+          <EmptyState title="We couldn't find that cook.">
+            <p className="text-steel mb-6">This profile doesn&apos;t exist, or it was deleted.</p>
+            <InkButton href="/">Back to Syft</InkButton>
+          </EmptyState>
         </div>
-        <h1 className="text-2xl font-bold text-cast-iron">User not found</h1>
-        <p className="text-steel text-sm">This profile doesn&apos;t exist.</p>
       </div>
     );
   }
 
   if (profileAccessDenied) {
     return (
-      <div className="min-h-screen bg-eggshell flex flex-col items-center justify-center px-4">
-        <div className="flex flex-col items-center text-center max-w-sm">
-          <div className="h-28 w-28 rounded-2xl overflow-hidden bg-light-green flex-shrink-0 shadow-sm mb-5">
-            {profile.photoURL ? (
-              <Image
-                src={profile.photoURL}
-                alt={profile.displayName || 'User'}
-                width={112}
-                height={112}
-                className="h-full w-full object-cover"
-              />
+      <div className="min-h-[70vh] bg-eggshell">
+        <div className="container mx-auto max-w-6xl px-6 pt-16 pb-20 flex flex-col sm:flex-row sm:items-center gap-10">
+          <Portrait src={profile.photoURL} name={name} />
+          <div className="max-w-md">
+            <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.035em] mb-4 break-words">
+              {name}
+            </h1>
+            <p className="text-steel leading-relaxed mb-7">
+              Profiles are private. Add {profile.displayName || 'them'} as a friend to see their recipes.
+            </p>
+            {user ? (
+              relationship?.isPendingFriend ? (
+                <button className={pillOutline} disabled>
+                  <FiUserCheck className="w-4 h-4" aria-hidden="true" />
+                  Request sent
+                </button>
+              ) : (
+                <button className={pillInk} onClick={handleSendFriendRequest}>
+                  <FiUserPlus className="w-4 h-4" aria-hidden="true" />
+                  Add friend
+                </button>
+              )
             ) : (
-              <div className="h-full w-full flex items-center justify-center">
-                <FiUser className="h-12 w-12 text-white" />
-              </div>
+              <InkButton href="/login">Sign in to connect</InkButton>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-cast-iron mb-1">{profile.displayName || 'User'}</h1>
-          <div className="flex items-center justify-center gap-1.5 text-steel mb-6">
-            <i className="fa-solid fa-lock text-xs" />
-            <p className="text-sm">Add {profile.displayName || 'this user'} as a friend to view their profile.</p>
-          </div>
-          {user ? (
-            relationship?.isPendingFriend ? (
-              <Button variant="secondary" className="flex items-center gap-2" disabled>
-                <FiUserCheck size={15} />
-                Request Sent
-              </Button>
-            ) : (
-              <Button variant="secondary" className="flex items-center gap-2" onClick={handleSendFriendRequest}>
-                <FiUserPlus size={15} />
-                Add Friend
-              </Button>
-            )
-          ) : (
-            <Button variant="primary" href="/login">Sign in to connect</Button>
-          )}
         </div>
       </div>
     );
   }
-  
+
+  const tabs = ([
+    { id: 'recipes',       label: 'Recipes',       count: userStats.recipeCount, badge: 0, show: true },
+    { id: 'friends',       label: 'Friends',       count: userStats.friendCount, badge: 0, show: isOwnProfile || profile.friendsVisibility === 'public' || !!(relationship?.isFriend) },
+    { id: 'categories',    label: 'Categories',    count: null, badge: 0, show: isOwnProfile },
+    { id: 'notifications', label: 'Notifications', count: null, badge: unreadNotificationCount, show: isOwnProfile },
+  ] as { id: string; label: string; count: number | null; badge: number; show: boolean }[]).filter(t => t.show);
+
   return (
     <>
       <UpgradeModal
@@ -447,362 +489,315 @@ export default function ProfilePage() {
 
       <div className="min-h-screen bg-eggshell">
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4 }}
+        {/* Masthead */}
+        <motion.header
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="container mx-auto max-w-6xl px-6 pt-12 sm:pt-16 pb-10"
         >
-          <div className="container mx-auto px-4 sm:px-6 max-w-6xl pt-10">
-            <div className="flex flex-col items-center sm:flex-row sm:items-center gap-4 mb-4">
-              <div className="h-28 w-28 rounded-2xl overflow-hidden bg-light-green flex-shrink-0 shadow-sm">
-                {profile.photoURL ? (
-                  <Image
-                    src={profile.photoURL}
-                    alt={profile.displayName || 'User'}
-                    width={112}
-                    height={112}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center">
-                    <FiUser className="h-12 w-12 text-white" />
-                  </div>
-                )}
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)_auto] gap-8 lg:gap-12 items-end">
+            <Portrait src={profile.photoURL} name={name} />
 
-              <div className="flex-1 sm:pb-1 flex flex-col items-center sm:items-start sm:flex-row sm:justify-between gap-3 w-full">
-                <div className="text-center sm:text-left">
-                  <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                    <h1 className="text-2xl font-bold text-cast-iron leading-tight">{profile.displayName || 'User'}</h1>
-                    {isOwnProfile && <UserTierBadge tier={profile.tier} />}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {isOwnProfile ? (
-                    <>
-                      <Button variant="secondary" className="flex items-center gap-2" href="/profile/edit">
-                        <FiSettings size={15} />
-                        Edit profile
-                      </Button>
-                      <Button variant="primary" className="flex items-center gap-1.5" href="/add-recipe">
-                        + New recipe
-                      </Button>
-                    </>
+            <div className="min-w-0">
+              <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.035em] break-words text-balance">
+                {name}
+              </h1>
+              {profile.bio && (
+                <p className="mt-4 text-lg text-steel leading-relaxed max-w-xl">{profile.bio}</p>
+              )}
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-steel">
+                <span>
+                  <span className="font-display text-2xl font-semibold text-cast-iron tabular-nums mr-1.5">{userStats.recipeCount}</span>
+                  {userStats.recipeCount === 1 ? 'recipe' : 'recipes'}
+                </span>
+                {isOwnProfile && (
+                  <span>
+                    <span className="font-display text-2xl font-semibold text-cast-iron tabular-nums mr-1.5">{userStats.friendCount}</span>
+                    {userStats.friendCount === 1 ? 'friend' : 'friends'}
+                  </span>
+                )}
+                {isOwnProfile && (
+                  profile.tier === 'Free' ? (
+                    <span>
+                      Free plan.{' '}
+                      <Link href="/pricing" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                        Go Pro
+                      </Link>
+                    </span>
                   ) : (
-                    <>
-                      {relationship && !relationship.isFriend && !relationship.isPendingFriend && (
-                        <Button variant="secondary" className="flex items-center gap-2" onClick={handleSendFriendRequest}>
-                          <FiUserPlus size={15} />
-                          Add Friend
-                        </Button>
-                      )}
-                      {relationship && relationship.isPendingFriend && (
-                        <Button variant="secondary" className="flex items-center gap-2" disabled>
-                          <FiUserCheck size={15} />
-                          Request Sent
-                        </Button>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
+                    <span className="font-bold text-cast-iron">{profile.tier === 'Pro' ? 'Syft Pro' : profile.tier}</span>
+                  )
+                )}
+              </p>
             </div>
 
-            <div className="flex flex-col items-center sm:flex-row sm:items-start gap-4 sm:gap-6 pb-6">
-              <div className="flex-1 text-center sm:text-left">
-                {profile.bio && (
-                  <p className="text-steel">{profile.bio}</p>
-                )}
-              </div>
-              <div className="flex gap-6 flex-shrink-0">
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-semibold text-steel/50 uppercase tracking-wider mb-0.5">Recipes</span>
-                  <span className="text-2xl font-bold text-cast-iron">{userStats.recipeCount}</span>
-                </div>
-                {isOwnProfile && (
-                  <div className="flex flex-col items-center">
-                    <span className="text-xs font-semibold text-steel/50 uppercase tracking-wider mb-0.5">Friends</span>
-                    <span className="text-2xl font-bold text-cast-iron">{userStats.friendCount}</span>
-                  </div>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {isOwnProfile ? (
+                <>
+                  <Link href="/profile/edit" className={pillOutline}>Edit profile</Link>
+                  <Link href="/add-recipe" className={pillInk}>Add a recipe</Link>
+                </>
+              ) : (
+                <>
+                  {relationship && !relationship.isFriend && !relationship.isPendingFriend && (
+                    <button className={pillInk} onClick={handleSendFriendRequest}>
+                      <FiUserPlus className="w-4 h-4" aria-hidden="true" />
+                      Add friend
+                    </button>
+                  )}
+                  {relationship && relationship.isPendingFriend && (
+                    <button className={pillOutline} disabled>
+                      <FiUserCheck className="w-4 h-4" aria-hidden="true" />
+                      Request sent
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </div>
-        </motion.div>
+        </motion.header>
 
-        <div className="border-b border-stone-200">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.08 }}
-            className="container mx-auto px-4 sm:px-6 max-w-6xl relative"
-          >
-            <div className={`absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-eggshell to-transparent z-10 flex items-center pointer-events-none md:hidden transition-opacity duration-200 ${showLeftScroll ? 'opacity-100' : 'opacity-0'}`}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-steel ml-1" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-            </div>
-
-            <nav ref={tabsContainerRef} className="flex overflow-x-auto hide-scrollbar">
-              {([
-                { id: 'recipes',       label: 'Recipes',       badge: 0,                      show: true },
-                { id: 'categories',    label: 'Categories',    badge: 0,                      show: isOwnProfile },
-                { id: 'friends',       label: `Friends${userStats.friendCount > 0 ? ` (${userStats.friendCount})` : ''}`, badge: 0, show: isOwnProfile || (profile as UserProfile).friendsVisibility === 'public' || !!(relationship?.isFriend) },
-                { id: 'notifications', label: 'Notifications', badge: unreadNotificationCount, show: isOwnProfile },
-              ] as { id: string; label: string; badge: number; show: boolean }[])
-                .filter(t => t.show)
-                .map(t => (
+        {/* Tabs */}
+        <div className="border-t-2 border-cast-iron border-b border-b-cast-iron/15">
+          <div className="container mx-auto max-w-6xl px-6 relative">
+            <div className={`absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-eggshell to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showLeftScroll ? 'opacity-100' : 'opacity-0'}`} />
+            <nav ref={tabsContainerRef} role="tablist" aria-label="Profile sections" className="flex gap-7 overflow-x-auto hide-scrollbar">
+              {tabs.map(t => {
+                const active = activeTab === t.id;
+                return (
                   <button
                     key={t.id}
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => setActiveTab(t.id)}
-                    className={`py-3.5 px-4 mr-1 border-b-2 text-sm font-medium whitespace-nowrap flex-shrink-0 transition-colors flex items-center gap-1.5 ${
-                      activeTab === t.id
-                        ? 'border-cast-iron text-cast-iron'
-                        : 'border-transparent text-steel hover:text-cast-iron'
+                    className={`relative py-4 font-bold whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors ${
+                      active ? 'text-cast-iron' : 'text-steel hover:text-cast-iron'
                     }`}
                   >
                     {t.label}
+                    {t.count !== null && t.count > 0 && (
+                      <span className="text-sm font-normal text-steel tabular-nums">{t.count}</span>
+                    )}
                     {t.badge > 0 && (
-                      <span className="inline-flex items-center justify-center w-4 h-4 text-[0.6875rem] font-bold text-white bg-light-green rounded-full">
+                      <span className="min-w-5 h-5 px-1.5 rounded-full bg-tomato text-white text-xs font-bold flex items-center justify-center tabular-nums">
                         {t.badge}
                       </span>
                     )}
+                    <span
+                      className={`absolute left-0 right-0 -bottom-px h-[3px] rounded-full bg-tomato transition-transform duration-300 origin-left ${active ? 'scale-x-100' : 'scale-x-0'}`}
+                      aria-hidden="true"
+                    />
                   </button>
-                ))}
+                );
+              })}
             </nav>
-
-            <div className={`absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-eggshell to-transparent z-10 flex items-center justify-end pointer-events-none md:hidden transition-opacity duration-200 ${showRightScroll ? 'opacity-100' : 'opacity-0'}`}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-steel mr-1" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-              </svg>
-            </div>
-          </motion.div>
+            <div className={`absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-eggshell to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showRightScroll ? 'opacity-100' : 'opacity-0'}`} />
+          </div>
         </div>
 
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.4, delay: 0.12 }}
-          className="container mx-auto px-4 sm:px-6 py-6 max-w-6xl"
+          key={activeTab}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          role="tabpanel"
+          className="container mx-auto max-w-6xl px-6 py-10 pb-24"
         >
 
           {activeTab === 'recipes' && (
             recipes.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {recipes.map((recipe, i) => (
                     <RecipeCard key={recipe.id} recipe={recipe} priority={i < 4} />
                   ))}
                 </div>
                 {hasMoreRecipes && (
-                  <div className="text-center mt-6">
-                    <Button variant="secondary" onClick={loadMoreRecipes} disabled={loadingMoreRecipes}>
-                      {loadingMoreRecipes ? 'Loading...' : 'Load more'}
-                    </Button>
+                  <div className="mt-10 flex justify-center">
+                    <button className={pillOutline} onClick={loadMoreRecipes} disabled={loadingMoreRecipes}>
+                      {loadingMoreRecipes ? 'Loading...' : 'Show more recipes'}
+                    </button>
                   </div>
                 )}
               </>
+            ) : isOwnProfile ? (
+              <EmptyState title="Your cookbook is empty.">
+                <p className="text-steel mb-7">Paste a link, snap a photo, or type one in. It takes about ten seconds.</p>
+                <InkButton href="/add-recipe">Add your first recipe</InkButton>
+              </EmptyState>
             ) : (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <div className="w-12 h-12 bg-tomato/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <i className="fa-solid fa-utensils text-tomato" />
+              <EmptyState title="Nothing here yet.">
+                <p className="text-steel">{name} hasn&apos;t added any recipes.</p>
+              </EmptyState>
+            )
+          )}
+
+          {activeTab === 'friends' && (
+            isOwnProfile && userProfile?.tier === 'Free' ? (
+              userProfile?.subscriptionLapsedAt ? (
+                <EmptyState title="Your friends are waiting.">
+                  <p className="text-steel mb-7">
+                    {userStats.friendCount > 0 && <>You had {userStats.friendCount} {userStats.friendCount === 1 ? 'friend' : 'friends'} on Pro. </>}
+                    Reactivate Pro to reconnect and keep sharing recipes.
+                  </p>
+                  <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Reactivate Pro</button>
+                </EmptyState>
+              ) : (
+                <EmptyState title="Friends is a Pro feature.">
+                  <p className="text-steel mb-7">Add friends, send each other recipes and browse each other&apos;s cookbooks.</p>
+                  <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Upgrade to Pro</button>
+                </EmptyState>
+              )
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <div className="lg:col-span-7 min-w-0">
+                  {(() => {
+                    const displayFriends = isOwnProfile ? friends : profileFriends;
+                    const canSeeFriends = isOwnProfile || profile.friendsVisibility === 'public' || !!relationship?.isFriend;
+                    if (canSeeFriends && displayFriends.length > 0) {
+                      return (
+                        <ul className="border-t-2 border-cast-iron">
+                          {displayFriends.map(friend => (
+                            <li key={friend.id} className="flex items-center gap-4 py-4 border-b border-cast-iron/15">
+                              <Link href={`/profile/${friend.id}`} className="flex items-center gap-4 flex-1 min-w-0 group">
+                                <Avatar src={friend.photoURL} name={friend.displayName || 'User'} size={44} />
+                                <span className="font-bold text-cast-iron truncate group-hover:underline decoration-tomato decoration-2 underline-offset-4">
+                                  {friend.displayName || 'User'}
+                                </span>
+                              </Link>
+                              <div className="shrink-0">
+                                {isOwnProfile ? (
+                                  <button
+                                    onClick={() => setFriendToRemove({ id: friend.id, name: friend.displayName || 'this friend' })}
+                                    className="text-sm font-bold text-steel hover:text-tomato transition-colors px-2 py-1"
+                                  >
+                                    Remove
+                                  </button>
+                                ) : friend.id === user?.uid ? null : (
+                                  friends.some(f => f.id === friend.id) ? (
+                                    <span className="text-sm text-steel px-2">Friends</span>
+                                  ) : sentRequestIds.has(friend.id) || outgoingRequests.some(r => r.receiverId === friend.id) ? (
+                                    <button className={pillSmall} disabled>
+                                      <FiUserCheck className="w-3.5 h-3.5" aria-hidden="true" />Sent
+                                    </button>
+                                  ) : (
+                                    <button
+                                      className={pillSmall}
+                                      onClick={async () => {
+                                        if (userProfile?.tier === 'Free') { setShowUpgradeModal(true); return; }
+                                        try {
+                                          await sendFriendRequest(friend.id);
+                                          setSentRequestIds(prev => new Set([...prev, friend.id]));
+                                          toast.success('Friend request sent');
+                                        } catch {
+                                          toast.error('Failed to send friend request');
+                                        }
+                                      }}
+                                    >
+                                      <FiUserPlus className="w-3.5 h-3.5" aria-hidden="true" />Add friend
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    return (
+                      <EmptyState
+                        title={profile.friendsVisibility === 'private' && !isOwnProfile && !relationship?.isFriend
+                          ? 'Their friends list is private.'
+                          : isOwnProfile ? 'No friends yet.' : 'No friends to show.'}
+                      >
+                        {isOwnProfile && <p className="text-steel">Search for someone you cook with and send them a request.</p>}
+                      </EmptyState>
+                    );
+                  })()}
+
+                  {isOwnProfile && outgoingRequests.length > 0 && (
+                    <div className="mt-12">
+                      <h2 className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em] mb-4">Waiting to hear back</h2>
+                      <ul className="border-t border-cast-iron/15">
+                        {outgoingRequests.map(request => (
+                          <li key={request.id} className="flex items-center gap-4 py-4 border-b border-cast-iron/15">
+                            <Avatar src={request.receiverPhotoURL} name={request.receiverName || 'User'} size={44} />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-bold text-cast-iron truncate">{request.receiverName || 'User'}</p>
+                              <p className="text-sm text-steel">Request sent</p>
+                            </div>
+                            <button
+                              onClick={() => cancelFriendRequest(request.id)}
+                              className="shrink-0 text-sm font-bold text-steel hover:text-tomato transition-colors px-2 py-1"
+                            >
+                              Cancel
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
-                <h3 className="text-base font-bold text-cast-iron mb-1">
-                  {isOwnProfile ? 'No recipes yet' : `${profile.displayName || 'This user'} hasn't shared any recipes`}
-                </h3>
+
                 {isOwnProfile && (
-                  <Button variant="secondary" href="/add-recipe" className="mt-4">
-                    Add your first recipe
-                  </Button>
+                  <aside className="lg:col-span-5 min-w-0">
+                    <AddFriend />
+                  </aside>
                 )}
               </div>
             )
           )}
 
-          {activeTab === 'friends' && (
-            <>
-              {isOwnProfile && userProfile?.tier === 'Free' ? (
-                userProfile?.subscriptionLapsedAt ? (
-                  <div className="text-center py-14">
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-100 mb-4">
-                      <FiUserPlus className="w-6 h-6 text-amber-600" />
-                    </div>
-                    <h3 className="text-base font-bold text-cast-iron mb-2">Your friends are waiting</h3>
-                    {userStats.friendCount > 0 && (
-                      <p className="text-sm text-steel max-w-xs mx-auto mb-1">
-                        You had {userStats.friendCount} {userStats.friendCount === 1 ? 'friend' : 'friends'} while on Pro.
-                      </p>
-                    )}
-                    <p className="text-sm text-steel max-w-xs mx-auto mb-6">
-                      Reactivate Pro to reconnect and keep sharing recipes.
-                    </p>
-                    <Button variant="primary" onClick={() => setShowUpgradeModal(true)}>
-                      Reactivate Pro
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="text-center py-14">
-                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-light-green/10 mb-4">
-                      <FiUserPlus className="w-6 h-6 text-light-green" />
-                    </div>
-                    <h3 className="text-base font-bold text-cast-iron mb-2">Friends is a Pro feature</h3>
-                    <p className="text-sm text-steel max-w-xs mx-auto mb-6">
-                      Add friends, share recipes, and browse each other&apos;s collections on Pro.
-                    </p>
-                    <Button variant="primary" onClick={() => setShowUpgradeModal(true)}>
-                      Upgrade to Pro
-                    </Button>
-                  </div>
-                )
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                    {(() => {
-                      const displayFriends = isOwnProfile ? friends : profileFriends;
-                      const canSeeFriends = isOwnProfile ||
-                        (profile as UserProfile).friendsVisibility === 'public' ||
-                        !!relationship?.isFriend;
-                      if (canSeeFriends && displayFriends.length > 0) {
-                        return displayFriends.map(friend => (
-                          <div key={friend.id} className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-stone-100 hover:border-stone-200 transition-colors">
-                            <div className="h-10 w-10 rounded-full overflow-hidden bg-light-green/10 flex-shrink-0 flex items-center justify-center">
-                              {friend.photoURL ? (
-                                <Image src={friend.photoURL} alt={friend.displayName || 'Friend'} width={40} height={40} className="h-full w-full object-cover" />
-                              ) : (
-                                <FiUser className="h-5 w-5 text-light-green" />
-                              )}
-                            </div>
-                            <p className="flex-1 text-sm font-medium text-cast-iron truncate">{friend.displayName || 'User'}</p>
-                            <div className="flex items-center gap-1.5 flex-shrink-0">
-                              {isOwnProfile ? (
-                                <>
-                                  <Button variant="outline" size="sm" href={`/profile/${friend.id}`} className="text-xs">View</Button>
-                                  <button
-                                    onClick={() => setFriendToRemove({ id: friend.id, name: friend.displayName || 'this friend' })}
-                                    className="text-xs font-medium text-steel/50 hover:text-tomato transition-colors px-2 py-1"
-                                  >
-                                    Remove
-                                  </button>
-                                </>
-                              ) : friend.id === user?.uid ? null : (
-                                friends.some(f => f.id === friend.id) ? (
-                                  <span className="text-xs font-medium text-steel/50 px-2 py-1">Friends</span>
-                                ) : sentRequestIds.has(friend.id) || outgoingRequests.some(r => r.receiverId === friend.id) ? (
-                                  <Button variant="outline" size="sm" className="text-xs" disabled>
-                                    <FiUserCheck size={12} className="mr-1" />Sent
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="text-xs flex items-center gap-1"
-                                    onClick={async () => {
-                                      if (userProfile?.tier === 'Free') { setShowUpgradeModal(true); return; }
-                                      try {
-                                        await sendFriendRequest(friend.id);
-                                        setSentRequestIds(prev => new Set([...prev, friend.id]));
-                                        toast.success('Friend request sent');
-                                      } catch {
-                                        toast.error('Failed to send friend request');
-                                      }
-                                    }}
-                                  >
-                                    <FiUserPlus size={12} />Add Friend
-                                  </Button>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        ));
-                      }
-                      return (
-                        <div className="col-span-full text-center py-12">
-                          <p className="text-sm text-steel">
-                            {(profile as UserProfile).friendsVisibility === 'private' && !isOwnProfile && !relationship?.isFriend
-                              ? "This user's friends list is private."
-                              : 'No friends to display.'}
-                          </p>
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  {isOwnProfile && outgoingRequests.length > 0 && (
-                    <div className="mb-6">
-                      <h3 className="text-sm font-semibold text-cast-iron mb-3">Pending Requests</h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {outgoingRequests.map(request => (
-                          <div key={request.id} className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-stone-100">
-                            <div className="h-10 w-10 rounded-full overflow-hidden bg-light-green/10 flex-shrink-0 flex items-center justify-center">
-                              {request.receiverPhotoURL ? (
-                                <Image src={request.receiverPhotoURL} alt={request.receiverName || 'User'} width={40} height={40} className="h-full w-full object-cover" />
-                              ) : (
-                                <FiUser className="h-5 w-5 text-light-green" />
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-cast-iron truncate">{request.receiverName || 'User'}</p>
-                              <p className="text-xs text-steel/50">Request pending</p>
-                            </div>
-                            <Button variant="outline" size="sm" onClick={() => cancelFriendRequest(request.id)} className="text-xs flex-shrink-0">Cancel</Button>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="border-t border-stone-200 mt-6" />
-                    </div>
-                  )}
-
-                  {isOwnProfile && <AddFriend />}
-                </>
-              )}
-            </>
-          )}
-
           {activeTab === 'categories' && isOwnProfile && (
-            <div>
-              <p className="text-xs text-steel/50 mb-5">
-                These appear as options when adding or editing recipes.
-              </p>
+            <div className="max-w-2xl">
+              <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em] mb-2">Your categories</h2>
+              <p className="text-steel mb-7">These show up as options when you add or edit a recipe.</p>
+
               {(profile.customCategories || []).length > 0 ? (
-                <div className="flex flex-wrap gap-2 mb-5">
+                <ul className="flex flex-wrap gap-2.5 mb-8">
                   {(profile.customCategories || []).map(cat => (
-                    <div
+                    <li
                       key={cat}
-                      className="flex items-center gap-1.5 bg-light-green/10 text-light-green border border-light-green/20 rounded-full px-3 py-1.5 text-sm font-medium"
+                      className="flex items-center gap-2 rounded-full bg-white border border-cast-iron/15 pl-4 pr-1.5 py-1.5 font-bold text-cast-iron"
                     >
                       {cat}
                       <button
                         onClick={() => setCategoryToRemove(cat)}
-                        className="hover:text-green transition-colors"
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-steel hover:text-tomato hover:bg-tomato/10 transition-colors"
                         aria-label={`Remove ${cat}`}
                       >
-                        <FiX className="w-3.5 h-3.5" />
+                        <FiX className="w-4 h-4" />
                       </button>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
-                <p className="text-sm text-steel mb-5">No custom categories yet.</p>
+                <p className="text-cast-iron mb-8">No custom categories yet. Add your first below.</p>
               )}
-              <div className="flex gap-2">
+
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleAddCategory(); }}
+                className="flex flex-col sm:flex-row gap-3"
+              >
+                <label htmlFor="new-category" className="sr-only">New category name</label>
                 <input
+                  id="new-category"
                   type="text"
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCategory(); } }}
-                  placeholder="New category name..."
-                  className="flex-1 px-4 py-2.5 border border-stone-200 rounded-xl text-sm text-cast-iron placeholder:text-steel/40 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors bg-white"
+                  placeholder="Weeknight dinners, Grandma's..."
+                  className="flex-1 min-w-0 bg-white border border-cast-iron/15 rounded-full py-3 px-5 text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
                 />
-                <Button variant="primary" size="sm" onClick={handleAddCategory}>
-                  Add
-                </Button>
-              </div>
+                <button type="submit" className={pillInk} disabled={!newCategory.trim()}>Add category</button>
+              </form>
             </div>
           )}
 
           {activeTab === 'notifications' && (
-            <div ref={notificationsRef}>
-              <div className="flex items-center justify-between mb-4">
+            <div ref={notificationsRef} className="max-w-3xl">
+              <div className="flex items-baseline justify-between gap-4 mb-5">
+                <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">Notifications</h2>
                 {notifications.length > 0 && unreadNotificationCount > 0 && (
                   <button
                     onClick={async () => {
@@ -811,14 +806,14 @@ export default function ProfilePage() {
                       setNotifications(notifications.map(n => ({ ...n, isRead: true })));
                       window.dispatchEvent(new CustomEvent('syft:notifications-read', { detail: { count: 0 } }));
                     }}
-                    className="text-xs font-medium text-light-green hover:text-green transition-colors"
+                    className="shrink-0 text-sm font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4"
                   >
                     Mark all as read
                   </button>
                 )}
               </div>
               {notifications.length > 0 ? (
-                <div className="divide-y divide-stone-100 rounded-3xl border border-stone-100 bg-white overflow-hidden">
+                <div className="border-t-2 border-cast-iron">
                   {notifications.map(notification => (
                     <NotificationItem
                       key={notification.id}
@@ -837,11 +832,7 @@ export default function ProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-16">
-                  <FiBell className="w-8 h-8 mx-auto mb-3 text-steel/30" />
-                  <p className="text-sm font-medium text-cast-iron mb-1">No notifications</p>
-                  <p className="text-xs text-steel">You&apos;re all caught up.</p>
-                </div>
+                <p className="py-10 border-t-2 border-cast-iron text-steel">You&apos;re all caught up.</p>
               )}
             </div>
           )}

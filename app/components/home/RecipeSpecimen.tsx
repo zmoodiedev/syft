@@ -99,27 +99,22 @@ export default function RecipeSpecimen() {
         </div>
       </motion.article>
 
-      {/* Ollie, leaning on the page */}
+      {/* Ollie, sitting by the page */}
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6, delay: 0.5 }}
         className="absolute -bottom-16 -right-3 sm:right-auto sm:-bottom-8 sm:-left-36 lg:-left-44 z-10 w-[110px] sm:w-[160px] lg:w-[200px] pointer-events-none"
       >
-        <motion.div
-          animate={{ y: [0, -8, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <Image
-            src="/images/branding/chef_ollie.png"
-            alt="Ollie, the Syft mascot, in a chef hat"
-            width={776}
-            height={903}
-            priority
-            sizes="(min-width: 1024px) 210px, 180px"
-            className="w-full h-auto drop-shadow-[0_18px_20px_rgba(44,26,14,0.25)]"
-          />
-        </motion.div>
+        <Image
+          src="/images/branding/chef_ollie.png"
+          alt="Ollie, the Syft mascot, in a chef hat"
+          width={776}
+          height={903}
+          priority
+          sizes="(min-width: 1024px) 210px, 180px"
+          className="w-full h-auto drop-shadow-[0_18px_20px_rgba(44,26,14,0.25)]"
+        />
       </motion.div>
     </div>
   );

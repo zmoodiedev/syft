@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
   },
 
   transpilePackages: ['framer-motion'],
+
+  // The roadmap page was removed; send old links home instead of to the login wall.
+  async redirects() {
+    return [{ source: '/roadmap', destination: '/', permanent: false }];
+  },
 };
 
 export default nextConfig;

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePWAInstall } from '@/app/hooks/usePWAInstall';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeSpecimen from './RecipeSpecimen';
-import { InkButton, BrushStroke } from './ui';
+import { InkButton, BrushStroke } from '@/app/components/editorial/ui';
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 24 },

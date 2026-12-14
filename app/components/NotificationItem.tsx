@@ -182,8 +182,8 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
     switch (notification.type) {
       case 'follow':
         return (
-          <p className="text-sm text-gray-700">
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+          <p className="text-cast-iron leading-snug">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
             started following you.
@@ -191,8 +191,8 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
         );
       case 'friend_request':
         return (
-          <p className="text-sm text-gray-700">
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+          <p className="text-cast-iron leading-snug">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
             sent you a friend request.
@@ -200,8 +200,8 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
         );
       case 'friend_accept':
         return (
-          <p className="text-sm text-gray-700">
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+          <p className="text-cast-iron leading-snug">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
             accepted your friend request.
@@ -209,20 +209,20 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
         );
       case 'recipe_share':
         return (
-          <p className="text-sm text-gray-700">
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+          <p className="text-cast-iron leading-snug">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
             shared a recipe with you:{' '}
-            <Link href={`/recipes/${notification.relatedItemId}`} className="font-medium hover:text-light-green">
+            <Link href={`/recipes/${notification.relatedItemId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {notification.relatedItemName || 'a recipe'}
             </Link>
           </p>
         );
       case 'friend_request_gated':
         return (
-          <p className="text-sm text-cast-iron">
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+          <p className="text-cast-iron leading-snug">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
             wants to be your friend on Syft. Upgrade to Pro to connect and share recipes together.
@@ -230,17 +230,17 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
         );
       case 'friend_request_pending':
         return (
-          <p className="text-sm text-cast-iron">
+          <p className="text-cast-iron leading-snug">
             Your friend request to{' '}
-            <Link href={`/profile/${notification.fromUserId}`} className="font-medium hover:text-light-green">
+            <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
-            was sent. They&apos;ll need to upgrade to Pro to accept — we&apos;ll let you know when they do.
+            was sent. They&apos;ll need Pro to accept. We&apos;ll let you know when they do.
           </p>
         );
       default:
         return (
-          <p className="text-sm text-gray-700">
+          <p className="text-cast-iron leading-snug">
             You have a new notification.
           </p>
         );
@@ -251,11 +251,11 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
   const renderActions = () => {
     if (notification.type === 'friend_request') {
       return (
-        <div className="mt-2 flex space-x-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={handleAcceptFriendRequest}
             disabled={isLoading}
-            className="px-3 py-1 bg-light-green text-white text-xs rounded flex items-center gap-1 hover:bg-light-green"
+            className="inline-flex items-center gap-1.5 rounded-full bg-cast-iron text-cream px-4 py-1.5 text-sm font-bold transition-all hover:-translate-y-0.5 disabled:opacity-60"
           >
             <FiThumbsUp size={12} />
             Accept
@@ -263,7 +263,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
           <button
             onClick={handleRejectFriendRequest}
             disabled={isLoading}
-            className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded flex items-center gap-1 hover:bg-gray-400"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-cast-iron/15 text-cast-iron px-4 py-1 text-sm font-bold transition-colors hover:border-cast-iron/40 disabled:opacity-60"
           >
             <FiThumbsDown size={12} />
             Decline
@@ -274,10 +274,10 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
 
     if (notification.type === 'friend_request_gated') {
       return (
-        <div className="mt-2">
+        <div className="mt-3">
           <button
             onClick={() => setShowUpgradeModal(true)}
-            className="px-3 py-1 bg-light-green text-white text-xs rounded font-medium hover:bg-green transition-colors"
+            className="inline-flex items-center rounded-full bg-cast-iron text-cream px-4 py-1.5 text-sm font-bold transition-all hover:-translate-y-0.5"
           >
             Upgrade to Pro
           </button>
@@ -287,11 +287,11 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
 
     if (notification.type === 'recipe_share') {
       return (
-        <div className="mt-2 flex space-x-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button
             onClick={handleAcceptRecipe}
             disabled={isLoading}
-            className="px-3 py-1 bg-light-green text-white text-xs rounded flex items-center gap-1 hover:bg-light-green"
+            className="inline-flex items-center gap-1.5 rounded-full bg-cast-iron text-cream px-4 py-1.5 text-sm font-bold transition-all hover:-translate-y-0.5 disabled:opacity-60"
           >
             <FiThumbsUp size={12} />
             Add to Collection
@@ -299,7 +299,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
           <button
             onClick={handleRejectRecipe}
             disabled={isLoading}
-            className="px-3 py-1 bg-gray-300 text-gray-700 text-xs rounded flex items-center gap-1 hover:bg-gray-400"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-cast-iron/15 text-cast-iron px-4 py-1 text-sm font-bold transition-colors hover:border-cast-iron/40 disabled:opacity-60"
           >
             <FiThumbsDown size={12} />
             Decline
@@ -318,11 +318,12 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
       onClose={() => setShowUpgradeModal(false)}
       reason="social_features"
     />
-    <div className={`p-3 border-b ${notification.isRead ? 'bg-white' : ''}`}>
+    <div className={`relative py-4 pl-4 pr-2 border-b border-cast-iron/15 ${notification.isRead ? '' : 'bg-white'}`}>
+      {!notification.isRead && <span className="absolute left-0 top-4 bottom-4 w-[3px] rounded-full bg-tomato" aria-hidden="true" />}
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">
           {notification.fromUserPhoto ? (
-            <div className="h-10 w-10 rounded-full overflow-hidden">
+            <div className="h-11 w-11 rounded-full overflow-hidden">
               <Image 
                 src={notification.fromUserPhoto} 
                 alt={notification.fromUserName || 'User'} 
@@ -332,7 +333,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
               />
             </div>
           ) : (
-            <div className="h-10 w-10 rounded-full flex items-center justify-center bg-light-green text-white">
+            <div className="h-11 w-11 rounded-full flex items-center justify-center bg-cream border border-cast-iron/10">
               {renderIcon()}
             </div>
           )}
@@ -341,7 +342,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
         <div className="flex-1 min-w-0">
           {renderContent()}
           
-          <div className="mt-1 flex items-center text-xs text-gray-500">
+          <div className="mt-1 flex items-center text-sm text-steel">
             <time dateTime={notification.createdAt.toISOString()}>
               {formatRelativeTime(notification.createdAt)}
             </time>
@@ -355,7 +356,8 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
             <button
               onClick={handleMarkAsRead}
               disabled={isLoading}
-              className="p-1 text-light-green hover:bg-light-green hover:text-white rounded-full transition-colors"
+              className="w-8 h-8 flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5 rounded-full transition-colors"
+              aria-label="Mark as read"
               title="Mark as read"
             >
               <FiCheck size={16} />
@@ -365,7 +367,8 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
           <button
             onClick={handleDelete}
             disabled={isLoading}
-            className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+            className="w-8 h-8 flex items-center justify-center text-steel hover:text-tomato hover:bg-tomato/10 rounded-full transition-colors"
+            aria-label="Delete notification"
             title="Delete notification"
           >
             <FiX size={16} />
