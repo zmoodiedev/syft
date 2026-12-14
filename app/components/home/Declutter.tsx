@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
-import { RunningHead } from './ui';
 
 function Lines({ count, widths = ['100%', '94%', '97%', '62%'] }: { count: number; widths?: string[] }) {
   return (
@@ -41,9 +40,8 @@ export default function Declutter() {
           transition={{ duration: 0.6 }}
           className="lg:col-span-5"
         >
-          <RunningHead label="The problem" className="mb-8 max-w-sm" />
           <h2 className="font-display font-semibold text-cast-iron text-[clamp(2.4rem,4.6vw,4rem)] leading-[1] tracking-[-0.03em] mb-6">
-            You came for <em className="font-normal">the recipe.</em>
+            You came for the recipe.
           </h2>
           <p className="text-lg text-steel leading-relaxed max-w-md mb-4">
             Not the life story. Not the pop-up, the autoplay video, or the nine ads between you and the flour.
@@ -54,7 +52,7 @@ export default function Declutter() {
 
           <button
             onClick={() => setClean((c) => !c)}
-            className="inline-flex items-center gap-3 text-sm font-extrabold uppercase tracking-[0.18em] text-cast-iron group"
+            className="inline-flex items-center gap-3 text-sm font-bold text-cast-iron group"
             aria-pressed={clean}
           >
             <span className="relative w-11 h-6 rounded-full bg-cast-iron/15 transition-colors group-aria-pressed:bg-light-green">
@@ -126,7 +124,6 @@ export default function Declutter() {
                 transition={{ layout: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } }}
                 className={`rounded-xl transition-colors duration-500 ${clean ? 'bg-eggshell ring-1 ring-light-green/30 p-5 sm:p-6' : 'p-0'}`}
               >
-                <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-tomato mb-2">Recipe</p>
                 <p className="font-display text-2xl font-semibold text-cast-iron mb-1">Brown Butter Banana Bread</p>
                 <p className="text-xs text-steel/80 mb-4">Serves 8 · 1 hr 15 min · Baking</p>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-steel">

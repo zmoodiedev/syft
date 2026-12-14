@@ -344,12 +344,11 @@ export default function Navbar() {
                                         {menuItems.map((item, i) => {
                                             const inner = (
                                                 <>
-                                                    <span className="font-display italic text-tomato text-lg w-8 shrink-0">{String(i + 1).padStart(2, '0')}</span>
                                                     <span className="font-display text-[2rem] leading-tight font-semibold text-cast-iron">{item.label}</span>
                                                     {item.count ? <CountBadge count={item.count} className="ml-auto ring-0" /> : null}
                                                 </>
                                             );
-                                            const cls = 'w-full flex items-baseline gap-3 py-4 border-b border-cast-iron/15 text-left';
+                                            const cls = 'w-full flex items-center gap-3 py-4 border-b border-cast-iron/15 text-left';
                                             return (
                                                 <motion.li
                                                     key={item.key}
@@ -373,7 +372,7 @@ export default function Navbar() {
 
                                     <button
                                         onClick={handleLogout}
-                                        className="mt-auto pt-10 self-start text-sm font-extrabold uppercase tracking-[0.2em] text-steel hover:text-cast-iron"
+                                        className="mt-auto pt-10 self-start text-base font-bold text-steel hover:text-cast-iron"
                                         data-extension-ignore="true"
                                     >
                                         Sign out

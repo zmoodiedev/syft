@@ -33,9 +33,8 @@ export default function Closing() {
             aria-hidden="true"
           />
 
-          <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-steel mb-6">The last page</p>
           <h2 className="font-display font-semibold text-cast-iron text-[clamp(2.4rem,5vw,3.75rem)] leading-[1] tracking-[-0.03em] mb-5">
-            Start your <em className="font-normal">cookbook.</em>
+            Start your cookbook.
           </h2>
           <p className="text-steel text-lg leading-relaxed max-w-sm mx-auto mb-10">
             Stop losing good dinners to open tabs and screenshots. Your first 15 recipes are on us.

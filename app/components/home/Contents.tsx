@@ -1,31 +1,26 @@
 'use client'
 
 import { motion } from 'framer-motion';
-import { RunningHead } from './ui';
 
 const chapters = [
   {
     no: '01',
     title: 'Save',
-    line: 'from anywhere',
     body: "Paste a link from almost any recipe site. Snap a photo of a cookbook page. Or type in Grandma's card from the drawer.",
   },
   {
     no: '02',
     title: 'Organize',
-    line: 'your way',
     body: 'Your own categories. Cuisine, meal, "weeknight", whatever makes sense to you. Search finds it in seconds.',
   },
   {
     no: '03',
     title: 'Cook',
-    line: 'without the clutter',
     body: 'A clean page with just the recipe. Your screen stays on, so no more tapping it with a floury knuckle.',
   },
   {
     no: '04',
     title: 'Share',
-    line: 'with your people',
     body: "Send a recipe straight into a friend's collection. They get the recipe, not a link.",
     pro: true,
   },
@@ -44,8 +39,7 @@ export default function Contents() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-14 lg:mb-20 items-end"
         >
           <div className="lg:col-span-7">
-            <RunningHead label="How it works" className="mb-8 max-w-sm" />
-            <h2 className="font-display italic font-normal text-cast-iron text-[clamp(3.5rem,9vw,8rem)] leading-[0.85] tracking-[-0.04em]">
+            <h2 className="font-display font-semibold text-cast-iron text-[clamp(3rem,7vw,6rem)] leading-[0.9] tracking-[-0.04em]">
               Contents
             </h2>
           </div>
@@ -69,8 +63,7 @@ export default function Contents() {
               </span>
 
               <h3 className="md:col-span-5 font-display font-semibold text-cast-iron text-[clamp(2rem,4vw,3.25rem)] leading-none tracking-[-0.03em] transition-transform duration-500 ease-out group-hover:translate-x-2">
-                {c.title}{' '}
-                <em className="font-normal text-steel/70">{c.line}</em>
+                {c.title}
               </h3>
 
               <p className="col-start-2 md:col-span-5 md:col-start-7 text-steel text-lg leading-relaxed md:pt-2">
@@ -79,7 +72,7 @@ export default function Contents() {
 
               <div className="col-start-2 md:col-span-1 md:col-start-12 md:justify-self-end md:pt-3">
                 {c.pro && (
-                  <span className="inline-block rounded-full border border-tomato/40 text-tomato text-[0.7rem] font-extrabold uppercase tracking-[0.18em] px-2.5 py-1">
+                  <span className="inline-block rounded-full border border-tomato/40 text-tomato text-xs font-bold px-2.5 py-0.5">
                     Pro
                   </span>
                 )}

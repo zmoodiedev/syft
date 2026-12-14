@@ -80,9 +80,7 @@ export default function NotFound() {
             404
           </span>
           <div className="relative z-10 text-center px-6">
-            <span className="inline-block bg-light-green/15 text-light-green text-xs font-semibold px-3 py-1 rounded-full border border-light-green/25 tracking-wide mb-2">
-              Page not found
-            </span>
+            <p className="text-sm text-white/55 mb-1">Page not found</p>
             <h1 className="text-xl font-bold text-white">{recipe.title}</h1>
           </div>
         </div>

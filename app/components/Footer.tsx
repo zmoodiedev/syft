@@ -27,10 +27,7 @@ const columns = [
 
 function ColumnLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-4 mb-6 text-xs font-extrabold uppercase tracking-[0.22em] text-cream/40">
-      <span>{children}</span>
-      <span className="h-px flex-1 bg-cream/10" aria-hidden="true" />
-    </div>
+    <p className="mb-5 text-sm font-bold text-cream/45">{children}</p>
   );
 }
 
@@ -52,7 +49,7 @@ export default function Footer() {
           {/* Colophon */}
           <div className="lg:col-span-5">
             <p className="font-display font-semibold text-cream text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] tracking-[-0.03em] mb-6">
-              Now go cook <em className="font-normal text-tomato">something good.</em>
+              Now go cook something good.
             </p>
             <p className="text-cream/55 leading-relaxed max-w-sm mb-8">
               A recipe keeper for home cooks. No ads, no life stories, just the food you love.

@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePWAInstall } from '@/app/hooks/usePWAInstall';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeSpecimen from './RecipeSpecimen';
-import { RunningHead, InkButton, BrushStroke } from './ui';
+import { InkButton, BrushStroke } from './ui';
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 24 },
@@ -23,13 +23,9 @@ export default function HomeHero() {
       <div className="container mx-auto max-w-7xl px-6 pt-32 lg:pt-40 pb-24 lg:pb-32 grid grid-cols-1 lg:grid-cols-12 gap-20 lg:gap-10 items-center">
 
         <div className="lg:col-span-6">
-          <motion.div {...rise(0)}>
-            <RunningHead label="A recipe keeper for home cooks" className="max-w-md" />
-          </motion.div>
-
           <motion.h1
             {...rise(0.1)}
-            className="font-display font-semibold text-cast-iron text-[clamp(3.1rem,7.2vw,6.4rem)] leading-[0.93] tracking-[-0.035em] mt-9 mb-8"
+            className="font-display font-semibold text-cast-iron text-[clamp(3.1rem,7.2vw,6.4rem)] leading-[0.93] tracking-[-0.035em] mb-8"
           >
             Your recipes,
             <br />

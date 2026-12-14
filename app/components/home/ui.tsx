@@ -2,36 +2,6 @@ import Link from 'next/link';
 
 type Tone = 'paper' | 'ink';
 
-/** Cookbook-style running head: "No. 01  SAVE ———————" */
-export function RunningHead({
-  number,
-  label,
-  tone = 'paper',
-  className = '',
-}: {
-  number?: string;
-  label: string;
-  tone?: Tone;
-  className?: string;
-}) {
-  const isPaper = tone === 'paper';
-  return (
-    <div
-      className={`flex items-center gap-4 text-xs font-extrabold uppercase tracking-[0.22em] ${
-        isPaper ? 'text-steel' : 'text-cream/50'
-      } ${className}`}
-    >
-      {number && (
-        <span className="font-display italic font-medium normal-case tracking-normal text-lg text-tomato">
-          No.&nbsp;{number}
-        </span>
-      )}
-      <span>{label}</span>
-      <span className={`h-px flex-1 ${isPaper ? 'bg-cast-iron/15' : 'bg-cream/15'}`} aria-hidden="true" />
-    </div>
-  );
-}
-
 export function ArrowIcon({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">

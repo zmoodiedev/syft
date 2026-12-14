@@ -46,9 +46,6 @@ export default function ContactPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <span className="inline-block bg-light-green/10 text-light-green font-semibold text-xs px-3 py-1.5 rounded-full mb-6 border border-light-green/20 uppercase tracking-wider">
-            Contact
-          </span>
           <h1 className="text-4xl md:text-5xl font-bold text-cast-iron mb-4">
             Say hello.
           </h1>

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RunningHead } from './ui';
 
 const faqs = [
   {
@@ -44,7 +43,6 @@ function Item({ q, a, index }: { q: string; a: string; index: number }) {
         aria-controls={id}
         className="w-full flex items-baseline gap-5 py-6 text-left group"
       >
-        <span className="font-display italic text-tomato text-lg w-7 shrink-0">{String(index + 1).padStart(2, '0')}</span>
         <span className="flex-1 font-display text-xl lg:text-2xl font-medium text-cast-iron leading-snug group-hover:text-green transition-colors">
           {q}
         </span>
@@ -63,7 +61,7 @@ function Item({ q, a, index }: { q: string; a: string; index: number }) {
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <p className="pl-12 pr-8 pb-7 text-steel leading-relaxed max-w-2xl">{a}</p>
+            <p className="pr-8 pb-7 text-steel leading-relaxed max-w-2xl">{a}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -82,9 +80,8 @@ export default function HomeFAQ() {
           transition={{ duration: 0.6 }}
           className="lg:col-span-4 lg:sticky lg:top-28"
         >
-          <RunningHead label="Questions" className="mb-8" />
           <h2 className="font-display font-semibold text-cast-iron text-[clamp(2.4rem,4.6vw,4rem)] leading-[1] tracking-[-0.03em] mb-6">
-            Good <em className="font-normal">questions.</em>
+            Good questions.
           </h2>
           <p className="text-steel text-lg leading-relaxed mb-6">Something we missed?</p>
           <Link

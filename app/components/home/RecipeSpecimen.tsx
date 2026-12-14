@@ -25,21 +25,6 @@ export default function RecipeSpecimen() {
   return (
     <div className="relative mx-auto w-full max-w-[540px] lg:ml-auto lg:mr-0">
 
-      {/* Margin note */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 1.1 }}
-        className="hidden md:flex absolute -top-14 right-4 z-20 items-start gap-1 text-cast-iron/70"
-      >
-        <span className="font-display italic text-lg leading-tight text-right">
-          the whole recipe.<br />nothing else.
-        </span>
-        <svg viewBox="0 0 60 60" className="w-12 h-12 mt-3 text-tomato" fill="none" aria-hidden="true">
-          <path d="M4 6c22 0 40 12 42 40" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          <path d="M38 38l8 10 7-11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </motion.div>
 
       {/* Paper stack behind */}
       <motion.div
@@ -65,22 +50,14 @@ export default function RecipeSpecimen() {
         className="relative bg-white rounded-[6px] border border-cast-iron/10 shadow-[0_30px_60px_-25px_rgba(44,26,14,0.35)] px-7 py-8 sm:px-10 sm:py-10"
         aria-label="Example of a recipe saved in Syft"
       >
-        <div className="flex items-center justify-between text-[0.7rem] font-bold uppercase tracking-[0.18em] text-steel/80 mb-6">
-          <span className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-light-green" aria-hidden="true" />
-            Saved from a food blog
-          </span>
-          <span className="hidden sm:inline">Baking</span>
-        </div>
-
         <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-cast-iron mb-5">
-          Brown Butter<br /><em className="font-normal">Banana Bread</em>
+          Brown Butter<br />Banana Bread
         </h3>
 
         <dl className="grid grid-cols-3 border-y border-cast-iron/10 divide-x divide-cast-iron/10 mb-7 text-center">
           {[['Prep', '15 min'], ['Bake', '1 hr'], ['Serves', '8']].map(([k, v]) => (
             <div key={k} className="py-3">
-              <dt className="text-[0.65rem] uppercase tracking-[0.18em] font-bold text-steel/70">{k}</dt>
+              <dt className="text-xs font-semibold text-steel/80">{k}</dt>
               <dd className="font-display text-lg text-cast-iron">{v}</dd>
             </div>
           ))}
@@ -88,7 +65,7 @@ export default function RecipeSpecimen() {
 
         <div className="grid sm:grid-cols-[0.9fr_1.1fr] gap-7 sm:gap-8">
           <div>
-            <h4 className="text-[0.7rem] font-body uppercase tracking-[0.18em] font-extrabold text-tomato mb-3">Ingredients</h4>
+            <h4 className="font-display text-lg font-semibold text-cast-iron mb-2">Ingredients</h4>
             <ul className="space-y-1.5 text-sm text-cast-iron">
               {ingredients.map(([qty, item]) => (
                 <li key={item} className="flex gap-2 border-b border-dotted border-cast-iron/15 pb-1.5">
@@ -99,7 +76,7 @@ export default function RecipeSpecimen() {
             </ul>
           </div>
           <div className="hidden sm:block">
-            <h4 className="text-[0.7rem] font-body uppercase tracking-[0.18em] font-extrabold text-tomato mb-3">Method</h4>
+            <h4 className="font-display text-lg font-semibold text-cast-iron mb-2">Method</h4>
             <ol className="space-y-3 text-sm text-steel leading-snug">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-3">

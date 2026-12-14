@@ -2,18 +2,10 @@
 
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { RunningHead } from './ui';
 
 export default function ShareChapter() {
   return (
     <section className="relative bg-cast-iron text-cream overflow-hidden">
-      {/* Warm glow behind the dogs */}
-      <div
-        className="absolute -right-40 top-1/2 -translate-y-1/2 w-[900px] h-[900px] rounded-full opacity-40 blur-3xl"
-        style={{ background: 'radial-gradient(circle, rgba(212,136,58,0.55) 0%, rgba(212,136,58,0) 60%)' }}
-        aria-hidden="true"
-      />
-
       <div className="relative container mx-auto max-w-7xl px-6 py-24 lg:py-32 grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-10 items-center">
 
         <motion.div
@@ -23,9 +15,8 @@ export default function ShareChapter() {
           transition={{ duration: 0.6 }}
           className="lg:col-span-5"
         >
-          <RunningHead number="04" label="Share" tone="ink" className="mb-8 max-w-sm" />
           <h2 className="font-display font-semibold text-cream text-[clamp(2.4rem,4.6vw,4rem)] leading-[1] tracking-[-0.03em] mb-6">
-            Cooking&apos;s better <em className="font-normal text-tomato">with company.</em>
+            Cooking&apos;s better with company.
           </h2>
           <p className="text-lg text-cream/65 leading-relaxed max-w-md mb-10">
             Add friends on Syft and send a recipe straight into their collection. They get a notification and a recipe they can keep, not a link that breaks in a year.
@@ -45,7 +36,7 @@ export default function ShareChapter() {
               <p className="text-cream"><span className="font-bold">Arthur</span> sent you a recipe</p>
               <p className="text-cream/55 font-display italic text-base">Miso Butter Corn</p>
             </div>
-            <span className="ml-auto text-[0.7rem] font-bold uppercase tracking-[0.15em] text-light-green">Saved</span>
+            <span className="ml-auto text-xs font-bold text-light-green">Saved</span>
           </motion.div>
 
           <p className="mt-6 text-sm text-cream/45">Friends and sharing are part of Syft Pro.</p>

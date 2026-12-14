@@ -158,9 +158,6 @@ export default function PricingPage() {
           transition={{ duration: 0.6 }}
           className="text-center mb-14"
         >
-          <span className="inline-block bg-light-green/10 text-light-green font-semibold text-xs px-3 py-1.5 rounded-full mb-6 border border-light-green/20 uppercase tracking-wider">
-            Pricing
-          </span>
           <h1 className="text-4xl md:text-5xl font-bold text-cast-iron mb-4">
             Simple, honest pricing
           </h1>
