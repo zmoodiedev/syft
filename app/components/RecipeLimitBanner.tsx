@@ -6,56 +6,45 @@ interface RecipeLimitBannerProps {
   onUpgradeClick: () => void;
 }
 
+/** Nudge for Free users close to the recipe cap. Quiet at 10, firmer from 13. */
 export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: RecipeLimitBannerProps) {
   if (count < 10 || count >= limit) return null;
 
   const remaining = limit - count;
-  const fillPct   = Math.round((count / limit) * 100);
-  const isUrgent  = count >= 13;
+  const fillPct = Math.round((count / limit) * 100);
+  const isUrgent = count >= 13;
 
-  if (isUrgent) {
-    return (
-      <div className="bg-[var(--color-cream)] border border-orange-100 rounded-2xl px-5 py-4 mb-6">
-        <div className="flex items-center justify-between gap-4 mb-2.5">
-          <p className="text-sm font-semibold text-cast-iron">
-            {remaining === 1 ? 'Only 1 recipe slot left' : `Only ${remaining} recipe slots left`}
-          </p>
-          <button
-            onClick={onUpgradeClick}
-            className="text-sm font-semibold text-tomato hover:opacity-75 transition-opacity whitespace-nowrap shrink-0"
-          >
-            Go Pro →
-          </button>
-        </div>
-        <div className="h-1.5 bg-orange-100 rounded-full overflow-hidden">
+  return (
+    <div
+      role="status"
+      className={`mb-8 rounded-[6px] border px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 ${
+        isUrgent ? 'bg-tomato/10 border-tomato/25' : 'bg-cream border-cast-iron/10'
+      }`}
+    >
+      <div className="flex-1 min-w-0">
+        <p className="font-bold text-cast-iron">
+          {isUrgent
+            ? remaining === 1 ? 'One free spot left.' : `${remaining} free spots left.`
+            : `${count} of ${limit} free recipes used.`}
+        </p>
+        <div className="mt-2 h-1.5 rounded-full bg-cast-iron/10 overflow-hidden max-w-sm" aria-hidden="true">
           <div
-            className="h-full bg-tomato rounded-full transition-all duration-500"
+            className={`h-full rounded-full transition-all duration-500 ${isUrgent ? 'bg-tomato' : 'bg-light-green'}`}
             style={{ width: `${fillPct}%` }}
           />
         </div>
-        <p className="text-xs text-steel mt-1.5">{count} of {limit} free slots used</p>
+        <p className="mt-1.5 text-sm text-steel">Pro has no limit.</p>
       </div>
-    );
-  }
-
-  return (
-    <div className="bg-white border border-gray-100 rounded-2xl px-5 py-4 mb-6 shadow-sm">
-      <div className="flex items-center justify-between gap-4 mb-2.5">
-        <p className="text-sm font-medium text-cast-iron">Recipe slots</p>
-        <button
-          onClick={onUpgradeClick}
-          className="text-sm font-semibold text-light-green hover:text-green transition-colors whitespace-nowrap shrink-0"
-        >
-          Upgrade →
-        </button>
-      </div>
-      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-light-green rounded-full transition-all duration-500"
-          style={{ width: `${fillPct}%` }}
-        />
-      </div>
-      <p className="text-xs text-steel mt-1.5">{count} of {limit} free slots used</p>
+      <button
+        onClick={onUpgradeClick}
+        className={`shrink-0 self-start sm:self-auto rounded-full px-5 py-2.5 font-bold transition-all duration-300 hover:-translate-y-0.5 ${
+          isUrgent
+            ? 'bg-cast-iron text-cream shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)]'
+            : 'border-2 border-cast-iron/20 text-cast-iron hover:border-cast-iron/50'
+        }`}
+      >
+        Go Pro
+      </button>
     </div>
   );
 }

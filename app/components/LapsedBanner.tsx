@@ -9,30 +9,26 @@ interface LapsedBannerProps {
 
 export default function LapsedBanner({ lockedCount, onReactivateClick }: LapsedBannerProps) {
   return (
-    <div className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 mb-6">
-      <div className="flex items-start gap-4">
-        <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-          <FiLock className="w-4 h-4 text-amber-600" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-cast-iron">
-            {lockedCount > 0
-              ? `${lockedCount} ${lockedCount === 1 ? 'recipe is' : 'recipes are'} locked`
-              : 'Your Pro recipes are waiting'}
-          </p>
-          <p className="text-xs text-steel mt-0.5 leading-relaxed">
-            {lockedCount > 0
-              ? 'These were saved during your Pro subscription. Your oldest 15 are still accessible. Reactivate to unlock all of them.'
-              : 'You previously had a Pro subscription. Reactivate to restore full access.'}
-          </p>
-        </div>
-        <button
-          onClick={onReactivateClick}
-          className="flex-shrink-0 text-xs font-semibold text-amber-700 hover:text-amber-800 transition-colors whitespace-nowrap"
-        >
-          Reactivate →
-        </button>
+    <div role="status" className="mb-8 rounded-xl border-l-4 border-tomato bg-tomato/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+      <FiLock className="hidden sm:block w-5 h-5 text-tomato shrink-0" aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        <p className="font-bold text-cast-iron">
+          {lockedCount > 0
+            ? `${lockedCount} ${lockedCount === 1 ? 'recipe is' : 'recipes are'} read only.`
+            : 'Your Pro recipes are waiting.'}
+        </p>
+        <p className="mt-0.5 text-sm text-cast-iron/80 leading-relaxed">
+          {lockedCount > 0
+            ? 'Your oldest 15 still work as normal. Reactivate Pro to open the rest again.'
+            : 'You had Pro before. Reactivate it to get full access back.'}
+        </p>
       </div>
+      <button
+        onClick={onReactivateClick}
+        className="shrink-0 self-start sm:self-auto rounded-full bg-cast-iron text-cream px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 hover:-translate-y-0.5"
+      >
+        Reactivate Pro
+      </button>
     </div>
   );
 }

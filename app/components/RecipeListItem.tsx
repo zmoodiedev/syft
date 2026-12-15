@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { FiChevronRight, FiClock, FiLock } from 'react-icons/fi';
+import { FiArrowRight, FiLock } from 'react-icons/fi';
+import { recipeMetaLine } from '@/app/lib/recipeMeta';
 
 interface Recipe {
   id: string;
@@ -11,6 +13,7 @@ interface Recipe {
   imageUrl?: string;
   prepTime?: string;
   cookTime?: string;
+  servings?: string;
   categories?: string[];
   locked?: boolean;
 }
@@ -20,88 +23,72 @@ interface RecipeListItemProps {
   index: number;
 }
 
-export default function RecipeListItem({ recipe, index }: RecipeListItemProps) {
-  const totalTime = recipe.prepTime || recipe.cookTime
-    ? [recipe.prepTime, recipe.cookTime].filter(Boolean).join(' + ')
-    : null;
-  const displayCategories = [...new Set(recipe.categories ?? [])].slice(0, 3);
-
-  const Thumbnail = ({ dimmed = false }: { dimmed?: boolean }) => (
-    <div className={`relative w-28 min-h-28 self-stretch flex-shrink-0 ${dimmed ? 'opacity-40' : ''}`}>
-      {recipe.imageUrl ? (
+function Thumb({ recipe }: { recipe: Recipe }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="relative block w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] shrink-0 overflow-hidden rounded-[5px] border border-cast-iron/10 bg-cream">
+      {recipe.imageUrl && !failed ? (
         <Image
           src={recipe.imageUrl}
-          alt={recipe.name}
+          alt=""
           fill
-          sizes="112px"
+          sizes="72px"
           className="object-cover"
+          onError={() => setFailed(true)}
           unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
         />
       ) : (
-        <div className="w-full h-full bg-cream flex items-center justify-center">
-          <i className="fa-solid fa-utensils text-steel/20 text-xl" />
-        </div>
-      )}
-      {!dimmed && displayCategories[0] && (
-        <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-cast-iron/75 text-white text-[0.625rem] font-semibold rounded uppercase tracking-wider">
-          {displayCategories[0]}
+        <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-2xl text-tomato/40" aria-hidden="true">
+          {recipe.name.trim().charAt(0).toUpperCase() || '?'}
         </span>
       )}
-    </div>
+    </span>
+  );
+}
+
+/** One ruled row in the list view: small photo, name, time and servings. */
+export default function RecipeListItem({ recipe, index }: RecipeListItemProps) {
+  const meta = recipeMetaLine(recipe);
+  const categories = [...new Set(recipe.categories ?? [])].slice(0, 3).join(', ');
+  const details = [meta, categories].filter(Boolean).join(' · ');
+
+  const body = (
+    <>
+      <Thumb recipe={recipe} />
+      <span className="flex-1 min-w-0">
+        <span className="block font-display font-semibold text-lg sm:text-xl leading-tight tracking-[-0.015em] text-cast-iron line-clamp-2">
+          {recipe.name}
+        </span>
+        {details && <span className="block mt-1 text-sm text-steel truncate">{details}</span>}
+      </span>
+    </>
   );
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: Math.min(index, 12) * 0.03 }}
+      transition={{ duration: 0.25, delay: Math.min(index, 12) * 0.03 }}
+      className="border-b border-cast-iron/15"
     >
       {recipe.locked ? (
-        <div className="flex items-stretch bg-white border border-stone-100 rounded-2xl shadow-sm overflow-hidden cursor-default">
-          <Thumbnail dimmed />
-          <div className="flex-1 min-w-0 px-5 py-4 opacity-40 select-none">
-            <h3 className="text-base font-bold text-cast-iron">{recipe.name}</h3>
-            {totalTime && (
-              <span className="flex items-center gap-1 text-xs text-steel/50 mt-1">
-                <FiClock className="w-3 h-3" />
-                {totalTime}
-              </span>
-            )}
-          </div>
-          <div className="pr-5 flex-shrink-0 flex items-center gap-1.5">
-            <FiLock className="w-3.5 h-3.5 text-steel/40" />
-            <span className="text-[0.6875rem] font-semibold text-steel/40">Locked</span>
-          </div>
+        <div className="flex items-center gap-4 py-3 opacity-60 cursor-default" title="Reactivate Pro to open this recipe">
+          {body}
+          <span className="shrink-0 inline-flex items-center gap-1.5 text-sm font-bold text-steel">
+            <FiLock className="w-3.5 h-3.5" aria-hidden="true" />
+            Read only
+          </span>
         </div>
       ) : (
         <Link
           href={`/recipes/${recipe.id}`}
-          className="flex items-stretch bg-white border border-stone-100 rounded-2xl shadow-sm hover:shadow-md hover:border-stone-200 transition-all duration-200 group overflow-hidden"
+          className="group flex items-center gap-4 py-3 -mx-3 px-3 rounded-xl transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato"
         >
-          <Thumbnail />
-          <div className="flex-1 min-w-0 px-5 py-4">
-            {totalTime && (
-              <span className="flex items-center gap-1 text-xs text-steel/50 mb-1">
-                <FiClock className="w-3 h-3" />
-                {totalTime}
-              </span>
-            )}
-            <h3 className="text-base font-bold text-cast-iron group-hover:text-light-green transition-colors duration-200">
-              {recipe.name}
-            </h3>
-            {displayCategories.length > 1 && (
-              <div className="flex gap-1.5 mt-2 flex-wrap">
-                {displayCategories.slice(1).map(cat => (
-                  <span key={cat} className="text-[0.6875rem] font-medium bg-eggshell text-steel/60 border border-stone-100 rounded-full px-2 py-0.5">
-                    {cat}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="pr-5 flex-shrink-0">
-            <FiChevronRight className="h-4 w-4 text-steel/30 group-hover:text-light-green transition-colors duration-200" />
-          </div>
+          {body}
+          <FiArrowRight
+            className="shrink-0 w-4 h-4 text-steel opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0"
+            aria-hidden="true"
+          />
         </Link>
       )}
     </motion.div>

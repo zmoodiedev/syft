@@ -1,5 +1,9 @@
+"use client";
+
+import Image from "next/image";
 import Link from "next/link";
 import Logo from "./Logo";
+import { useAuth } from "@/app/context/AuthContext";
 
 // Torn paper edge: the page above "tears" into the dark footer.
 const DECKLE =
@@ -24,13 +28,9 @@ const columns = [
   },
 ];
 
-function ColumnLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mb-5 text-sm font-bold text-cream/45">{children}</p>
-  );
-}
-
 export default function Footer() {
+  const { user } = useAuth();
+
   return (
     <footer className="relative bg-cast-iron text-cream overflow-hidden">
       <svg
@@ -42,38 +42,38 @@ export default function Footer() {
         <path d={DECKLE} fill="currentColor" />
       </svg>
 
-      <div className="container mx-auto max-w-7xl px-6 pt-20 lg:pt-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-10">
+      <div className="container mx-auto max-w-7xl px-6 pt-16 lg:pt-20">
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-12 lg:gap-10 items-end">
 
-          {/* Colophon */}
-          <div className="lg:col-span-5">
-            <p className="font-display font-semibold text-cream text-[clamp(2rem,3.6vw,3rem)] leading-[1.02] tracking-[-0.03em] mb-6">
+          {/* Sign-off. The sign-up pitch only shows to people without an account. */}
+          <div className="col-span-2 lg:col-span-5 self-start lg:pb-12">
+            <p className="font-display font-semibold text-cream text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] tracking-[-0.03em] text-balance max-w-md">
               Now go cook something good.
             </p>
-            <p className="text-cream/55 leading-relaxed max-w-sm mb-8">
-              A recipe keeper for home cooks. No ads, no life stories, just the food you love.
-            </p>
-            <Link
-              href="/login"
-              className="group inline-flex items-center gap-3 rounded-full bg-cream text-cast-iron pl-6 pr-1.5 py-1.5 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
-            >
-              Start your cookbook
-              <span className="w-8 h-8 rounded-full bg-tomato text-white flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
-                <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" aria-hidden="true">
-                  <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            </Link>
+            {!user && (
+              <>
+                <p className="mt-4 text-cream/55 leading-relaxed max-w-sm">
+                  A recipe keeper for home cooks. No ads, no life stories, just the food you love.
+                </p>
+                <Link
+                  href="/signup"
+                  className="group mt-7 inline-flex items-center gap-3 rounded-full bg-cream text-cast-iron pl-6 pr-1.5 py-1.5 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+                >
+                  Start your cookbook
+                  <span className="w-8 h-8 rounded-full bg-tomato text-white flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
+                    <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" aria-hidden="true">
+                      <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </Link>
+              </>
+            )}
           </div>
 
-          {columns.map((col, i) => (
-            <nav
-              key={col.label}
-              aria-label={col.label}
-              className={i === 0 ? "lg:col-span-3 lg:col-start-7" : "lg:col-span-3"}
-            >
-              <ColumnLabel>{col.label}</ColumnLabel>
-              <ul className="space-y-3.5">
+          {columns.map((col) => (
+            <nav key={col.label} aria-label={col.label} className="lg:col-span-2 self-start pb-0 lg:pb-10">
+              <p className="mb-4 text-sm font-bold text-cream/45">{col.label}</p>
+              <ul className="space-y-3">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     <Link
@@ -87,16 +87,25 @@ export default function Footer() {
               </ul>
             </nav>
           ))}
-        </div>
 
-        {/* Masthead wordmark, cropped by the page edge */}
-        <div className="mt-12 lg:mt-14 h-[22vw] max-h-[17rem] overflow-hidden select-none pointer-events-none" aria-hidden="true">
-          <Logo className="w-full h-auto text-cream/[0.07]" />
+          {/* Ollie and Arthur, sitting on the bottom rule */}
+          <div className="col-span-2 lg:col-span-3 flex justify-end lg:justify-center -mb-px" aria-hidden="true">
+            <Image
+              src="/images/branding/ollie_arthur.png"
+              alt=""
+              width={1006}
+              height={728}
+              className="w-44 sm:w-52 lg:w-60 h-auto translate-y-[6%]"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="relative border-t border-cream/10">
-        <div className="container mx-auto max-w-7xl px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-cream/40">
+      <div className="relative border-t border-cream/15">
+        <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-cream/45">
+          <Link href="/" aria-label="Syft home" className="text-cream/80 hover:text-cream transition-colors">
+            <Logo className="h-6 w-auto" />
+          </Link>
           <span>© {new Date().getFullYear()} Syft</span>
         </div>
       </div>
