@@ -242,7 +242,7 @@ export default function ProfileRecipesPage() {
                 ) : (
                     <>
                         {viewMode === 'cards' ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                                 {sortedRecipes.map((recipe, index) => (
                                     <RecipeCard key={recipe.id} recipe={recipe} priority={index < 3} />
                                 ))}

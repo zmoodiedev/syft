@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { FiClock, FiLock } from 'react-icons/fi';
+import { FiLock } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
 
 interface Recipe {
@@ -22,22 +23,68 @@ interface RecipeCardProps {
   priority?: boolean;
 }
 
-function RecipeImage({ recipe, priority }: { recipe: Recipe; priority: boolean }) {
-  return recipe.imageUrl ? (
-    <Image
-      src={recipe.imageUrl}
-      alt={recipe.name}
-      fill
-      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-      loading={priority ? 'eager' : 'lazy'}
-      priority={priority}
-      quality={85}
-      className="object-cover"
-      unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
-    />
-  ) : (
-    <div className="absolute inset-0 bg-stone-100 flex items-center justify-center">
-      <i className="fa-solid fa-utensils text-stone-300 text-2xl" />
+/** "15 mins", "1 hr 30 min", "1.5 hours", "45" → minutes. Null if it can't tell. */
+function toMinutes(value?: string): number | null {
+  if (!value) return null;
+  const t = value.toLowerCase().trim();
+  if (/^\d+$/.test(t)) return parseInt(t, 10);
+  let total = 0;
+  let matched = false;
+  const hours = t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
+  const mins = t.match(/(\d+)\s*(?:m|min|mins|minute|minutes)\b/);
+  if (hours) { total += parseFloat(hours[1]) * 60; matched = true; }
+  if (mins) { total += parseInt(mins[1], 10); matched = true; }
+  return matched ? Math.round(total) : null;
+}
+
+function formatMinutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h} hr ${r} min` : `${h} hr`;
+}
+
+function timeLabel(prep?: string, cook?: string): string | null {
+  const parts = [prep, cook].filter((p): p is string => !!p && !!p.trim());
+  if (parts.length === 0) return null;
+  const mins = parts.map(toMinutes);
+  if (mins.every((m): m is number => m !== null)) {
+    const total = mins.reduce((a, b) => a + b, 0);
+    return total > 0 ? formatMinutes(total) : null;
+  }
+  return parts.join(' + ');
+}
+
+function servingsLabel(servings?: string): string | null {
+  const s = servings?.trim();
+  if (!s) return null;
+  return /^\d+(\s*[-–]\s*\d+)?$/.test(s) ? `Serves ${s}` : s;
+}
+
+function Photo({ recipe, priority }: { recipe: Recipe; priority: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (recipe.imageUrl && !failed) {
+    return (
+      <Image
+        src={recipe.imageUrl}
+        alt=""
+        fill
+        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+        loading={priority ? 'eager' : 'lazy'}
+        priority={priority}
+        quality={85}
+        onError={() => setFailed(true)}
+        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
+      />
+    );
+  }
+  // No photo: a plain cream page with the recipe's initial, like a cookbook chapter opener.
+  return (
+    <div className="absolute inset-0 bg-cream flex items-center justify-center" aria-hidden="true">
+      <span className="font-display font-semibold text-tomato/35 text-[5.5rem] leading-none select-none">
+        {recipe.name.trim().charAt(0).toUpperCase() || '?'}
+      </span>
     </div>
   );
 }
@@ -47,76 +94,63 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
   const isOwner = user?.uid === recipe.userId;
   const isPrivate = String(recipe.visibility ?? '').toLowerCase() === 'private';
 
-  const totalTime = recipe.prepTime || recipe.cookTime
-    ? [recipe.prepTime, recipe.cookTime].filter(Boolean).join(' + ')
-    : null;
+  const meta = [timeLabel(recipe.prepTime, recipe.cookTime), servingsLabel(recipe.servings)].filter(Boolean).join(' · ');
+  const categories = [...new Set(recipe.categories ?? [])].slice(0, 3).join(', ');
 
-  const displayCategories = [...new Set(recipe.categories ?? [])].slice(0, 2);
+  const frame = 'relative aspect-[4/3] overflow-hidden rounded-[6px] border border-cast-iron/10 bg-cream';
 
   return (
-    <motion.div
+    <motion.article
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
+      transition={{ duration: 0.4 }}
+      className="min-w-0"
     >
       {recipe.locked ? (
-        <div className="cursor-default">
-          <div className="relative h-52">
-            <RecipeImage recipe={recipe} priority={priority} />
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-10">
-              <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
-                <FiLock className="w-5 h-5 text-white" />
-              </div>
+        <div className="cursor-default" title="Reactivate Pro to open this recipe">
+          <div className={frame}>
+            <Photo recipe={recipe} priority={priority} />
+            <div className="absolute inset-0 bg-cast-iron/60 flex items-center justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-eggshell px-3 py-1.5 text-sm font-bold text-cast-iron">
+                <FiLock className="w-3.5 h-3.5" aria-hidden="true" />
+                Read only
+              </span>
             </div>
           </div>
-          <div className="p-3.5">
-            <h3 className="text-sm font-bold text-cast-iron/40 line-clamp-2 mb-0.5">{recipe.name}</h3>
-            <p className="text-xs text-steel/40">Reactivate Pro to access</p>
-          </div>
+          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron/50 line-clamp-2">
+            {recipe.name}
+          </h3>
+          <p className="mt-1 text-sm text-steel">Reactivate Pro to open it.</p>
         </div>
       ) : (
-        <Link href={`/recipes/${recipe.id}`} className="block">
-          <div className="relative h-52">
-            <RecipeImage recipe={recipe} priority={priority} />
-
+        <Link
+          href={`/recipes/${recipe.id}`}
+          className="group block rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+        >
+          <div className={`${frame} transition-shadow duration-300 group-hover:shadow-[0_24px_40px_-24px_rgba(44,26,14,0.5)]`}>
+            <Photo recipe={recipe} priority={priority} />
             {isOwner && isPrivate && (
-              <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-full shadow-sm z-20" title="Private">
-                <FiLock className="h-3.5 w-3.5 text-steel" />
-              </div>
-            )}
-
-            {displayCategories.length > 0 && (
-              <div className="absolute bottom-2.5 left-2.5 flex flex-wrap gap-1 z-10">
-                {displayCategories.map(cat => (
-                  <span key={cat} className="text-[0.6875rem] font-medium bg-black/40 text-white rounded-full px-2 py-0.5 backdrop-blur-sm">
-                    {cat}
-                  </span>
-                ))}
-              </div>
+              <span
+                className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-eggshell/95 px-2.5 py-1 text-xs font-bold text-cast-iron"
+                title="Only you can see this"
+              >
+                <FiLock className="w-3 h-3" aria-hidden="true" />
+                Private
+              </span>
             )}
           </div>
-
-          <div className="p-3.5">
-            <h3 className="font-bold text-cast-iron leading-snug line-clamp-2 mb-1">
-              {recipe.name}
-            </h3>
-            {(totalTime || recipe.servings) && (
-              <div className="flex items-center gap-2 text-steel/60 text-sm">
-                {totalTime && (
-                  <span className="flex items-center gap-1">
-                    <FiClock className="w-3 h-3" />
-                    {totalTime}
-                  </span>
-                )}
-                {recipe.servings && (
-                  <span>· Serves {recipe.servings}</span>
-                )}
-              </div>
-            )}
-          </div>
+          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron line-clamp-2 decoration-tomato decoration-2 underline-offset-4 group-hover:underline">
+            {recipe.name}
+          </h3>
+          {(meta || categories) && (
+            <p className="mt-1.5 text-sm text-steel line-clamp-1">
+              {meta}
+              {meta && categories && <span aria-hidden="true"> · </span>}
+              {categories && <span className="text-steel/80">{categories}</span>}
+            </p>
+          )}
         </Link>
       )}
-    </motion.div>
+    </motion.article>
   );
 }

@@ -12,7 +12,8 @@ import {
   doc,
   getDoc,
   addDoc,
-  serverTimestamp
+  serverTimestamp,
+  getCountFromServer
 } from 'firebase/firestore';
 import { Recipe } from '@/app/models/Recipe';
 import { auth } from '@/lib/firebase';
@@ -138,6 +139,24 @@ export async function getUserRecipeCount(userId: string): Promise<number> {
 /**
  * Get user statistics (recipe count, friends count, etc.)
  */
+/**
+ * How many recipes a friend can see in someone's cookbook: everything that isn't private.
+ * Uses count queries, so no recipe documents are downloaded.
+ */
+export async function getFriendVisibleRecipeCount(userId: string): Promise<number | null> {
+  try {
+    const recipesRef = collection(db, 'recipes');
+    const [all, hidden] = await Promise.all([
+      getCountFromServer(query(recipesRef, where('userId', '==', userId))),
+      getCountFromServer(query(recipesRef, where('userId', '==', userId), where('visibility', 'in', ['private', 'Private']))),
+    ]);
+    return Math.max(0, all.data().count - hidden.data().count);
+  } catch (error) {
+    console.error('Error counting recipes:', error);
+    return null;
+  }
+}
+
 export async function getUserStats(userId: string) {
   try {
     // Get recipes count - Only count public recipes for non-authenticated users

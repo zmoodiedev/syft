@@ -4,14 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FiUserPlus, FiUserCheck, FiX } from 'react-icons/fi';
+import { FiUserPlus, FiUserCheck, FiX, FiArrowRight, FiMoreHorizontal } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
 import { useFriends } from '@/app/context/FriendsContext';
 import AddFriend from '@/app/components/AddFriend';
 import { getUserProfile, getUserRelationship, updateUserProfile, ProfileFriend } from '@/app/lib/user';
-import { getUserRecipes, getUserStats } from '@/app/lib/recipe';
+import { getUserRecipes, getUserStats, getFriendVisibleRecipeCount } from '@/app/lib/recipe';
 import { getUserNotifications, getUnreadNotificationCount, markAllNotificationsAsRead } from '@/app/lib/notification';
 import { UserProfile, UserRelationship, UserStats, Notification } from '@/app/models/User';
 import { Recipe } from '@/app/models/Recipe';
@@ -48,6 +48,11 @@ function Avatar({ src, name, size }: { src?: string | null; name: string; size: 
       )}
     </span>
   );
+}
+
+/** Friends in alphabetical order, so a name is easy to find. */
+function sortFriends<T extends { displayName: string | null }>(list: T[]): T[] {
+  return [...list].sort((a, b) => (a.displayName || '').localeCompare(b.displayName || '', undefined, { sensitivity: 'base' }));
 }
 
 /** The big profile portrait: a print taped to the page. */
@@ -105,6 +110,9 @@ export default function ProfilePage() {
   const [profileFriends, setProfileFriends] = useState<ProfileFriend[]>([]);
   const [sentRequestIds, setSentRequestIds] = useState<Set<string>>(new Set());
   const [friendToRemove, setFriendToRemove] = useState<{ id: string; name: string } | null>(null);
+  const [friendMenuFor, setFriendMenuFor] = useState<string | null>(null);
+  const friendMenuRef = useRef<HTMLDivElement>(null);
+  const [friendRecipeCounts, setFriendRecipeCounts] = useState<Record<string, number | null>>({});
   const [isRemovingFriend, setIsRemovingFriend] = useState(false);
   const [categoryToRemove, setCategoryToRemove] = useState<string | null>(null);
   const [isRemovingCategory, setIsRemovingCategory] = useState(false);
@@ -321,6 +329,33 @@ export default function ProfilePage() {
     }
   };
   
+  // Recipe counts for whoever is in the visible friends list. Count queries only.
+  const friendIdsKey = (isOwnProfile ? friends : profileFriends).map(f => f.id).sort().join(',');
+  useEffect(() => {
+    if (activeTab !== 'friends' || !user || !friendIdsKey) return;
+    const missing = friendIdsKey.split(',').filter(fid => !(fid in friendRecipeCounts));
+    if (missing.length === 0) return;
+    let cancelled = false;
+    Promise.all(missing.map(async fid => [fid, await getFriendVisibleRecipeCount(fid)] as const)).then(entries => {
+      if (!cancelled) setFriendRecipeCounts(prev => ({ ...prev, ...Object.fromEntries(entries) }));
+    });
+    return () => { cancelled = true; };
+    // friendRecipeCounts is read only to skip ids already fetched
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, user, friendIdsKey]);
+
+  // Close a friend's menu on outside click or Escape.
+  useEffect(() => {
+    if (!friendMenuFor) return;
+    const onDown = (e: MouseEvent) => {
+      if (friendMenuRef.current && !friendMenuRef.current.contains(e.target as Node)) setFriendMenuFor(null);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFriendMenuFor(null); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [friendMenuFor]);
+
   const handleTabsScroll = () => {
     if (tabsContainerRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = tabsContainerRef.current;
@@ -608,7 +643,7 @@ export default function ProfilePage() {
           {activeTab === 'recipes' && (
             recipes.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
                   {recipes.map((recipe, i) => (
                     <RecipeCard key={recipe.id} recipe={recipe} priority={i < 4} />
                   ))}
@@ -658,23 +693,69 @@ export default function ProfilePage() {
                     if (canSeeFriends && displayFriends.length > 0) {
                       return (
                         <ul className="border-t-2 border-cast-iron">
-                          {displayFriends.map(friend => (
-                            <li key={friend.id} className="flex items-center gap-4 py-4 border-b border-cast-iron/15">
-                              <Link href={`/profile/${friend.id}`} className="flex items-center gap-4 flex-1 min-w-0 group">
-                                <Avatar src={friend.photoURL} name={friend.displayName || 'User'} size={44} />
-                                <span className="font-bold text-cast-iron truncate group-hover:underline decoration-tomato decoration-2 underline-offset-4">
-                                  {friend.displayName || 'User'}
-                                </span>
-                              </Link>
-                              <div className="shrink-0">
-                                {isOwnProfile ? (
-                                  <button
-                                    onClick={() => setFriendToRemove({ id: friend.id, name: friend.displayName || 'this friend' })}
-                                    className="text-sm font-bold text-steel hover:text-tomato transition-colors px-2 py-1"
-                                  >
-                                    Remove
-                                  </button>
-                                ) : friend.id === user?.uid ? null : (
+                          {sortFriends(displayFriends).map(friend => {
+                            const name = friend.displayName || 'Someone';
+                            const count = friendRecipeCounts[friend.id];
+                            const since = 'since' in friend ? (friend as { since?: Date | null }).since : null;
+                            const details = [
+                              count === undefined || count === null ? null : count === 0 ? 'No recipes yet' : `${count} ${count === 1 ? 'recipe' : 'recipes'}`,
+                              since ? `Friends since ${since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : null,
+                            ].filter(Boolean).join(' · ');
+                            return (
+                              <li key={friend.id} className="relative flex items-center gap-2 border-b border-cast-iron/15">
+                                <Link
+                                  href={`/profile/${friend.id}`}
+                                  className="group flex items-center gap-4 flex-1 min-w-0 py-4 -ml-3 pl-3 pr-2 rounded-xl transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato"
+                                >
+                                  <Avatar src={friend.photoURL} name={name} size={52} />
+                                  <span className="flex-1 min-w-0">
+                                    <span className="block font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron truncate">
+                                      {name}
+                                    </span>
+                                    <span className="block mt-0.5 min-h-5 text-sm text-steel truncate">{details}</span>
+                                  </span>
+                                  <span className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-cast-iron opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100">
+                                    Cookbook
+                                    <FiArrowRight className="w-4 h-4" aria-hidden="true" />
+                                  </span>
+                                </Link>
+                                <div className="shrink-0">
+                                  {isOwnProfile ? (
+                                    <div className="relative" ref={friendMenuFor === friend.id ? friendMenuRef : undefined}>
+                                      <button
+                                        type="button"
+                                        aria-label={`More for ${name}`}
+                                        aria-haspopup="menu"
+                                        aria-expanded={friendMenuFor === friend.id}
+                                        onClick={() => setFriendMenuFor(friendMenuFor === friend.id ? null : friend.id)}
+                                        className="w-10 h-10 rounded-full flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5 transition-colors"
+                                      >
+                                        <FiMoreHorizontal className="w-5 h-5" />
+                                      </button>
+                                      {friendMenuFor === friend.id && (
+                                        <div
+                                          role="menu"
+                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] p-1.5"
+                                        >
+                                          <Link
+                                            role="menuitem"
+                                            href={`/profile/${friend.id}`}
+                                            className="block rounded-lg px-3 py-2 text-sm font-bold text-cast-iron hover:bg-cream"
+                                          >
+                                            View cookbook
+                                          </Link>
+                                          <button
+                                            role="menuitem"
+                                            type="button"
+                                            onClick={() => { setFriendMenuFor(null); setFriendToRemove({ id: friend.id, name }); }}
+                                            className="w-full text-left rounded-lg px-3 py-2 text-sm font-bold text-tomato hover:bg-tomato/10"
+                                          >
+                                            Remove friend
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : friend.id === user?.uid ? null : (
                                   friends.some(f => f.id === friend.id) ? (
                                     <span className="text-sm text-steel px-2">Friends</span>
                                   ) : sentRequestIds.has(friend.id) || outgoingRequests.some(r => r.receiverId === friend.id) ? (
@@ -698,10 +779,11 @@ export default function ProfilePage() {
                                       <FiUserPlus className="w-3.5 h-3.5" aria-hidden="true" />Add friend
                                     </button>
                                   )
-                                )}
-                              </div>
-                            </li>
-                          ))}
+                                  )}
+                                </div>
+                              </li>
+                            );
+                          })}
                         </ul>
                       );
                     }
@@ -821,11 +903,11 @@ export default function ProfilePage() {
                       onDelete={(id) => {
                         setNotifications(notifications.filter(n => n.id !== id));
                         if (!notification.isRead) {
-                          setUnreadNotificationCount(prev => {
-                            const next = Math.max(0, prev - 1);
-                            window.dispatchEvent(new CustomEvent('syft:notifications-read', { detail: { count: next } }));
-                            return next;
-                          });
+                          // Tell the navbar outside the state updater: updaters run during
+                          // render, and the navbar can't be updated while this page renders.
+                          const next = Math.max(0, unreadNotificationCount - 1);
+                          setUnreadNotificationCount(next);
+                          window.dispatchEvent(new CustomEvent('syft:notifications-read', { detail: { count: next } }));
                         }
                       }}
                     />

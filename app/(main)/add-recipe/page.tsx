@@ -1,256 +1,196 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { FiLink, FiCamera, FiClipboard, FiEdit3 } from 'react-icons/fi';
 import RecipeForm from '@/app/components/RecipeForm';
-import UrlInput from '@/app/components/UrlInput';
-import BulkEntryForm from '@/app/components/BulkEntryForm';
 import UpgradeModal from '@/app/components/UpgradeModal';
-import { FiArrowLeft, FiFileText, FiGlobe, FiCamera, FiList } from 'react-icons/fi';
+import ImportLink from '@/app/components/add-recipe/ImportLink';
+import ScanRecipe from '@/app/components/add-recipe/ScanRecipe';
+import PasteText from '@/app/components/add-recipe/PasteText';
+import { MethodId } from '@/app/components/add-recipe/shared';
 import { useAuth } from '@/app/context/AuthContext';
-import { useRouter } from 'next/navigation';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
+import { splitRecipeSections } from '@/app/lib/recipeText';
 
-type OptionId = 'url' | 'scan' | 'bulk' | 'manual';
-
-const OPTIONS: { id: OptionId; icon: React.ElementType; title: string; subtitle: string }[] = [
-    { id: 'url',    icon: FiGlobe,    title: 'Import from URL',   subtitle: 'Paste any recipe link'   },
-    { id: 'scan',   icon: FiCamera,   title: 'Scan a recipe',     subtitle: 'Upload a photo'           },
-    { id: 'bulk',   icon: FiList,     title: 'Bulk entry',        subtitle: 'Copy and paste text'      },
-    { id: 'manual', icon: FiFileText, title: 'Manual entry',      subtitle: 'Start from scratch'       },
+const METHODS: { id: MethodId; icon: React.ElementType; title: string; note: string }[] = [
+  { id: 'link',   icon: FiLink,      title: 'Import a link',  note: 'From any recipe site' },
+  { id: 'photo',  icon: FiCamera,    title: 'Scan a photo',   note: 'A card, page or screenshot' },
+  { id: 'paste',  icon: FiClipboard, title: 'Paste the text', note: 'From a note or caption' },
+  { id: 'manual', icon: FiEdit3,     title: 'Type it in',     note: 'Start from a blank page' },
 ];
 
-function parseTikTokCaption(text: string): { ingredients: string; instructions: string } {
-    const normalized = text.replace(/\r\n/g, '\n').trim();
+interface ShareData {
+  title: string;
+  ingredients: string;
+  instructions: string;
+  sourceUrl: string;
+  urlToImport?: string;
+}
 
-    const ingredientsMatch = normalized.match(
-        /(?:^|\n)[ \t]*(?:ingredients?|what you[''\u2019]?ll need)[ \t]*:?[ \t]*\n([\s\S]*?)(?=\n[ \t]*(?:directions?|steps?|instructions?|method|how to(?:\s+make)?|to\s+make)[ \t]*:?[ \t]*\n|$)/i
-    );
-    const instructionsMatch = normalized.match(
-        /(?:^|\n)[ \t]*(?:directions?|steps?|instructions?|method|how to(?:\s+make)?|to\s+make)[ \t]*:?[ \t]*\n([\s\S]*?)(?=\n[ \t]*(?:ingredients?)[ \t]*:?[ \t]*\n|$)/i
-    );
+function AddRecipeContent() {
+  const { user, userProfile } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [method, setMethod] = useState<MethodId>('link');
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [shareData, setShareData] = useState<ShareData | undefined>(undefined);
+  const dirtyRef = useRef(false);
 
-    if (ingredientsMatch || instructionsMatch) {
-        return {
-            ingredients: ingredientsMatch ? ingredientsMatch[1].trim() : '',
-            instructions: instructionsMatch ? instructionsMatch[1].trim() : '',
-        };
+  const onDirtyChange = useCallback((dirty: boolean) => { dirtyRef.current = dirty; }, []);
+
+  useEffect(() => {
+    if (!user || userProfile?.tier !== 'Free') return;
+    getUserRecipeCount(user.uid).then(count => {
+      if (count >= TIER_FEATURES['Free'].maxRecipes) setShowUpgradeModal(true);
+    });
+  }, [user, userProfile]);
+
+  // Web Share Target: the OS share sheet passes title/text/url as query params.
+  useEffect(() => {
+    const rawText = searchParams.get('text') || '';
+    const rawUrl = searchParams.get('url') || '';
+    const rawTitle = searchParams.get('title') || '';
+    if (!rawText && !rawUrl) return;
+
+    const cleanTitle = rawTitle && !rawTitle.toLowerCase().includes('tiktok') ? rawTitle : '';
+    const isTikTokUrl = (u: string) => /tiktok\.com/i.test(u);
+    const isJustUrl = /^https?:\/\/\S+$/.test(rawText.trim());
+    const urlInText = rawText.match(/https?:\/\/\S+/)?.[0]?.replace(/[.,;!?]+$/, '') ?? '';
+
+    // Prefer: bare URL in text, then a TikTok URL, then a TikTok URL inside the text, then the URL alone.
+    const urlToImport =
+      isJustUrl              ? rawText.trim() :
+      isTikTokUrl(rawUrl)    ? rawUrl :
+      isTikTokUrl(urlInText) ? urlInText :
+      (rawUrl && !rawText)   ? rawUrl :
+      undefined;
+
+    if (urlToImport) {
+      setShareData({ title: cleanTitle, ingredients: '', instructions: '', sourceUrl: urlToImport, urlToImport });
+      setMethod('link');
+      return;
     }
 
-    // No clear sections — drop everything into instructions for the user to sort out
-    return { ingredients: '', instructions: normalized };
-}
+    const parts = splitRecipeSections(rawText);
+    setShareData({
+      title: cleanTitle,
+      ingredients: parts?.ingredients ?? '',
+      instructions: parts ? parts.instructions : rawText.trim(),
+      sourceUrl: rawUrl,
+    });
+    setMethod('paste');
+  }, [searchParams]);
 
-interface ShareData {
-    title: string;
-    ingredients: string;
-    instructions: string;
-    sourceUrl: string;
-    hasContent: boolean;
-    urlToImport?: string;
-}
+  const choose = (id: MethodId) => {
+    if (id === method) return;
+    if (dirtyRef.current && !window.confirm('You haven’t saved this recipe. Switch anyway and lose it?')) return;
+    dirtyRef.current = false;
+    setMethod(id);
+  };
 
-function FormPanel({ id, shareData }: { id: OptionId; shareData?: ShareData }) {
-    if (id === 'url')  return <UrlInput initialUrl={shareData?.urlToImport} autoSubmit={!!shareData?.urlToImport} />;
-    if (id === 'scan') return <RecipeForm scanMode={true} />;
-    if (id === 'bulk') {
-        return (
-            <BulkEntryForm
+  return (
+    <>
+      <UpgradeModal
+        isOpen={showUpgradeModal}
+        onClose={() => { setShowUpgradeModal(false); router.push('/recipes'); }}
+        reason="recipe_limit"
+      />
+
+      <div className="min-h-screen bg-eggshell">
+        <div className="container mx-auto max-w-7xl px-6 pt-12 sm:pt-16 pb-16">
+
+          <motion.header initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-10">
+            <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.035em]">
+              Add a recipe.
+            </h1>
+            <p className="mt-4 text-lg text-steel max-w-xl">However you&apos;ve got it, we&apos;ll get it into your cookbook.</p>
+          </motion.header>
+
+          {shareData && (
+            <div role="status" className="mb-8 rounded-xl border-l-4 border-light-green bg-light-green/10 px-5 py-4 max-w-3xl">
+              <p className="font-bold text-cast-iron">Shared from another app</p>
+              <p className="mt-0.5 text-sm text-cast-iron/80">
+                {shareData.urlToImport
+                  ? 'We’re importing the recipe from that link now.'
+                  : shareData.ingredients || shareData.instructions
+                  ? 'We pulled in what we could from the caption. Check it below, then turn it into a recipe.'
+                  : 'Paste the recipe from the caption below.'}
+              </p>
+            </div>
+          )}
+
+          <div role="tablist" aria-label="How do you want to add it?" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
+            {METHODS.map(m => {
+              const active = method === m.id;
+              const Icon = m.icon;
+              return (
+                <button
+                  key={m.id}
+                  role="tab"
+                  id={`method-${m.id}`}
+                  aria-selected={active}
+                  aria-controls="method-panel"
+                  onClick={() => choose(m.id)}
+                  className={`group text-left rounded-2xl border-2 p-3.5 sm:p-5 flex items-center gap-3 sm:block transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato ${
+                    active
+                      ? 'bg-white border-cast-iron shadow-[0_18px_40px_-24px_rgba(44,26,14,0.5)]'
+                      : 'border-cast-iron/10 hover:border-cast-iron/30 hover:bg-white/60'
+                  }`}
+                >
+                  <span className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full flex items-center justify-center sm:mb-3 transition-colors ${
+                    active ? 'bg-tomato text-white' : 'bg-tomato/15 text-tomato'
+                  }`}>
+                    <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="block font-bold text-cast-iron leading-tight text-[0.95rem] sm:text-base">{m.title}</span>
+                  <span className="hidden sm:block mt-0.5 text-sm text-steel">{m.note}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <motion.div
+            key={method}
+            id="method-panel"
+            role="tabpanel"
+            aria-labelledby={`method-${method}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            {method === 'link' && (
+              <ImportLink
+                initialUrl={shareData?.urlToImport}
+                autoSubmit={!!shareData?.urlToImport}
+                onSwitchMethod={choose}
+                onDirtyChange={onDirtyChange}
+              />
+            )}
+            {method === 'photo' && <ScanRecipe onSwitchMethod={choose} onDirtyChange={onDirtyChange} />}
+            {method === 'paste' && (
+              <PasteText
                 initialTitle={shareData?.title}
                 initialIngredients={shareData?.ingredients}
                 initialInstructions={shareData?.instructions}
                 initialSourceUrl={shareData?.sourceUrl}
-            />
-        );
-    }
-    return <RecipeForm />;
-}
-
-function AddRecipeContent() {
-    const { user, userProfile } = useAuth();
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const [selected, setSelected] = useState<OptionId>('url');
-    const [mobileView, setMobileView] = useState<'options' | 'form'>('options');
-    const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-    const [shareData, setShareData] = useState<ShareData | undefined>(undefined);
-
-    useEffect(() => {
-        if (!user || userProfile?.tier !== 'Free') return;
-        getUserRecipeCount(user.uid).then(count => {
-            if (count >= TIER_FEATURES['Free'].maxRecipes) {
-                setShowUpgradeModal(true);
-            }
-        });
-    }, [user, userProfile]);
-
-    // Handle Web Share Target — reads params injected by the OS share sheet
-    useEffect(() => {
-        const rawText = searchParams.get('text') || '';
-        const rawUrl  = searchParams.get('url')  || '';
-        const rawTitle = searchParams.get('title') || '';
-
-        if (!rawText && !rawUrl) return;
-
-        const cleanTitle = rawTitle && !rawTitle.toLowerCase().includes('tiktok') ? rawTitle : '';
-
-        const isTikTokUrl = (u: string) => /tiktok\.com/i.test(u);
-
-        // rawText is sometimes just a bare URL (some apps), sometimes "Check out ... https://..."
-        const isJustUrl = /^https?:\/\/\S+$/.test(rawText.trim());
-        // Pull out any URL embedded in rawText (strips trailing punctuation)
-        const urlInText = rawText.match(/https?:\/\/\S+/)?.[0]?.replace(/[.,;!?]+$/, '') ?? '';
-
-        // Pick the best URL to import. Priority:
-        // 1. rawText is a bare URL
-        // 2. rawUrl is a TikTok URL (most reliable when present)
-        // 3. A TikTok URL embedded inside rawText (e.g. "Check out this video! https://...")
-        // 4. rawUrl when there is no text at all
-        const urlToImport =
-            isJustUrl              ? rawText.trim() :
-            isTikTokUrl(rawUrl)    ? rawUrl :
-            isTikTokUrl(urlInText) ? urlInText :
-            (rawUrl && !rawText)   ? rawUrl :
-            undefined;
-
-        if (urlToImport) {
-            setShareData({
-                title: cleanTitle,
-                ingredients: '',
-                instructions: '',
-                sourceUrl: urlToImport,
-                hasContent: true,
-                urlToImport,
-            });
-            setSelected('url');
-            setMobileView('form');
-            return;
-        }
-
-        const parsed = parseTikTokCaption(rawText);
-        setShareData({
-            title: cleanTitle,
-            ingredients: parsed.ingredients,
-            instructions: parsed.instructions,
-            sourceUrl: rawUrl,
-            hasContent: !!(rawText || rawUrl),
-        });
-        setSelected('bulk');
-        setMobileView('form');
-    }, [searchParams]);
-
-    const handleSelect = (id: OptionId) => {
-        setSelected(id);
-        setMobileView('form');
-    };
-
-    return (
-        <>
-        <UpgradeModal
-            isOpen={showUpgradeModal}
-            onClose={() => { setShowUpgradeModal(false); router.push('/recipes'); }}
-            reason="recipe_limit"
-        />
-        <div className="min-h-screen bg-eggshell">
-            <div className="container mx-auto px-4 sm:px-6 py-10 md:py-14">
-
-                {shareData?.hasContent && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="mb-6 flex items-start gap-3 bg-light-green/10 border border-light-green/20 rounded-2xl px-5 py-4"
-                    >
-                        <span className="text-xl leading-none mt-0.5">🎵</span>
-                        <div>
-                            <p className="text-sm font-semibold text-cast-iron">Shared from TikTok</p>
-                            <p className="text-sm text-steel mt-0.5">
-                                {shareData.urlToImport
-                                    ? "Importing the recipe from the video now."
-                                    : shareData.ingredients || shareData.instructions
-                                    ? "We parsed what we could from the caption. Review the fields below and add a name before saving."
-                                    : "Paste the recipe from the video caption into the fields below, then click Import to Recipe."}
-                            </p>
-                        </div>
-                    </motion.div>
-                )}
-
-                <div className="mb-6">
-                    <h1 className="text-3xl font-bold text-cast-iron">Add a recipe</h1>
-                    <p className="text-sm text-steel mt-1">Choose how you want to add it.</p>
-                </div>
-
-                <div className="flex flex-col lg:flex-row gap-6 items-start">
-
-                    <div className={`w-full lg:w-64 xl:w-72 flex-shrink-0 lg:sticky lg:top-8 ${mobileView === 'form' ? 'hidden lg:block' : 'block'}`}>
-                        <p className="text-xs font-semibold text-steel/50 uppercase tracking-wider mb-3 px-1">Method</p>
-                        <div className="flex flex-col gap-1">
-                            {OPTIONS.map((opt) => {
-                                const Icon = opt.icon;
-                                const active = selected === opt.id;
-                                return (
-                                    <button
-                                        key={opt.id}
-                                        onClick={() => handleSelect(opt.id)}
-                                        className={`w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-2xl transition-colors ${
-                                            active
-                                                ? 'bg-white border border-stone-100 shadow-sm'
-                                                : 'hover:bg-white/60 border border-transparent'
-                                        }`}
-                                    >
-                                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-                                            active ? 'bg-light-green' : 'bg-stone-100'
-                                        }`}>
-                                            <Icon className={`w-4 h-4 transition-colors ${active ? 'text-white' : 'text-steel'}`} />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className={`text-sm font-semibold leading-tight transition-colors ${active ? 'text-cast-iron' : 'text-steel'}`}>
-                                                {opt.title}
-                                            </p>
-                                            <p className="text-xs text-steel/50 truncate mt-0.5">{opt.subtitle}</p>
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    <div className={`flex-1 min-w-0 w-full ${mobileView === 'options' ? 'hidden lg:block' : 'block'}`}>
-
-                        <button
-                            onClick={() => setMobileView('options')}
-                            className="lg:hidden mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-steel hover:text-cast-iron transition-colors"
-                        >
-                            <FiArrowLeft className="w-4 h-4" />
-                            Back to options
-                        </button>
-
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={selected}
-                                initial={{ opacity: 0, y: 8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -8 }}
-                                transition={{ duration: 0.18 }}
-                            >
-                                <FormPanel id={selected} shareData={shareData} />
-                            </motion.div>
-                        </AnimatePresence>
-                    </div>
-
-                </div>
-            </div>
+                onDirtyChange={onDirtyChange}
+              />
+            )}
+            {method === 'manual' && <RecipeForm onDirtyChange={onDirtyChange} />}
+          </motion.div>
         </div>
-        </>
-    );
+      </div>
+    </>
+  );
 }
 
 export default function AddRecipe() {
-    return (
-        <Suspense>
-            <AddRecipeContent />
-        </Suspense>
-    );
+  return (
+    <Suspense>
+      <AddRecipeContent />
+    </Suspense>
+  );
 }
