@@ -84,6 +84,8 @@ export async function POST(request: NextRequest) {
       width: 1200,
       crop: 'limit',
       flags: 'strip_profile', // Strip EXIF/IPTC/XMP (incl. GPS)
+      // Who uploaded it: /api/delete-image only deletes images tagged with your own account.
+      tags: [`uid_${userId}`],
       timeout: 60000,
     };
 
