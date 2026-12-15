@@ -16,6 +16,12 @@ import {
   getCountFromServer
 } from 'firebase/firestore';
 import { Recipe } from '@/app/models/Recipe';
+
+/**
+ * Visibility values other people may read. Firestore rules only let a query on someone
+ * else's recipes through if it asks for these, so every such query must filter on them.
+ */
+export const VISIBLE_TO_OTHERS = ['friends', 'Friends', 'public', 'Public'];
 import { auth } from '@/lib/firebase';
 
 /**
@@ -42,12 +48,11 @@ export async function getUserRecipes(
         firestoreLimit(limit)
       );
     } else if (currentUserId) {
-      // Another user viewing someone's recipes - check friend relationship
-      // This is a simpler implementation that still relies on frontend filtering
-      // A full implementation would check friendships in the database
+      // Someone else's cookbook: only recipes they may see (rules require this filter).
       q = query(
         recipesRef,
         where('userId', '==', userId),
+        where('visibility', 'in', VISIBLE_TO_OTHERS),
         orderBy('__name__'),
         firestoreLimit(limit)
       );
@@ -70,6 +75,7 @@ export async function getUserRecipes(
         q = query(
           recipesRef,
           where('userId', '==', userId),
+          where('visibility', 'in', VISIBLE_TO_OTHERS),
           orderBy('__name__'),
           startAfter(lastVisible),
           firestoreLimit(limit)
@@ -128,8 +134,10 @@ export async function getUserRecipes(
  */
 export async function getVisibleUserRecipes(userId: string, currentUserId?: string): Promise<Recipe[]> {
   if (!currentUserId) return [];
-  const snap = await getDocs(query(collection(db, 'recipes'), where('userId', '==', userId)));
   const isOwn = currentUserId === userId;
+  const snap = await getDocs(isOwn
+    ? query(collection(db, 'recipes'), where('userId', '==', userId))
+    : query(collection(db, 'recipes'), where('userId', '==', userId), where('visibility', 'in', VISIBLE_TO_OTHERS)));
   return snap.docs
     .map(d => {
       const data = d.data();
@@ -168,12 +176,10 @@ export async function getUserRecipeCount(userId: string): Promise<number> {
  */
 export async function getFriendVisibleRecipeCount(userId: string): Promise<number | null> {
   try {
-    const recipesRef = collection(db, 'recipes');
-    const [all, hidden] = await Promise.all([
-      getCountFromServer(query(recipesRef, where('userId', '==', userId))),
-      getCountFromServer(query(recipesRef, where('userId', '==', userId), where('visibility', 'in', ['private', 'Private']))),
-    ]);
-    return Math.max(0, all.data().count - hidden.data().count);
+    const snap = await getCountFromServer(
+      query(collection(db, 'recipes'), where('userId', '==', userId), where('visibility', 'in', VISIBLE_TO_OTHERS)),
+    );
+    return snap.data().count;
   } catch (error) {
     console.error('Error counting recipes:', error);
     return null;
@@ -196,9 +202,8 @@ export async function getUserStats(userId: string) {
           const recipesSnapshot = await getDocs(recipesQuery);
           recipeCount = recipesSnapshot.size;
         } else {
-          // Another user viewing someone's recipes - need to check friendship
-          // First get all recipes by this user
-          const recipesQuery = query(recipesRef, where('userId', '==', userId));
+          // Another user viewing someone's recipes: only ones they may see (rules require this filter).
+          const recipesQuery = query(recipesRef, where('userId', '==', userId), where('visibility', 'in', VISIBLE_TO_OTHERS));
           const recipesSnapshot = await getDocs(recipesQuery);
           
           // Check friendship status

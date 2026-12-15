@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       if (recipeData.visibility) continue;
 
       const userId = recipeData.userId as string | undefined;
-      let userVisibility = 'public';
+      let userVisibility = 'friends';
 
       if (userId) {
         if (userVisibilityCache.has(userId)) {
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
           try {
             const userDoc = await db.collection('users').doc(userId).get();
             if (userDoc.exists) {
-              userVisibility = userDoc.data()?.recipeVisibility ?? 'public';
+              userVisibility = userDoc.data()?.recipeVisibility ?? 'friends';
             }
             userVisibilityCache.set(userId, userVisibility);
           } catch (err) {

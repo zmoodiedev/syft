@@ -32,7 +32,10 @@ export default function MigratePage() {
     setResult(null);
 
     try {
-      const response = await fetch(`/api/admin/migrate-recipe-visibility?secret=${encodeURIComponent(secretKey)}`);
+      // The secret goes in a header, never the URL, so it stays out of server logs.
+      const response = await fetch('/api/admin/migrate-recipe-visibility', {
+        headers: { Authorization: `Bearer ${secretKey}` },
+      });
       const data = await response.json();
       
       if (response.ok) {

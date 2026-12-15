@@ -43,8 +43,15 @@ export async function POST(request: Request) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { userId: _ignored, id: _id, ...recipeFields } = body;
 
+    // Every recipe needs a visibility: the Firestore rules decide who can read it from this.
+    // Anything missing or unknown becomes friends-only. sharedWith and locked never carry over.
+    const vis = String(recipeFields.visibility ?? '').toLowerCase();
+    delete recipeFields.sharedWith;
+    delete recipeFields.locked;
+
     const docRef = await db.collection('recipes').add({
       ...recipeFields,
+      visibility: vis === 'private' || vis === 'public' ? vis : 'friends',
       userId,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
