@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Metadata, Viewport } from 'next';
 import ClientLayout from './components/ClientLayout';
 import { FontAwesomeScript } from '@/app/components/FontAwesome';
+import GoogleAnalytics from '@/app/components/GoogleAnalytics';
 
 const jakarta = Nunito({
   variable: "--font-jakarta",
@@ -106,23 +107,8 @@ export default function RootLayout({
           {`if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');`}
         </Script>
 
-        {/* Google Analytics — only injected when the measurement ID is configured */}
-        {GA_MEASUREMENT_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', '${GA_MEASUREMENT_ID}');
-              `}
-            </Script>
-          </>
-        )}
+        {/* Google Analytics loads only after the visitor allows it (see GoogleAnalytics) */}
+        {GA_MEASUREMENT_ID && <GoogleAnalytics id={GA_MEASUREMENT_ID} />}
         <FontAwesomeScript />
       </head>
       <body

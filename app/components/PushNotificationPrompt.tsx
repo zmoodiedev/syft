@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
 import { usePushNotification } from '@/app/hooks/usePushNotification';
-import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_EVENT } from '@/app/components/CookieConsent';
+import { COOKIE_CONSENT_EVENT, getCookieChoice } from '@/app/lib/consent';
 
 const PROMPTED_KEY = 'syft_push_prompted';
 
@@ -25,7 +25,7 @@ export default function PushNotificationPrompt() {
     if (!isStandalone) return;
 
     // One ask at a time: wait for the cookie banner to be dismissed first.
-    if (localStorage.getItem(COOKIE_CONSENT_KEY)) {
+    if (getCookieChoice()) {
       setVisible(true);
       return;
     }
