@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Dialog } from '@headlessui/react';
-import { motion } from 'framer-motion';
-import { FiAlertTriangle, FiX } from 'react-icons/fi';
+import ModalShell, { modalCancel, modalDanger } from '@/app/components/editorial/ModalShell';
+import { Spinner } from '@/app/components/editorial/forms';
 import { UserProfile } from '@/app/models/User';
 
 interface DeleteAccountModalProps {
@@ -14,11 +13,11 @@ interface DeleteAccountModalProps {
 }
 
 const DELETED_ITEMS = [
-  'All your recipes and their photos',
-  'Your profile and account data',
-  'All friend connections',
-  'All shared recipe links',
-  'All notifications',
+  'Every recipe in your cookbook, with its photos',
+  'Your profile and photo',
+  'Your friends list and friend requests',
+  'Recipes you sent or were sent, and your share links',
+  'Your notifications',
 ];
 
 export default function DeleteAccountModal({
@@ -29,118 +28,87 @@ export default function DeleteAccountModal({
 }: DeleteAccountModalProps) {
   const [confirmText, setConfirmText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const hasActiveSub = userProfile?.subscriptionStatus === 'active';
-  const isConfirmed = confirmText === 'DELETE';
+  const isConfirmed = confirmText.trim().toUpperCase() === 'DELETE';
 
   const handleConfirm = async () => {
     if (!isConfirmed) return;
     setLoading(true);
+    setFailed(false);
     try {
       await onConfirm();
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
   const handleClose = () => {
-    if (loading) return;
     setConfirmText('');
+    setFailed(false);
     onClose();
   };
 
   return (
-    <Dialog open={isOpen} onClose={handleClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <Dialog.Panel className="w-full max-w-md">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
-            className="w-full bg-white rounded-3xl shadow-xl overflow-hidden"
-          >
-            <div className="px-6 pt-6 pb-5">
-              <div className="flex items-start justify-between gap-3 mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center flex-shrink-0">
-                  <FiAlertTriangle className="w-5 h-5 text-red-500" />
-                </div>
-                <button
-                  onClick={handleClose}
-                  disabled={loading}
-                  className="text-steel/30 hover:text-steel transition-colors flex-shrink-0 mt-0.5"
-                  aria-label="Close"
-                >
-                  <FiX className="w-5 h-5" />
-                </button>
-              </div>
+    <ModalShell isOpen={isOpen} onClose={handleClose} title="Delete your account?" size="md" busy={loading}>
+      <p className="mt-2 text-steel leading-relaxed">
+        This can&rsquo;t be undone. All of this goes, straight away:
+      </p>
 
-              <Dialog.Title className="text-lg font-bold text-cast-iron mb-1">
-                Delete your account
-              </Dialog.Title>
-              <p className="text-steel mb-4">
-                This is permanent and cannot be undone. The following will be deleted immediately:
-              </p>
+      <ul className="mt-4 space-y-2">
+        {DELETED_ITEMS.map(item => (
+          <li key={item} className="flex gap-3 text-cast-iron leading-snug">
+            <span className="mt-[0.45rem] w-1.5 h-1.5 shrink-0 rounded-full bg-tomato" aria-hidden="true" />
+            {item}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-steel leading-relaxed">
+        Recipes friends already saved to their own cookbooks stay with them.
+      </p>
 
-              <ul className="space-y-1.5 mb-4">
-                {DELETED_ITEMS.map(item => (
-                  <li key={item} className="flex items-center gap-2.5 text-sm text-steel">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 flex-shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+      {hasActiveSub && (
+        <div className="mt-5 rounded-2xl bg-cream border-l-4 border-tomato px-4 py-3.5">
+          <p className="font-bold text-cast-iron">Your Pro plan ends now</p>
+          <p className="mt-0.5 text-sm text-steel leading-relaxed">
+            We cancel it as part of deleting your account. You won&rsquo;t be charged again, and the time left on it isn&rsquo;t refunded.
+          </p>
+        </div>
+      )}
 
-              {hasActiveSub && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-4">
-                  <p className="text-sm font-semibold text-amber-800 mb-0.5">Active Pro subscription</p>
-                  <p className="text-sm text-amber-700">
-                    Your subscription will be cancelled immediately. You will not receive a refund for the remaining billing period.
-                  </p>
-                </div>
-              )}
+      <label className="mt-6 block">
+        <span className="block font-bold text-cast-iron">
+          Type <span className="font-mono">DELETE</span> to confirm
+        </span>
+        <input
+          type="text"
+          value={confirmText}
+          onChange={e => setConfirmText(e.target.value)}
+          disabled={loading}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="mt-2 w-full rounded-xl border-2 border-cast-iron/15 bg-white px-4 py-3 font-mono text-cast-iron transition-colors focus:outline-none focus:border-tomato disabled:opacity-50"
+        />
+      </label>
 
-              <div>
-                <label className="block text-sm font-medium text-cast-iron mb-1.5">
-                  Type <span className="font-mono font-bold">DELETE</span> to confirm
-                </label>
-                <input
-                  type="text"
-                  value={confirmText}
-                  onChange={e => setConfirmText(e.target.value)}
-                  disabled={loading}
-                  placeholder="DELETE"
-                  className="w-full px-4 py-2.5 border border-stone-200 rounded-xl text-cast-iron placeholder:text-steel/30 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-400 transition-colors font-mono disabled:opacity-50"
-                />
-              </div>
-            </div>
+      {failed && (
+        <p role="alert" className="mt-3 text-sm font-bold text-tomato">
+          Something went wrong. Try again, or get in touch through the contact page.
+        </p>
+      )}
 
-            <div className="px-6 pb-6 flex gap-3">
-              <button
-                onClick={handleClose}
-                disabled={loading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-steel border border-stone-200 hover:bg-stone-50 transition-colors disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirm}
-                disabled={!isConfirmed || loading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Deleting...
-                  </>
-                ) : (
-                  'Delete account'
-                )}
-              </button>
-            </div>
-          </motion.div>
-        </Dialog.Panel>
+      <div className="mt-6 flex gap-2.5">
+        <button onClick={handleClose} disabled={loading} className={modalCancel}>
+          Keep my account
+        </button>
+        <button onClick={handleConfirm} disabled={!isConfirmed || loading} className={modalDanger}>
+          {loading ? <><Spinner /> Deleting...</> : 'Delete account'}
+        </button>
       </div>
-    </Dialog>
+    </ModalShell>
   );
 }

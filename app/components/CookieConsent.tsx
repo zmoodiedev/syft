@@ -4,49 +4,52 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 
-const STORAGE_KEY = 'syft_cookie_consent';
+export const COOKIE_CONSENT_KEY = 'syft_cookie_consent';
+/** Fired on window once cookies are dismissed, so other prompts can take their turn. */
+export const COOKIE_CONSENT_EVENT = 'syft:cookie-consent';
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) setVisible(true);
+    if (!localStorage.getItem(COOKIE_CONSENT_KEY)) setVisible(true);
   }, []);
 
   const accept = () => {
-    localStorage.setItem(STORAGE_KEY, 'accepted');
+    localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
     setVisible(false);
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
   };
 
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <motion.section
+          aria-label="Cookies"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-4 left-4 z-50 w-72 bg-white rounded-2xl shadow-lg border border-gray-100 p-4"
+          className="fixed z-50 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-cream border-2 border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] p-4 sm:p-5"
         >
-          <p className="text-sm font-semibold text-cast-iron mb-1">Cookies</p>
-          <p className="text-xs text-steel leading-relaxed mb-4">
-            We use cookies to keep you signed in and understand how Syft is used. No ads, ever.
+          <p className="text-sm text-cast-iron leading-relaxed">
+            <span className="font-bold">Cookies keep you signed in</span> and show us how Syft gets used. No ads, ever.
           </p>
-          <div className="flex items-center gap-3">
+          <div className="mt-3.5 flex items-center gap-4">
             <button
               onClick={accept}
-              className="flex-1 bg-light-green text-white text-xs font-semibold py-2 rounded-xl hover:bg-green transition-colors"
+              className="rounded-full bg-cast-iron text-cream px-5 py-2 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato"
             >
               Got it
             </button>
             <Link
               href="/cookie-preferences"
-              className="text-xs text-steel hover:text-cast-iron transition-colors whitespace-nowrap"
+              className="text-sm font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-cast-iron"
             >
-              Learn more
+              What we use
             </Link>
           </div>
-        </motion.div>
+        </motion.section>
       )}
     </AnimatePresence>
   );

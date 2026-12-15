@@ -8,7 +8,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import UpgradeModal from '@/app/components/UpgradeModal';
+import UpgradeModal, { UpgradeReason } from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { toast } from 'react-hot-toast';
 import { useFriends } from '@/app/context/FriendsContext';
@@ -141,6 +141,8 @@ export default function RecipeDetail() {
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [makingLink, setMakingLink] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>('recipe_sharing');
+  const openUpgrade = (reason: UpgradeReason) => { setUpgradeReason(reason); setShowUpgradeModal(true); };
   // The photo URL that failed to load, so a broken image shows a placeholder instead.
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [recipeOwnerInfo, setRecipeOwnerInfo] = useState<{
@@ -379,7 +381,7 @@ export default function RecipeDetail() {
   };
 
   const openShare = () => {
-    if (userProfile?.tier === 'Free') setShowUpgradeModal(true);
+    if (userProfile?.tier === 'Free') openUpgrade('recipe_sharing');
     else setIsShareModalOpen(true);
   };
 
@@ -533,14 +535,14 @@ export default function RecipeDetail() {
     <UpgradeModal
       isOpen={showUpgradeModal}
       onClose={() => setShowUpgradeModal(false)}
-      reason="recipe_sharing"
+      reason={upgradeReason}
     />
     <ConfirmModal
       isOpen={showDeleteConfirm}
       onClose={() => setShowDeleteConfirm(false)}
       onConfirm={handleDelete}
-      title="Delete recipe"
-      message="This will permanently delete this recipe. There is no undo."
+      title="Delete this recipe?"
+      message="It's gone for good, along with any links you've shared to it. Copies friends saved stay with them."
       confirmLabel="Delete"
       loading={isDeleting}
     />
@@ -697,7 +699,7 @@ export default function RecipeDetail() {
                     You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended. Upgrade to edit, delete or add recipes again.
                   </p>
                 </div>
-                <button onClick={() => setShowUpgradeModal(true)} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>
+                <button onClick={() => openUpgrade('reactivate')} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>
               </div>
             </div>
           )}
