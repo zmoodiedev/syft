@@ -16,6 +16,7 @@ import {
     serverTimestamp,
     DocumentData,
     updateDoc,
+    arrayUnion,
     limit
 } from 'firebase/firestore';
 
@@ -547,6 +548,18 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
             
             // Add the document
             const sharedRecipeRef = await addDoc(collection(db, 'sharedRecipes'), sharedRecipeData);
+
+            // If it's your own recipe, note who it was sent to. The rules let them read it
+            // through this list, which is how private recipes can still be sent to a friend.
+            try {
+                const recipeRef = doc(db, 'recipes', recipeId);
+                const recipeSnap = await getDoc(recipeRef);
+                if (recipeSnap.exists() && recipeSnap.data().userId === user.uid) {
+                    await updateDoc(recipeRef, { sharedWith: arrayUnion(friendId) });
+                }
+            } catch (shareAccessError) {
+                console.error('Error recording recipe recipient:', shareAccessError);
+            }
             
             // Create a notification for the recipient
             try {
@@ -613,9 +626,11 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                 createdAt: serverTimestamp()
             };
 
-            // Remove the id if it exists in the original data
+            // Remove the id and the sender's own sharing and lock state from the copy
             const typedRecipeData = newRecipeData as Record<string, unknown>;
             if (typedRecipeData.id) delete typedRecipeData.id;
+            delete typedRecipeData.sharedWith;
+            delete typedRecipeData.locked;
 
             // Add the recipe to the user's collection
             await addDoc(collection(db, 'recipes'), newRecipeData);

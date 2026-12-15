@@ -130,7 +130,7 @@ export default function SharedRecipePage() {
     try {
       const token = await user.getIdToken();
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id: _id, ...recipeWithoutId } = recipe;
+      const { id: _id, sharedWith: _sharedWith, locked: _locked, ...recipeWithoutId } = recipe as typeof recipe & { sharedWith?: string[]; locked?: boolean };
       const res = await fetch('/api/recipes/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

@@ -84,8 +84,14 @@ service cloud.firestore {
 
     // Recipes
     match /recipes/{recipeId} {
-      allow read: if isAuthenticated() ||
-        resource.data.get('visibility', 'public').lower() == 'public';
+      // Private recipes are readable only by their owner, and by anyone the owner sent them to
+      // (sharedWith, added when sharing). Queries on someone else's recipes must filter on
+      // visibility in ['friends', 'Friends', 'public', 'Public'] or they're refused.
+      // Recipes with no visibility field are owner-only until the visibility migration sets one.
+      allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
+        || (isAuthenticated() && request.auth.uid in resource.data.get('sharedWith', []))
+        || (isAuthenticated() && resource.data.visibility in ['friends', 'Friends', 'public', 'Public'])
+        || resource.data.visibility in ['public', 'Public'];
       allow create: if isAuthenticated() &&
         request.resource.data.userId == request.auth.uid;
       // Owner can update, but userId field is immutable to prevent ownership transfer

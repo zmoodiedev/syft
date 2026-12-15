@@ -195,7 +195,14 @@ export default function RecipeDetail() {
                 setRecipe(recipeData);
                 setError('');
               } else if (visibilityStr === 'private') {
-                setError('This recipe is private');
+                // Private, but the owner may have sent it to this person.
+                const sharedWith = (recipeData as Recipe & { sharedWith?: string[] }).sharedWith;
+                if (user && Array.isArray(sharedWith) && sharedWith.includes(user.uid)) {
+                  setRecipe(recipeData);
+                  setError('');
+                } else {
+                  setError('This recipe is private');
+                }
               } else if (user) {
                 // 'friends' or legacy 'public' — require friendship
                 const relationshipData = await getUserRelationship(user.uid, recipeData.userId);
@@ -344,7 +351,9 @@ export default function RecipeDetail() {
         return;
       }
 
-      const { id, ...recipeWithoutId } = recipe;
+      // The copy is yours: drop the original's id, who it was sent to and its lock.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { id, sharedWith, locked, ...recipeWithoutId } = recipe as typeof recipe & { sharedWith?: string[] };
       const newRecipe = {
         ...recipeWithoutId,
         userId: user.uid,
