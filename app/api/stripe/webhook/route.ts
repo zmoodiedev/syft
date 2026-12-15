@@ -150,6 +150,7 @@ export async function POST(request: Request) {
           subscriptionStatus: 'active',
           billingCycle: interval === 'year' ? 'yearly' : 'monthly',
           currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000) : null,
+          cancelAtPeriodEnd: false,
           pendingTier: FieldValue.delete(),
           pendingBillingCycle: FieldValue.delete(),
           subscriptionLapsedAt: FieldValue.delete(),
@@ -192,6 +193,8 @@ export async function POST(request: Request) {
           subscriptionStatus: status,
           billingCycle: interval === 'year' ? 'yearly' : 'monthly',
           currentPeriodEnd: updPeriodEnd ? new Date(updPeriodEnd * 1000) : null,
+          // Set when they cancel in the Stripe portal: still Pro until currentPeriodEnd.
+          cancelAtPeriodEnd: !!subscription.cancel_at_period_end || !!subscription.cancel_at,
           updatedAt: new Date(),
         });
 
@@ -214,6 +217,7 @@ export async function POST(request: Request) {
           subscriptionStatus: 'canceled',
           stripeSubscriptionId: FieldValue.delete(),
           currentPeriodEnd: FieldValue.delete(),
+          cancelAtPeriodEnd: FieldValue.delete(),
           billingCycle: FieldValue.delete(),
           subscriptionLapsedAt: new Date(),
           updatedAt: new Date(),

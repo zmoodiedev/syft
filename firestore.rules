@@ -13,9 +13,30 @@ service cloud.firestore {
 
     // Users — authenticated read prevents unauthenticated scraping of email/subscription fields.
     // Public profile pages use /api/users/[id] (Admin SDK, safe fields only) instead of reading here.
+    // Fields only the server sets (Stripe webhook, push routes, admin routes via the Admin SDK,
+    // which skips these rules). Users can't write them from the browser, or anyone could
+    // make themselves Pro or admin from the console.
+    function serverOwnedUserFields() {
+      return ['tier', 'role', 'subscription', 'subscriptionStatus', 'subscriptionLapsedAt',
+              'stripeCustomerId', 'stripeSubscriptionId', 'pushSubscription', 'pushNotificationsEnabled'];
+    }
+
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isOwner(userId);
+
+      // New profiles start on Free. pendingTier is only a note of what they picked at signup.
+      allow create: if isAuthenticated() && isOwner(userId)
+        && request.resource.data.get('tier', 'Free') == 'Free'
+        && !request.resource.data.keys().hasAny(serverOwnedUserFields().removeAll(['tier']));
+
+      // Name, bio, photo, privacy and categories are fine. Server-owned fields can't change,
+      // except for admins (the /admin/test-subscription page sets your own tier).
+      allow update: if isAuthenticated() && isOwner(userId) && (
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOwnedUserFields())
+        || resource.data.get('role', '') == 'admin'
+      );
+
+      allow delete: if isAuthenticated() && isOwner(userId);
     }
 
     // Friend requests — only the sender or receiver may read/write
