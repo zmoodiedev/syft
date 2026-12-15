@@ -29,6 +29,22 @@ const nextConfig: NextConfig = {
 
   transpilePackages: ['framer-motion'],
 
+  // Basic hardening for every response. (A full Content-Security-Policy is a separate job:
+  // it has to allow Firebase, Stripe, Cloudinary, Google Analytics and the Font Awesome kit.)
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+      ],
+    }];
+  },
+
   // The roadmap page was removed; send old links home instead of to the login wall.
   async redirects() {
     return [{ source: '/roadmap', destination: '/', permanent: false }];

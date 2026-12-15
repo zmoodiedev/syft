@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { db } from '@/app/lib/firebase';
-import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { useAuth } from '@/app/context/AuthContext';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,8 +14,8 @@ import { toast } from 'react-hot-toast';
 import { useFriends } from '@/app/context/FriendsContext';
 import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiX, FiBookmark, FiLink } from 'react-icons/fi';
 import { useWakeLock } from '@/app/hooks/useWakeLock';
-import { getUserRelationship } from '@/app/lib/user';
-import { getUserRecipeCount } from '@/app/lib/recipe';
+import { getUserRelationship, getPublicProfile } from '@/app/lib/user';
+import { getUserRecipeCount, createRecipeViaApi, RecipeLimitError } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { displayAmount, scaleServings } from '@/app/lib/recipeText';
 import { InkButton } from '@/app/components/editorial/ui';
@@ -192,6 +192,13 @@ export default function RecipeDetail() {
 
             const isOwner = user ? recipeData.userId === user.uid : false;
 
+            // The owner's name, for "saved from" credit on copies. Public fields only.
+            if (!isOwner && recipeData.userId) {
+              getPublicProfile(recipeData.userId).then(owner => {
+                if (owner) setRecipeOwnerInfo({ displayName: owner.displayName, recipeVisibility: String(recipeData.visibility ?? 'friends') });
+              });
+            }
+
             if (recipeData.visibility) {
               const visibilityStr = String(recipeData.visibility).toLowerCase();
               if (isOwner) {
@@ -222,33 +229,13 @@ export default function RecipeDetail() {
               return;
             }
 
-            // Legacy: no visibility field — treat as friends-only
-            const ownerRef = doc(db, 'users', recipeData.userId);
-            const ownerSnap = await getDoc(ownerRef);
-            if (ownerSnap.exists()) {
-              const ownerData = ownerSnap.data();
-              const recipeVisibility = ownerData.recipeVisibility || 'friends';
-              setRecipeOwnerInfo({ displayName: ownerData.displayName || null, recipeVisibility });
-
-              if (isOwner) {
-                setRecipe(recipeData);
-                setError('');
-              } else if (recipeVisibility === 'friends' && user) {
-                const relationshipData = await getUserRelationship(user.uid, recipeData.userId);
-                if (!relationshipData.isFriend) {
-                  setError('This recipe is only visible to friends of the owner');
-                } else {
-                  setRecipe(recipeData);
-                  setError('');
-                }
-              } else if (recipeVisibility === 'private' && !isOwner) {
-                setError('This recipe is private');
-                if (!user) setNeedsAuthentication(true);
-              } else {
-                if (!user) setNeedsAuthentication(true);
-              }
-            } else {
+            // No visibility set: only the owner can read these (see the Firestore rules).
+            if (isOwner) {
               setRecipe(recipeData);
+              setError('');
+            } else {
+              setError('This recipe is private');
+              if (!user) setNeedsAuthentication(true);
             }
           } else {
             setError('Recipe not found');
@@ -360,19 +347,19 @@ export default function RecipeDetail() {
       // The copy is yours: drop the original's id, who it was sent to and its lock.
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { id, sharedWith, locked, ...recipeWithoutId } = recipe as typeof recipe & { sharedWith?: string[] };
-      const newRecipe = {
+      const newId = await createRecipeViaApi(user, {
         ...recipeWithoutId,
-        userId: user.uid,
         originalRecipeId: id,
         originalCreator: recipe.userId,
         originalCreatorName: recipeOwnerInfo?.displayName || 'Unknown user',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      };
-      const recipeRef = await addDoc(collection(db, 'recipes'), newRecipe);
+      });
       toast.success('Saved to your cookbook');
-      router.push(`/recipes/${recipeRef.id}`);
+      router.push(`/recipes/${newId}`);
     } catch (error) {
+      if (error instanceof RecipeLimitError) {
+        openUpgrade('recipe_limit');
+        return;
+      }
       console.error('Error saving recipe:', error);
       toast.error('Failed to save recipe to your collection');
     } finally {

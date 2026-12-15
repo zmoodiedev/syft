@@ -43,11 +43,11 @@ const sections: LegalSection[] = [
     title: 'Who can see your recipes',
     body: (
       <>
-          <p><strong>Friends</strong> (the default). Your friends can see the recipe on your profile. It isn&apos;t locked away from other signed-in Syft users, so someone with a direct link to it can open it too.</p>
+          <p><strong>Friends</strong> (the default). Only your friends can see the recipe.</p>
           <p><strong>Just me.</strong> Only you, plus any friend you send it to.</p>
           <p><strong>Share links.</strong> If you copy a share link, anyone with that link can see the recipe, signed in or not. That includes recipes set to Just me. A link keeps working until you delete the recipe.</p>
           <p><strong>Saved copies.</strong> When a friend saves one of your recipes, they get their own copy. It stays in their cookbook even if you delete yours.</p>
-          <p>Your name and profile photo are visible to other signed-in users, so friends can find you.</p>
+          <p><strong>Your profile.</strong> Your name can be seen by anyone with your profile link, so friends can find you. If your profile is set to private, only your friends see your photo and bio. Your email address is never shown to other users. Someone who already knows it can search for it to find you, unless your profile is private.</p>
       </>
     ),
   },
@@ -63,9 +63,9 @@ const sections: LegalSection[] = [
             <li><strong>Google Analytics.</strong> Anonymous usage analytics, only if you allow it. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Anthropic.</strong> When you import a recipe from a link or scan a photo of one, the page text or photo is sent to Anthropic&apos;s Claude to pull out the recipe. <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Resend.</strong> Sends email for Syft. When you sign up, we get an email with your name and email address. Messages from the contact form reach us the same way. <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
-            <li><strong>Upstash.</strong> Counts imports, photo scans and uploads per account for a minute at a time, to stop abuse. It sees your account ID, not your content. <a href="https://upstash.com/trust/privacy.pdf" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
+            <li><strong>Upstash.</strong> Counts things like imports, uploads, notifications and share links per account, and contact form messages per IP address, for a short time, to stop abuse. It sees your account ID or IP address, not your content. <a href="https://upstash.com/trust/privacy.pdf" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Stripe.</strong> Payment processing for Pro subscriptions. Syft never sees or stores your card details. <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
-            <li><strong>ipapi.</strong> IP-based country detection, used solely to pre-select your local currency on pricing screens. Your IP address is sent to ipapi for this lookup and is not stored by Syft. <a href="https://ipapi.co/privacy/" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
+            <li><strong>Vercel.</strong> Hosts Syft. Vercel works out your country from your IP address, which we use only to pre-select your currency on pricing screens. Syft doesn&apos;t store it. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
           </ul>
       </>
     ),

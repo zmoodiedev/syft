@@ -19,9 +19,6 @@ export async function GET(request: Request) {
   try {
     const recipesSnap = await db.collection('recipes').get();
 
-    if (recipesSnap.empty) {
-      return NextResponse.json({ message: 'No recipes found to migrate', migratedCount: 0 });
-    }
 
     const userVisibilityCache = new Map<string, string>();
     let batch = db.batch();
@@ -67,9 +64,29 @@ export async function GET(request: Request) {
 
     if (batchOps > 0) await batch.commit();
 
+    // Friend requests used to store both people's email addresses, which either side could
+    // read. Strip them from requests made before that stopped.
+    const requestsSnap = await db.collection('friendRequests').get();
+    let emailsRemoved = 0;
+    batch = db.batch();
+    batchOps = 0;
+    for (const req of requestsSnap.docs) {
+      const d = req.data();
+      if (!('senderEmail' in d) && !('receiverEmail' in d)) continue;
+      batch.update(req.ref, { senderEmail: FieldValue.delete(), receiverEmail: FieldValue.delete() });
+      emailsRemoved++;
+      if (++batchOps === 400) {
+        await batch.commit();
+        batch = db.batch();
+        batchOps = 0;
+      }
+    }
+    if (batchOps > 0) await batch.commit();
+
     return NextResponse.json({
-      message: 'Recipe visibility migration completed successfully',
+      message: `Done. ${migratedCount} recipes given a visibility, emails removed from ${emailsRemoved} friend requests.`,
       migratedCount,
+      emailsRemoved,
     });
   } catch (error) {
     console.error('Error migrating recipe visibility:', error);

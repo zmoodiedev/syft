@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db, auth } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { publicIdentity } from '@/lib/relations';
 
 export async function POST(req: NextRequest) {
   const token = req.headers.get('Authorization')?.split('Bearer ')[1];
@@ -39,12 +40,13 @@ export async function POST(req: NextRequest) {
 
     await batch.commit();
 
+    const me = await publicIdentity(userId);
     await db.collection('notifications').add({
       userId: requestData.senderId,
       type: 'friend_accept',
       fromUserId: userId,
-      fromUserName: requestData.receiverName ?? null,
-      fromUserPhoto: requestData.receiverPhotoURL ?? null,
+      fromUserName: me.name,
+      fromUserPhoto: me.photo,
       isRead: false,
       createdAt: FieldValue.serverTimestamp(),
     });

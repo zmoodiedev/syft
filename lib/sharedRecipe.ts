@@ -1,5 +1,6 @@
 // Server only: reads shares with the Admin SDK, which skips the Firestore rules.
 import { db } from '@/lib/firebase-admin';
+import { canViewRecipe } from '@/lib/relations';
 
 /** The recipe fields a share may show. Never owner-only fields like sharedWith or locked. */
 const PUBLIC_FIELDS = [
@@ -32,6 +33,12 @@ export async function loadShare(shareId: string, viewerId?: string | null): Prom
   const recipeSnap = await db.collection('recipes').doc(String(share.recipeId)).get();
   if (!recipeSnap.exists) return null;
   const data = recipeSnap.data()!;
+
+  // A share is only as good as the sender's own access. Share records can be written from the
+  // browser, so never trust one on its own: link shares must come from the recipe's owner,
+  // and friend shares from someone who could see the recipe themselves.
+  const senderId = String(share.senderId ?? '');
+  if (kind === 'link' ? data.userId !== senderId : !(await canViewRecipe(senderId, data))) return null;
 
   const recipe: Record<string, unknown> & { id: string; name: string } = { id: recipeSnap.id, name: String(data.name ?? 'Untitled recipe') };
   for (const key of PUBLIC_FIELDS) if (data[key] !== undefined) recipe[key] = data[key];

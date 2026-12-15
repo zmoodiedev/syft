@@ -10,7 +10,7 @@ import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
 import { useFriends } from '@/app/context/FriendsContext';
 import AddFriend from '@/app/components/AddFriend';
-import { getUserProfile, getUserRelationship, updateUserProfile, ProfileFriend } from '@/app/lib/user';
+import { getUserProfile, getPublicProfile, getUserRelationship, updateUserProfile, ProfileFriend } from '@/app/lib/user';
 import { getVisibleUserRecipes, getUserStats, getFriendVisibleRecipeCount } from '@/app/lib/recipe';
 import { RECIPE_SORTS, RecipeSort, categoryCounts, filterRecipes, recipeHaystack } from '@/app/lib/recipeSearch';
 import { getUserNotifications, getUnreadNotificationCount, markAllNotificationsAsRead } from '@/app/lib/notification';
@@ -228,8 +228,7 @@ export default function ProfilePage() {
             const raw = await getUserProfile(id as string);
             if (raw) profileData = raw as UserProfile;
           } else {
-            const res = await fetch(`/api/users/${id}`);
-            if (res.ok) profileData = await res.json() as UserProfile;
+            profileData = (await getPublicProfile(id as string)) as UserProfile | null;
           }
           if (profileData) setProfile(profileData);
         } catch (profileError) {

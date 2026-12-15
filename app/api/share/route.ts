@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db, auth } from '@/lib/firebase-admin';
+import { checkRateLimit, shareLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const limited = await checkRateLimit(shareLimit, uid);
+  if (limited) return limited;
 
   try {
     const { recipeId } = await request.json();

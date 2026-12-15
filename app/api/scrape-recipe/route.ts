@@ -3,7 +3,7 @@ import * as cheerio from 'cheerio';
 import { auth } from '@/lib/firebase-admin';
 import Anthropic from '@anthropic-ai/sdk';
 import { lookup } from 'dns/promises';
-import { isIP } from 'net';
+import { BlockList, isIP } from 'net';
 import { scraperLimit, checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -123,17 +123,43 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
 
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-function isPrivateIP(ip: string): boolean {
-  if (ip === '127.0.0.1' || ip === '::1' || ip === '0.0.0.0' || ip === '::') return true;
-  if (ip === '169.254.169.254') return true; // cloud metadata endpoint
-  const parts = ip.split('.').map(Number);
-  if (parts.length === 4) {
-    if (parts[0] === 10) return true;
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 192 && parts[1] === 168) return true;
-    if (parts[0] === 0) return true;
+// Addresses the server must never be sent to: loopback, private networks, link-local
+// (cloud metadata), carrier-grade NAT, multicast and reserved ranges, IPv4 and IPv6.
+const BLOCKED = new BlockList();
+for (const [net, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
+] as const) BLOCKED.addSubnet(net, bits, 'ipv4');
+for (const [net, bits] of [
+  ['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96],
+] as const) BLOCKED.addSubnet(net, bits, 'ipv6');
+
+function isPrivateIP(raw: string): boolean {
+  const ip = raw.replace(/^\[|\]$/g, '');
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return BLOCKED.check(mapped[1], 'ipv4');
+  const v = isIP(ip);
+  if (v === 4) return BLOCKED.check(ip, 'ipv4');
+  if (v === 6) return BLOCKED.check(ip, 'ipv6');
+  return true;
+}
+
+/**
+ * fetch() that checks every hop. Redirects are followed by hand so a public page can't
+ * bounce the server to a private address. Returns the response and the final URL.
+ */
+async function safeFetch(rawUrl: string, init: RequestInit, maxRedirects = 5): Promise<{ response: Response; url: string }> {
+  let url = await validateRecipeUrl(rawUrl);
+  for (let hop = 0; ; hop++) {
+    const response = await fetch(url, { ...init, redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (response.status >= 300 && response.status < 400 && location) {
+      if (hop >= maxRedirects) throw new Error('Too many redirects.');
+      url = await validateRecipeUrl(new URL(location, url).href);
+      continue;
+    }
+    return { response, url };
   }
-  return false;
 }
 
 async function validateRecipeUrl(rawUrl: string): Promise<string> {
@@ -148,7 +174,7 @@ async function validateRecipeUrl(rawUrl: string): Promise<string> {
     throw new Error('Only HTTP and HTTPS URLs are supported.');
   }
 
-  const hostname = parsed.hostname;
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname)) {
     if (isPrivateIP(hostname)) throw new Error('This URL cannot be accessed.');
   } else {
@@ -189,13 +215,12 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
     // Follow redirects first to get the canonical video URL.
     let canonicalUrl = url;
     try {
-        const headRes = await fetch(url, {
+        const head = await safeFetch(url, {
             method: 'HEAD',
-            redirect: 'follow',
             headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Syftbot/1.0)' },
             signal: AbortSignal.timeout(8000),
         });
-        if (headRes.url) canonicalUrl = headRes.url;
+        canonicalUrl = head.url;
     } catch {
         // Fall back to the original URL
     }
@@ -370,13 +395,13 @@ export async function POST(request: Request) {
         // Fetch the webpage content with a timeout and redirect handling
         let response: Response;
         try {
-            response = await fetch(url, {
+            ({ response } = await safeFetch(url, {
                 headers,
-                redirect: 'follow',
                 cache: 'no-store',
                 signal: AbortSignal.timeout(15000),
-            });
-        } catch {
+            }));
+        } catch (err) {
+            if (err instanceof Error && err.message === 'This URL cannot be accessed.') throw err;
             throw new Error(
                 `Could not connect to ${new URL(url).hostname}. The site may be blocking automated access. ` +
                 'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
