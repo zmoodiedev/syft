@@ -122,6 +122,29 @@ export async function getUserRecipes(
 }
 
 /**
+ * Every recipe in someone's cookbook that the viewer may see, newest first.
+ * Loads the whole cookbook in one query so search and filters cover all of it.
+ * Other people's private recipes are left out.
+ */
+export async function getVisibleUserRecipes(userId: string, currentUserId?: string): Promise<Recipe[]> {
+  if (!currentUserId) return [];
+  const snap = await getDocs(query(collection(db, 'recipes'), where('userId', '==', userId)));
+  const isOwn = currentUserId === userId;
+  return snap.docs
+    .map(d => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ...data,
+        createdAt: data.createdAt?.toDate?.() ?? null,
+        updatedAt: data.updatedAt?.toDate?.() ?? null,
+      } as unknown as Recipe & { createdAt: Date | null };
+    })
+    .filter(r => isOwn || (r.visibility?.toLowerCase() ?? 'friends') !== 'private')
+    .sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+}
+
+/**
  * Get total count of recipes for a user
  */
 export async function getUserRecipeCount(userId: string): Promise<number> {

@@ -140,6 +140,8 @@ export default function RecipeDetail() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  // The photo URL that failed to load, so a broken image shows a placeholder instead.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const [recipeOwnerInfo, setRecipeOwnerInfo] = useState<{
     displayName: string | null;
     recipeVisibility: string;
@@ -613,15 +615,25 @@ export default function RecipeDetail() {
                   <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-cast-iron/10 shadow-[0_40px_80px_-36px_rgba(44,26,14,0.55)]">
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
                     <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-cream">
-                      <Image
-                        src={recipe.imageUrl}
-                        alt={recipe.name}
-                        fill
-                        sizes="(min-width: 1024px) 40vw, 100vw"
-                        priority
-                        className="object-cover"
-                        unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
-                      />
+                      {failedImage === recipe.imageUrl ? (
+                        <div role="img" aria-label={`${recipe.name}, photo unavailable`} className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                          <span className="font-display font-semibold text-tomato/40 text-[clamp(6rem,14vw,10rem)] leading-none" aria-hidden="true">
+                            {recipe.name.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="text-sm text-steel" aria-hidden="true">Photo unavailable</span>
+                        </div>
+                      ) : (
+                        <Image
+                          src={recipe.imageUrl}
+                          alt={recipe.name}
+                          fill
+                          sizes="(min-width: 1024px) 40vw, 100vw"
+                          priority
+                          className="object-cover"
+                          unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
+                          onError={() => setFailedImage(recipe.imageUrl ?? null)}
+                        />
+                      )}
                     </div>
                   </div>
                 </motion.div>

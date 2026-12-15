@@ -85,6 +85,8 @@ export default function SharedRecipePage() {
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  // The photo URL that failed to load, so a broken image shows a placeholder instead.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -284,7 +286,7 @@ export default function SharedRecipePage() {
       <div className="min-h-screen bg-eggshell">
 
         <div className="relative w-full h-[45vh] min-h-[260px]">
-          {recipe.imageUrl ? (
+          {recipe.imageUrl && failedImage !== recipe.imageUrl ? (
             <>
               <Image
                 src={recipe.imageUrl}
@@ -293,6 +295,7 @@ export default function SharedRecipePage() {
                 className="object-cover"
                 priority
                 unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
+                onError={() => setFailedImage(recipe.imageUrl ?? null)}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
             </>
