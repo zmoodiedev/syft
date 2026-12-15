@@ -77,7 +77,7 @@ export default function EditRecipe() {
       };
       
       await updateDoc(recipeRef, recipeDataWithoutId);
-      toast.success('Recipe updated successfully!');
+      toast.success('Recipe updated');
       router.push(`/recipes/${recipeId}`);
     } catch (err) {
       console.error('Error updating recipe:', err);
@@ -87,63 +87,50 @@ export default function EditRecipe() {
 
   return (
     <ProtectedRoute>
-      <div className="container mx-auto py-12 md:py-20 px-4">
-        <div className="w-full max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-8">Edit Recipe</h1>
-          
+      <div className="min-h-screen bg-eggshell">
+        <div className="container mx-auto max-w-7xl px-6 pt-12 sm:pt-16 pb-16">
+          <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.25rem,5vw,3.5rem)] leading-[0.95] tracking-[-0.035em] mb-10">
+            Edit recipe.
+          </h1>
+
           {loading ? (
-            <div className="flex justify-center py-20">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500"></div>
+            <div className="space-y-6 max-w-3xl" aria-busy="true">
+              <div className="h-14 w-2/3 rounded-xl bg-cast-iron/10 animate-pulse" />
+              <div className="h-4 w-1/3 rounded-full bg-cast-iron/10 animate-pulse" />
+              <div className="h-64 rounded-2xl bg-cast-iron/10 animate-pulse" />
             </div>
           ) : error ? (
-            <div className="text-center py-12 max-w-sm mx-auto">
-              <span className="text-4xl block mb-4">🔒</span>
-              <h2 className="text-xl font-bold text-cast-iron mb-2">
-                {error.includes('read-only') ? 'Recipe is read-only' : 'Cannot edit recipe'}
+            <div className="max-w-md py-6">
+              <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em] mb-3">
+                {error.includes('read-only') ? 'This recipe is read-only.' : 'You can’t edit this one.'}
               </h2>
-              <p className="text-sm text-steel mb-6">{error}</p>
-              <div className="flex flex-col gap-3">
+              <p className="text-steel mb-7">{error}</p>
+              <div className="flex flex-wrap items-center gap-5">
                 {recipeId && (
                   <Link
                     href={`/recipes/${recipeId}`}
-                    className="inline-flex items-center justify-center gap-2 bg-light-green text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-green transition-colors"
+                    className="inline-flex items-center rounded-full bg-cast-iron text-cream px-6 py-3 font-bold transition-transform hover:-translate-y-0.5"
                   >
-                    View Recipe
+                    View the recipe
                   </Link>
                 )}
-                <Link
-                  href="/recipes"
-                  className="text-sm text-steel hover:text-cast-iron transition-colors"
-                >
-                  Back to My Recipes
+                <Link href="/recipes" className="font-bold text-steel hover:text-cast-iron transition-colors">
+                  Back to my recipes
                 </Link>
               </div>
             </div>
           ) : recipe ? (
-            <div>
-              <RecipeForm 
-                initialData={recipe} 
-                onSubmit={handleUpdateRecipe} 
-                submitButtonText="Update Recipe"
-              />
-              
-              <div className="mt-6 text-center">
-                <button
-                  onClick={() => router.push(`/recipes/${recipeId}`)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
+            <RecipeForm
+              initialData={recipe}
+              onSubmit={handleUpdateRecipe}
+              submitButtonText="Save changes"
+              onCancel={() => router.push(`/recipes/${recipeId}`)}
+            />
           ) : (
-            <div className="text-center py-12">
-              <h2 className="text-2xl font-semibold mb-4">Recipe not found</h2>
-              <Link
-                href="/recipes"
-                className="inline-block bg-primary-500 text-white px-6 py-2 rounded-lg hover:bg-primary-600 transition-colors"
-              >
-                Back to Recipes
+            <div className="max-w-md py-6">
+              <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em] mb-6">Recipe not found.</h2>
+              <Link href="/recipes" className="inline-flex items-center rounded-full bg-cast-iron text-cream px-6 py-3 font-bold">
+                Back to my recipes
               </Link>
             </div>
           )}

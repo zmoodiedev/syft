@@ -38,6 +38,8 @@ interface Friend {
     displayName: string | null;
     email: string | null;
     photoURL: string | null;
+    /** When the friendship started. Older friendships may not have it. */
+    since?: Date | null;
 }
 
 interface SharedRecipe {
@@ -178,7 +180,8 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                     id: friendId,
                     displayName: friendData.displayName as string | null,
                     email: friendData.email as string | null,
-                    photoURL: friendData.photoURL as string | null
+                    photoURL: friendData.photoURL as string | null,
+                    since: friendshipData.createdAt?.toDate?.() ?? null
                 } as Friend;
             });
 
@@ -306,6 +309,20 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
         return () => clearInterval(interval);
     }, [user]);
 
+    /** Finds the friendship doc between the current user and otherId, if any. */
+    const findFriendshipRef = async (otherId: string) => {
+        if (!user) return null;
+        const snap = await getDocs(firestoreQuery(
+            collection(db, 'friendships'),
+            where('userIds', 'array-contains', user.uid)
+        ));
+        const match = snap.docs.find(d => {
+            const ids = d.data().userIds;
+            return Array.isArray(ids) && ids.includes(otherId);
+        });
+        return match ? match.ref : null;
+    };
+
     const sendFriendRequest = async (receiverId: string) => {
         if (!user) throw new Error('Must be logged in to send friend requests');
 
@@ -343,16 +360,10 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                 throw new Error('This user has already sent you a friend request');
             }
 
-            // Check if they're already friends (checking both possible IDs)
-            const friendshipId1 = `${user.uid}_${receiverId}`;
-            const friendshipId2 = `${receiverId}_${user.uid}`;
-            
-            const [friendshipDoc1, friendshipDoc2] = await Promise.all([
-                getDoc(doc(db, 'friendships', friendshipId1)),
-                getDoc(doc(db, 'friendships', friendshipId2))
-            ]);
-            
-            if (friendshipDoc1.exists() || friendshipDoc2.exists()) {
+            // Check if they're already friends. Query our own friendships rather than
+            // reading a friendship doc by ID: the rules deny reads of docs that don't
+            // exist yet, which is exactly the "not friends" case.
+            if (await findFriendshipRef(receiverId)) {
                 throw new Error('Already friends with this user');
             }
 
@@ -514,23 +525,8 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
     const removeFriend = async (friendId: string) => {
         if (!user) throw new Error('Must be logged in to remove friends');
 
-        // Delete friendship document (try both possible IDs)
-        const friendshipId1 = `${user.uid}_${friendId}`;
-        const friendshipId2 = `${friendId}_${user.uid}`;
-
-        const doc1 = doc(db, 'friendships', friendshipId1);
-        const doc2 = doc(db, 'friendships', friendshipId2);
-
-        const [snapshot1, snapshot2] = await Promise.all([
-            getDoc(doc1),
-            getDoc(doc2)
-        ]);
-
-        if (snapshot1.exists()) {
-            await deleteDoc(doc1);
-        } else if (snapshot2.exists()) {
-            await deleteDoc(doc2);
-        }
+        const ref = await findFriendshipRef(friendId);
+        if (ref) await deleteDoc(ref);
     };
 
     const shareRecipeWithFriend = async (recipeId: string, recipeName: string, recipeImageUrl: string | undefined, friendId: string) => {

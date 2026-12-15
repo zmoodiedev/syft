@@ -7,17 +7,19 @@ import { doc, getDoc, deleteDoc, collection, addDoc, serverTimestamp, query, whe
 import { useAuth } from '@/app/context/AuthContext';
 import Image from 'next/image';
 import Link from 'next/link';
-import Button from '@/app/components/Button';
+import { motion } from 'framer-motion';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { toast } from 'react-hot-toast';
 import { deleteImage } from '@/lib/cloudinary';
 import { useFriends } from '@/app/context/FriendsContext';
-import { FiEdit, FiClock, FiUsers, FiShare2, FiTrash2, FiLock, FiChevronLeft, FiExternalLink, FiSun } from 'react-icons/fi';
+import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiX, FiBookmark } from 'react-icons/fi';
 import { useWakeLock } from '@/app/hooks/useWakeLock';
 import { getUserRelationship } from '@/app/lib/user';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
+import { displayAmount, scaleServings } from '@/app/lib/recipeText';
+import { InkButton } from '@/app/components/editorial/ui';
 
 interface FriendItem {
   id: string;
@@ -70,22 +72,59 @@ interface Recipe {
   locked?: boolean;
 }
 
-const FRACTION_MAP: Record<string, string> = {
-  '1/2': '½', '1/4': '¼', '3/4': '¾',
-  '1/3': '⅓', '2/3': '⅔',
-  '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞',
-  '1/5': '⅕', '2/5': '⅖', '3/5': '⅗', '4/5': '⅘',
-  '1/6': '⅙', '5/6': '⅚',
+const SCALES = [0.5, 1, 2, 3] as const;
+const scaleLabel = (f: number) => (f === 0.5 ? '½×' : `${f}×`);
+
+const pillInk =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+const pillOutline =
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-4 sm:px-5 py-2 font-bold transition-colors hover:border-cast-iron/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+
+const hostOf = (url: string) => {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; }
 };
 
-function formatFraction(value: string): string {
-  let result = value;
-  for (const [frac, unicode] of Object.entries(FRACTION_MAP)) {
-    result = result.replaceAll(frac, unicode);
+function normaliseIngredients(raw: IngredientEntry[]): IngredientEntry[] {
+  if (!raw || raw.length === 0) return [];
+  if (raw.some(e => e.type === 'section' || (e as Ingredient).type === 'item')) return raw;
+  const result: IngredientEntry[] = [];
+  let lastGroup = '';
+  for (const entry of raw as Ingredient[]) {
+    const group = entry.groupName?.trim() || '';
+    if (group && group !== lastGroup) result.push({ type: 'section', id: `s-${group}`, label: group });
+    lastGroup = group;
+    result.push(entry);
   }
-  // Collapse "1 ½" → "1½" for mixed numbers
-  result = result.replace(/(\d)\s+([\u00BC-\u00BE\u2150-\u215E])/g, '$1$2');
   return result;
+}
+
+function normaliseInstructions(raw: InstructionEntry[] | string[]): InstructionEntry[] {
+  if (!raw || raw.length === 0) return [];
+  if (typeof raw[0] === 'string') {
+    return (raw as string[]).map((text, i) => ({ type: 'item' as const, text, id: `step-${i}` }));
+  }
+  const entries = raw as InstructionEntry[];
+  if (entries.some(e => e.type === 'section' || (e as Instruction).type === 'item')) return entries;
+  const result: InstructionEntry[] = [];
+  let lastGroup = '';
+  for (const entry of entries as Instruction[]) {
+    const group = entry.groupName?.trim() || '';
+    if (group && group !== lastGroup) result.push({ type: 'section', id: `s-${group}`, label: group });
+    lastGroup = group;
+    result.push(entry);
+  }
+  return result;
+}
+
+function Message({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="container mx-auto max-w-7xl px-6 pt-16 pb-24 min-h-[60vh]">
+      <div className="max-w-md">
+        <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.25rem,4vw,3rem)] leading-[1] tracking-[-0.03em] mb-4 text-balance">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function RecipeDetail() {
@@ -112,6 +151,23 @@ export default function RecipeDetail() {
   const [needsAuthentication, setNeedsAuthentication] = useState(false);
 
   const { isActive: wakeLockActive, isSupported: wakeLockSupported, toggle: toggleWakeLock } = useWakeLock();
+
+  // Cooking aids. Local only, nothing here is saved.
+  const [scale, setScale] = useState<number>(1);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set());
+  const toggleIn = (set: Set<string>, key: string) => {
+    const next = new Set(set);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  };
+
+  useEffect(() => {
+    if (!isShareModalOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setIsShareModalOpen(false); setSearchQuery(''); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isShareModalOpen]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -263,7 +319,7 @@ export default function RecipeDetail() {
     try {
       await shareRecipeWithFriend(recipe.id, recipe.name, recipe.imageUrl, friendId);
       setShareFrequency(prev => ({ ...prev, [friendId]: (prev[friendId] ?? 0) + 1 }));
-      toast.success('Recipe shared successfully!');
+      toast.success('Sent');
       setIsShareModalOpen(false);
       setSearchQuery('');
     } catch (error: unknown) {
@@ -297,7 +353,7 @@ export default function RecipeDetail() {
         updatedAt: serverTimestamp()
       };
       const recipeRef = await addDoc(collection(db, 'recipes'), newRecipe);
-      toast.success('Recipe saved to your collection');
+      toast.success('Saved to your cookbook');
       router.push(`/recipes/${recipeRef.id}`);
     } catch (error) {
       console.error('Error saving recipe:', error);
@@ -307,137 +363,121 @@ export default function RecipeDetail() {
     }
   };
 
+  const openShare = () => {
+    if (userProfile?.tier === 'Free' || friends.length === 0) setShowUpgradeModal(true);
+    else setIsShareModalOpen(true);
+  };
+
   if (needsAuthentication && !user && !loading) {
     return (
-      <div className="min-h-screen bg-eggshell flex items-center justify-center">
-        <div className="text-center px-6 max-w-sm">
-          <div className="w-14 h-14 bg-cast-iron/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <i className="fa-solid fa-lock text-cast-iron text-xl" />
-          </div>
-          <h2 className="text-2xl font-bold text-cast-iron mb-2">Sign in to view this recipe</h2>
-          <p className="text-steel text-sm mb-8">Sign in to see if you have access to this recipe.</p>
-          <div className="flex flex-col gap-3">
-            <Button
-              variant="primary"
-              onClick={() => router.push('/login?redirect=' + encodeURIComponent(`/recipes/${slug}`))}
-            >
-              Sign in
-            </Button>
-            <Link href="/recipes" className="text-sm text-steel hover:text-cast-iron transition-colors">
-              Back to recipes
-            </Link>
-          </div>
-        </div>
+      <div className="bg-eggshell">
+        <Message title="Sign in to see this recipe.">
+          <p className="text-steel mb-7">Recipes on Syft are shared between friends. Sign in to check if you have access.</p>
+          <InkButton href={'/login?redirect=' + encodeURIComponent(`/recipes/${slug}`)}>Sign in</InkButton>
+        </Message>
       </div>
     );
   }
 
-  const normaliseIngredients = (raw: IngredientEntry[]): IngredientEntry[] => {
-    if (!raw || raw.length === 0) return [];
-    if (raw.some(e => e.type === 'section')) return raw;
-    if (raw.some(e => (e as Ingredient).type === 'item')) return raw;
-    // Old format: Ingredient[] with optional groupName — reconstruct section blocks
-    const result: IngredientEntry[] = [];
-    let lastGroup = '';
-    for (const entry of raw as Ingredient[]) {
-      const group = entry.groupName?.trim() || '';
-      if (group && group !== lastGroup) {
-        result.push({ type: 'section', id: `s-${group}`, label: group });
-      }
-      lastGroup = group;
-      result.push(entry);
-    }
-    return result;
-  };
-
-  const renderIngredients = (rawIngredients: IngredientEntry[]) => {
-    const entries = normaliseIngredients(rawIngredients);
+  const renderIngredients = (raw: IngredientEntry[]) => {
+    const entries = normaliseIngredients(raw);
     return (
-      <div className="space-y-1">
+      <ul>
         {entries.map((entry, i) => {
           if (entry.type === 'section') {
             return (
-              <div key={entry.id || `section-${i}`} className="flex items-center gap-3 py-3">
-                <div className="flex-1 h-px bg-stone-200" />
-                <span className="italic text-steel/50 text-sm flex-shrink-0" style={{ fontFamily: 'var(--font-baloo_2)' }}>
-                  {entry.label}
-                </span>
-                <div className="flex-1 h-px bg-stone-200" />
-              </div>
+              <li key={entry.id || `section-${i}`} className="pt-6 first:pt-0 pb-2">
+                <h3 className="font-display text-lg font-semibold text-cast-iron tracking-[-0.01em]">{entry.label}</h3>
+              </li>
             );
           }
           const ing = entry as Ingredient;
+          const key = ing.id || `ing-${i}`;
+          const isChecked = checked.has(key);
+          const amount = [displayAmount(ing.amount || '', scale), ing.unit].filter(Boolean).join(' ');
           return (
-            <li key={ing.id || i} className="flex items-start gap-3 list-none py-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-light-green mt-2 flex-shrink-0" />
-              <span className="text-steel leading-snug">
-                {(ing.amount || ing.unit) && (
-                  <span className="font-medium text-cast-iron">
-                    {formatFraction([ing.amount, ing.unit].filter(Boolean).join(' '))}{' '}
-                  </span>
-                )}
-                {ing.item}
-              </span>
+            <li key={key} className="border-b border-cast-iron/10 last:border-b-0">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={isChecked}
+                onClick={() => setChecked(prev => toggleIn(prev, key))}
+                className="w-full flex items-start gap-3 py-2.5 text-left group"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`mt-[3px] w-[18px] h-[18px] shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
+                    isChecked ? 'bg-light-green border-light-green text-white' : 'border-cast-iron/25 group-hover:border-cast-iron/50'
+                  }`}
+                >
+                  {isChecked && <FiCheck className="w-3 h-3" strokeWidth={3} />}
+                </span>
+                <span className={`leading-snug transition-colors ${isChecked ? 'text-steel/60 line-through decoration-cast-iron/30' : 'text-cast-iron/85'}`}>
+                  {amount && <span className={`font-bold ${isChecked ? '' : 'text-cast-iron'}`}>{amount} </span>}
+                  {ing.item}
+                </span>
+              </button>
             </li>
           );
         })}
-      </div>
+      </ul>
     );
-  };
-
-  const normaliseInstructions = (raw: InstructionEntry[] | string[]): InstructionEntry[] => {
-    if (!raw || raw.length === 0) return [];
-    if (typeof raw[0] === 'string') {
-      return (raw as string[]).map((text, i) => ({ type: 'item' as const, text, id: `step-${i}`, groupName: '' }));
-    }
-    const entries = raw as InstructionEntry[];
-    if (entries.some(e => e.type === 'section')) return entries;
-    if (entries.some(e => (e as Instruction).type === 'item')) return entries;
-    // Old Instruction[] with groupName
-    const result: InstructionEntry[] = [];
-    let lastGroup = '';
-    for (const entry of entries as Instruction[]) {
-      const group = entry.groupName?.trim() || '';
-      if (group && group !== lastGroup) {
-        result.push({ type: 'section', id: `s-${group}`, label: group });
-      }
-      lastGroup = group;
-      result.push(entry);
-    }
-    return result;
   };
 
   const renderInstructions = (raw: InstructionEntry[] | string[]) => {
     const entries = normaliseInstructions(raw);
     let stepNum = 0;
     return (
-      <div className="space-y-1">
+      <ol>
         {entries.map((entry, i) => {
           if (entry.type === 'section') {
             return (
-              <div key={(entry as SectionBlock).id || `section-${i}`} className="flex items-center gap-3 py-4">
-                <div className="flex-1 h-px bg-stone-200" />
-                <span className="italic text-steel/50 text-sm flex-shrink-0" style={{ fontFamily: 'var(--font-baloo_2)' }}>
-                  {(entry as SectionBlock).label}
-                </span>
-                <div className="flex-1 h-px bg-stone-200" />
-              </div>
+              <li key={(entry as SectionBlock).id || `section-${i}`} className="pt-10 first:pt-0 pb-3 border-b-2 border-cast-iron/20 mb-2">
+                <h3 className="font-display text-2xl font-semibold text-cast-iron tracking-[-0.02em]">{(entry as SectionBlock).label}</h3>
+              </li>
             );
           }
           const ins = entry as Instruction;
           stepNum++;
+          const key = ins.id || `step-${i}`;
+          const done = doneSteps.has(key);
           return (
-            <li key={ins.id || i} className="flex gap-4 list-none py-1">
-              <div className="w-7 h-7 rounded-full bg-light-green/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs font-bold text-light-green">{stepNum}</span>
-              </div>
-              <p className="text-steel leading-relaxed pt-0.5">{ins.text}</p>
+            <li key={key} className="border-b border-cast-iron/10 last:border-b-0">
+              <button
+                type="button"
+                aria-pressed={done}
+                aria-label={`Step ${stepNum}${done ? ', done' : ''}. ${ins.text}`}
+                onClick={() => setDoneSteps(prev => toggleIn(prev, key))}
+                className="w-full grid grid-cols-[2.75rem_1fr] sm:grid-cols-[3.5rem_1fr] gap-2 py-6 text-left group"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`font-display font-semibold text-3xl sm:text-4xl leading-none tabular-nums transition-colors ${done ? 'text-light-green' : 'text-tomato'}`}
+                >
+                  {done ? <FiCheck className="w-7 h-7 sm:w-8 sm:h-8" strokeWidth={2.5} /> : stepNum}
+                </span>
+                <span className={`text-lg leading-relaxed transition-opacity ${done ? 'text-steel opacity-60' : 'text-cast-iron/90'}`}>
+                  {ins.text}
+                </span>
+              </button>
             </li>
           );
         })}
-      </div>
+      </ol>
     );
   };
+
+  const isPrivate = String(recipe?.visibility ?? '').toLowerCase() === 'private';
+  const host = recipe?.sourceUrl ? hostOf(recipe.sourceUrl) : null;
+  const meta = recipe
+    ? ([
+        recipe.prepTime && { label: 'Prep', value: recipe.prepTime },
+        recipe.cookTime && { label: 'Cook', value: recipe.cookTime },
+        recipe.servings && { label: 'Serves', value: scaleServings(recipe.servings, scale) },
+      ].filter(Boolean) as { label: string; value: string }[])
+    : [];
+  const categories = recipe?.categories ? [...new Set(recipe.categories)] : [];
+  const anyProgress = checked.size > 0 || doneSteps.size > 0;
 
   return (
     <>
@@ -457,300 +497,287 @@ export default function RecipeDetail() {
     />
     <div className="min-h-screen bg-eggshell">
       {loading ? (
-        <div className="flex justify-center items-center min-h-screen">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-stone-200 border-t-light-green" />
+        <div className="container mx-auto max-w-7xl px-6 pt-12 pb-24" aria-busy="true">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="h-16 w-4/5 rounded-xl bg-cast-iron/10 animate-pulse" />
+              <div className="h-16 w-1/2 rounded-xl bg-cast-iron/10 animate-pulse" />
+              <div className="h-20 w-full rounded-xl bg-cast-iron/10 animate-pulse mt-8" />
+            </div>
+            <div className="lg:col-span-5 aspect-[4/3] rounded-[6px] bg-cast-iron/10 animate-pulse" />
+          </div>
         </div>
       ) : error ? (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 sm:px-6 text-center">
-          <div className="w-14 h-14 bg-tomato/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <i className="fa-solid fa-utensils text-tomato text-xl" />
-          </div>
-          <h2 className="text-xl font-bold text-cast-iron mb-2">{error}</h2>
-          <Link href="/recipes" className="mt-6 text-sm text-steel hover:text-cast-iron transition-colors flex items-center gap-1">
-            <FiChevronLeft className="h-4 w-4" /> Back to recipes
+        <Message title={error.endsWith('.') ? error : `${error}.`}>
+          <Link href="/recipes" className="inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+            Back to my recipes
           </Link>
-        </div>
+        </Message>
       ) : recipe ? (
-        <>
-          <div className="relative w-full h-[50vh] min-h-[300px]">
-            {isOwner && String(recipe.visibility ?? '').toLowerCase() === 'private' && (
-              <div className="absolute top-4 right-4 z-20 text-white text-xs font-medium px-2.5 py-1.5 rounded-full flex items-center gap-1.5 bg-tomato">
-                <FiLock className="w-3 h-3" />
-                Private
-              </div>
+        <article>
+          {/* Masthead */}
+          <header className="container mx-auto max-w-7xl px-6 pt-8 sm:pt-10 pb-12 lg:pb-16">
+            {user && (
+              <Link href="/recipes" className="inline-flex items-center gap-1.5 text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+                <FiArrowLeft className="w-4 h-4" aria-hidden="true" />
+                My recipes
+              </Link>
             )}
 
-            <div className="absolute inset-0">
-              {recipe.imageUrl ? (
-                <>
-                  <Image
-                    src={recipe.imageUrl}
-                    alt={recipe.name}
-                    fill
-                    sizes="100vw"
-                    priority
-                    quality={90}
-                    className="object-cover"
-                    unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                </>
-              ) : (
-                <div className="absolute inset-0 bg-stone-100 flex items-center justify-center">
-                  <i className="fa-solid fa-utensils text-stone-300 text-4xl" />
-                </div>
-              )}
-            </div>
-
-            <div className="absolute bottom-0 left-0 right-0">
-              <div className="container max-w-6xl mx-auto px-4 sm:px-6 pb-8">
-                {recipe.categories && recipe.categories.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {[...new Set(recipe.categories)].map(cat => (
-                      <span key={cat} className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white rounded-full text-xs font-medium">
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <h1 className={`text-3xl md:text-4xl lg:text-5xl font-bold mb-3 ${recipe.imageUrl ? 'text-white drop-shadow-md' : 'text-cast-iron'}`}>
+            <div className={`mt-6 grid grid-cols-1 gap-10 lg:gap-14 items-center ${recipe.imageUrl ? 'lg:grid-cols-12' : ''}`}>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className={`min-w-0 ${recipe.imageUrl ? 'lg:col-span-7' : 'max-w-4xl'}`}
+              >
+                <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,6vw,5rem)] leading-[0.95] tracking-[-0.035em] text-balance break-words">
                   {recipe.name}
                 </h1>
 
-                <div className={`flex flex-wrap gap-4 text-sm ${recipe.imageUrl ? 'text-white/80' : 'text-steel'}`}>
-                  {recipe.prepTime && (
-                    <div className="flex items-center gap-1.5">
-                      <FiClock className="w-4 h-4" />
-                      <span>Prep: {recipe.prepTime}</span>
-                    </div>
-                  )}
-                  {recipe.cookTime && (
-                    <div className="flex items-center gap-1.5">
-                      <FiClock className="w-4 h-4" />
-                      <span>Cook: {recipe.cookTime}</span>
-                    </div>
-                  )}
-                  {recipe.servings && (
-                    <div className="flex items-center gap-1.5">
-                      <FiUsers className="w-4 h-4" />
-                      <span>Serves {recipe.servings}</span>
-                    </div>
-                  )}
-                </div>
-
-                {recipe.originalCreatorName && (
-                  <p className="mt-2 text-white/60 text-xs">Saved from {recipe.originalCreatorName}</p>
+                {(recipe.originalCreatorName || (!isOwner && recipeOwnerInfo?.displayName) || (isOwner && isPrivate)) && (
+                  <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-steel">
+                    {recipe.originalCreatorName && <span>Saved from {recipe.originalCreatorName}</span>}
+                    {!isOwner && recipeOwnerInfo?.displayName && <span>By {recipeOwnerInfo.displayName}</span>}
+                    {isOwner && isPrivate && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <FiLock className="w-3.5 h-3.5" aria-hidden="true" />
+                        Only you can see this
+                      </span>
+                    )}
+                  </p>
                 )}
-                {!isOwner && recipeOwnerInfo?.displayName && (
-                  <p className="mt-2 text-white/60 text-xs">By {recipeOwnerInfo.displayName}</p>
+
+                {meta.length > 0 && (
+                  <dl className="mt-8 grid border-t-2 border-cast-iron border-b border-b-cast-iron/15" style={{ gridTemplateColumns: `repeat(${meta.length}, minmax(0, 1fr))` }}>
+                    {meta.map((m, i) => (
+                      <div key={m.label} className={`py-4 ${i > 0 ? 'pl-4 sm:pl-6 border-l border-cast-iron/15' : ''}`}>
+                        <dt className="text-sm text-steel">{m.label}</dt>
+                        <dd className="mt-1 font-display text-xl sm:text-2xl font-semibold text-cast-iron leading-tight break-words">{m.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 )}
-              </div>
-            </div>
-          </div>
 
-          <div className="container max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-20">
-
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-8">
-              <Link
-                href="/recipes"
-                className="inline-flex items-center gap-1 text-sm font-medium text-steel hover:text-cast-iron transition-colors"
-              >
-                <FiChevronLeft className="h-4 w-4" />
-                My Recipes
-              </Link>
-
-              <div className="flex items-center gap-2">
+                <div className="mt-8 flex flex-wrap items-center gap-2 sm:gap-3">
                   {!isOwner && user && (
-                    <Button
-                      variant="primary"
-                      onClick={handleSaveRecipe}
-                      disabled={isSaving}
-                      size="sm"
-                      className="flex items-center gap-1.5"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                        <polyline points="17 21 17 13 7 13 7 21" />
-                        <polyline points="7 3 7 8 15 8" />
-                      </svg>
-                      {isSaving ? 'Saving...' : 'Save'}
-                    </Button>
+                    <button onClick={handleSaveRecipe} disabled={isSaving} className={pillInk}>
+                      <FiBookmark className="w-4 h-4" aria-hidden="true" />
+                      {isSaving ? 'Saving...' : 'Save to my cookbook'}
+                    </button>
+                  )}
+                  {isOwner && !recipe.locked && (
+                    <Link href={`/recipes/edit/${recipe.id}`} className={pillOutline}>
+                      <FiEdit3 className="w-4 h-4" aria-hidden="true" />
+                      Edit
+                    </Link>
                   )}
                   {user && (
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        if (userProfile?.tier === 'Free') {
-                          setShowUpgradeModal(true);
-                        } else if (friends.length > 0) {
-                          setIsShareModalOpen(true);
-                        } else {
-                          setShowUpgradeModal(true);
-                        }
-                      }}
-                      size="sm"
-                      className="flex items-center gap-1.5"
-                    >
-                      <FiShare2 className="w-3.5 h-3.5" />
-                      Share
-                    </Button>
+                    <button onClick={openShare} className={pillOutline}>
+                      <FiShare2 className="w-4 h-4" aria-hidden="true" />
+                      Send to a friend
+                    </button>
                   )}
                   {isOwner && !recipe.locked && (
-                    <Button
-                      onClick={() => router.push(`/recipes/edit/${recipe.id}`)}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center gap-1.5"
-                    >
-                      <FiEdit className="w-3.5 h-3.5" />
-                      Edit
-                    </Button>
-                  )}
-                  {isOwner && !recipe.locked && (
-                    <button
-                      onClick={() => setShowDeleteConfirm(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-tomato hover:bg-tomato/5 rounded-lg transition-colors"
-                    >
-                      <FiTrash2 className="w-3.5 h-3.5" />
+                    <button onClick={() => setShowDeleteConfirm(true)} className="px-2 sm:px-3 py-2 font-bold text-steel hover:text-tomato transition-colors">
                       Delete
                     </button>
                   )}
                 </div>
-            </div>
 
-            {isOwner && recipe.locked && (
-              <div className="mb-6 flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3.5">
-                <FiLock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-amber-800">This recipe is read-only</p>
-                  <p className="text-xs text-amber-700 mt-0.5">
-                    You have more than {15} recipes and your Pro subscription is no longer active. Upgrade to Pro to edit, delete, or add new recipes.
+                {(host || categories.length > 0) && (
+                  <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-steel">
+                    {categories.length > 0 && <span>Filed under {categories.join(', ')}</span>}
+                    {host && (
+                      <a
+                        href={recipe.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4"
+                      >
+                        Original on {host}
+                        <FiArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </p>
+                )}
+              </motion.div>
+
+              {recipe.imageUrl && (
+                <motion.div
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.1 }}
+                  className="lg:col-span-5 relative order-first lg:order-none max-w-md lg:max-w-none"
+                >
+                  <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-cast-iron/10 shadow-[0_40px_80px_-36px_rgba(44,26,14,0.55)]">
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
+                    <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-cream">
+                      <Image
+                        src={recipe.imageUrl}
+                        alt={recipe.name}
+                        fill
+                        sizes="(min-width: 1024px) 40vw, 100vw"
+                        priority
+                        className="object-cover"
+                        unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </div>
+          </header>
+
+          {isOwner && recipe.locked && (
+            <div className="container mx-auto max-w-7xl px-6 mb-10">
+              <div role="status" className="rounded-xl border-l-4 border-tomato bg-tomato/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+                <div className="flex-1">
+                  <p className="font-bold text-cast-iron">This recipe is read-only.</p>
+                  <p className="mt-0.5 text-sm text-cast-iron/80">
+                    You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended. Upgrade to edit, delete or add recipes again.
                   </p>
                 </div>
-                <button
-                  onClick={() => setShowUpgradeModal(true)}
-                  className="text-xs font-semibold text-amber-800 hover:text-amber-900 underline flex-shrink-0"
-                >
-                  Upgrade
-                </button>
-              </div>
-            )}
-
-            {recipe.sourceUrl && (
-              <div className="mb-6">
-                <a
-                  href={recipe.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-steel hover:text-light-green transition-colors"
-                >
-                  <FiExternalLink className="w-3.5 h-3.5" />
-                  View original source
-                </a>
-              </div>
-            )}
-
-            {wakeLockSupported && (
-              <div className="md:hidden flex justify-center mb-6">
-                <button
-                  onClick={toggleWakeLock}
-                  className={`inline-flex items-center gap-2 pl-3.5 pr-4 py-2 rounded-full text-sm font-medium border transition-all active:scale-95 ${
-                    wakeLockActive
-                      ? 'bg-light-green border-light-green text-white shadow-sm shadow-light-green/20'
-                      : 'bg-white border-stone-200 text-steel'
-                  }`}
-                >
-                  <FiSun className={`w-4 h-4 transition-transform ${wakeLockActive ? 'rotate-0' : '-rotate-12'}`} />
-                  {wakeLockActive ? 'Screen staying on' : 'Keep screen on'}
-                </button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-6">
-              <div className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6">
-                <h2 className="text-lg font-bold text-cast-iron mb-5 pb-3 border-b border-stone-100">
-                  Ingredients
-                </h2>
-                {renderIngredients(recipe.ingredients)}
-              </div>
-
-              <div className="bg-white rounded-3xl border border-stone-100 shadow-sm p-6">
-                <h2 className="text-lg font-bold text-cast-iron mb-5 pb-3 border-b border-stone-100">
-                  Instructions
-                </h2>
-                {renderInstructions(recipe.instructions)}
+                <button onClick={() => setShowUpgradeModal(true)} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>
               </div>
             </div>
+          )}
+
+          {/* The recipe */}
+          <div className="border-t-2 border-cast-iron">
+            <div className="container mx-auto max-w-7xl px-6 pt-12 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
+
+              <aside className="lg:col-span-4 min-w-0">
+                <div className="lg:sticky lg:top-6 rounded-[6px] bg-cream border border-cast-iron/10 p-5 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-5">
+                    <h2 className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em]">Ingredients</h2>
+                    <div role="group" aria-label="Scale the recipe" className="flex items-center rounded-full bg-eggshell border border-cast-iron/10 p-0.5">
+                      {SCALES.map(f => (
+                        <button
+                          key={f}
+                          type="button"
+                          aria-pressed={scale === f}
+                          onClick={() => setScale(f)}
+                          className={`min-w-8 sm:min-w-9 px-1.5 sm:px-2 py-1 rounded-full text-sm font-bold tabular-nums transition-colors ${
+                            scale === f ? 'bg-cast-iron text-cream' : 'text-steel hover:text-cast-iron'
+                          }`}
+                        >
+                          {scaleLabel(f)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {renderIngredients(recipe.ingredients)}
+                  <p className="mt-5 text-sm text-steel">
+                    {scale !== 1 ? `Amounts shown at ${scaleLabel(scale)}. ` : ''}Tap an ingredient to tick it off.
+                  </p>
+                </div>
+              </aside>
+
+              <section className="lg:col-span-8 min-w-0" aria-labelledby="method-h">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4 border-b-2 border-cast-iron">
+                  <h2 id="method-h" className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em]">Method</h2>
+                  <div className="flex items-center gap-5 text-sm">
+                    {anyProgress && (
+                      <button
+                        type="button"
+                        onClick={() => { setChecked(new Set()); setDoneSteps(new Set()); }}
+                        className="font-bold text-steel hover:text-cast-iron transition-colors"
+                      >
+                        Start over
+                      </button>
+                    )}
+                    {wakeLockSupported && (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={wakeLockActive}
+                        onClick={toggleWakeLock}
+                        className="inline-flex items-center gap-2.5 font-bold text-cast-iron"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`relative w-10 h-6 rounded-full transition-colors ${wakeLockActive ? 'bg-light-green' : 'bg-cast-iron/20'}`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${wakeLockActive ? 'translate-x-4' : ''}`} />
+                        </span>
+                        Keep screen on
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {renderInstructions(recipe.instructions)}
+                <p className="mt-6 text-sm text-steel">Tap a step to mark it done.</p>
+              </section>
+            </div>
           </div>
-        </>
+        </article>
       ) : (
-        <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 sm:px-6 text-center">
-          <div className="w-14 h-14 bg-tomato/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <i className="fa-solid fa-utensils text-tomato text-xl" />
-          </div>
-          <h2 className="text-xl font-bold text-cast-iron mb-2">Recipe not found</h2>
-          <Link href="/recipes" className="mt-4 text-sm text-steel hover:text-cast-iron transition-colors flex items-center gap-1">
-            <FiChevronLeft className="h-4 w-4" /> Back to recipes
+        <Message title="Recipe not found.">
+          <Link href="/recipes" className="inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+            Back to my recipes
           </Link>
-        </div>
+        </Message>
       )}
 
       {isShareModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-xl">
-            <h2 className="text-xl font-bold text-cast-iron mb-5">Share</h2>
-
-            <div className="relative mb-4">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search friends..."
-                className="w-full px-4 py-3 border border-stone-200 rounded-xl text-sm text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
-              />
+        <div
+          className="fixed inset-0 z-[120] bg-cast-iron/50 flex items-end sm:items-center justify-center sm:p-4"
+          onClick={e => { if (e.target === e.currentTarget) { setIsShareModalOpen(false); setSearchQuery(''); } }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby="share-h" className="bg-eggshell w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 mb-2">
+              <h2 id="share-h" className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">Send to a friend</h2>
+              <button
+                onClick={() => { setIsShareModalOpen(false); setSearchQuery(''); }}
+                aria-label="Close"
+                className="-mt-1 -mr-2 w-9 h-9 rounded-full flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5"
+              >
+                <FiX className="w-5 h-5" />
+              </button>
             </div>
+            <p className="text-sm text-steel mb-5">It lands in their cookbook, ready to save.</p>
 
-            <div className="max-h-60 overflow-y-auto mb-6 space-y-1">
+            <label htmlFor="share-search" className="sr-only">Search friends</label>
+            <input
+              id="share-search"
+              type="text"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search your friends"
+              className="w-full bg-white border border-cast-iron/15 rounded-full py-3 px-5 text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors mb-4"
+            />
+
+            <ul className="max-h-64 overflow-y-auto border-t border-cast-iron/15">
               {filteredFriends.length > 0 ? (
-                <>
-                  {filteredFriends.map(friend => (
-                    <div key={friend.id} className="flex items-center justify-between py-3 px-1 border-b border-stone-100 last:border-0">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                          {friend.photoURL ? (
-                            <Image src={friend.photoURL} alt={friend.displayName || 'Friend'} width={36} height={36} className="object-cover h-full w-full" />
-                          ) : (
-                            <span className="text-sm font-semibold text-steel">
-                              {friend.displayName?.charAt(0) || 'U'}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-sm font-medium text-cast-iron">{friend.displayName || 'Unknown user'}</span>
-                      </div>
-                      <Button variant="outline" onClick={() => handleShareRecipe(friend.id)} size="sm">
-                        Share
-                      </Button>
-                    </div>
-                  ))}
-                  {friends.length > 3 && !searchQuery && (
-                    <p className="text-center py-2 text-xs text-steel/60 italic">
-                      {friends.length - 3} more friends. Search to find them.
-                    </p>
-                  )}
-                </>
+                filteredFriends.map(friend => (
+                  <li key={friend.id} className="flex items-center gap-3 py-3 border-b border-cast-iron/15">
+                    <span className="w-10 h-10 rounded-full bg-tomato/15 flex items-center justify-center overflow-hidden shrink-0">
+                      {friend.photoURL ? (
+                        <Image src={friend.photoURL} alt="" width={40} height={40} className="object-cover h-full w-full" />
+                      ) : (
+                        <span className="font-display font-semibold text-tomato">{friend.displayName?.charAt(0).toUpperCase() || '?'}</span>
+                      )}
+                    </span>
+                    <span className="flex-1 min-w-0 font-bold text-cast-iron truncate">{friend.displayName || 'Unknown user'}</span>
+                    <button
+                      onClick={() => handleShareRecipe(friend.id)}
+                      className="shrink-0 rounded-full bg-cast-iron text-cream px-4 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                    >
+                      Send
+                    </button>
+                  </li>
+                ))
               ) : (
-                <div className="text-center py-10 text-steel text-sm">
-                  {searchQuery ? 'No friends match your search.' : 'No friends to share with.'}
-                </div>
+                <li className="py-8 text-center text-steel">
+                  {searchQuery ? 'No friends match that.' : 'No friends to send it to yet.'}
+                </li>
               )}
-            </div>
-
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => { setIsShareModalOpen(false); setSearchQuery(''); }}>
-                Close
-              </Button>
-            </div>
+            </ul>
+            {friends.length > 3 && !searchQuery && (
+              <p className="mt-3 text-sm text-steel">Showing the friends you send to most. Search to find the other {friends.length - 3}.</p>
+            )}
           </div>
         </div>
       )}

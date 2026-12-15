@@ -189,3 +189,9 @@
   touch-action: manipulation;
 }
 
+
+/* Scan-a-photo progress sweep */
+@keyframes scanline {
+  0%, 100% { transform: translateY(-2.5rem); }
+  50% { transform: translateY(12rem); }
+}

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, useEffect, useRef } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { useAuth } from '@/app/context/AuthContext';
@@ -7,8 +9,10 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { uploadImage, deleteImage } from '@/lib/cloudinary';
 import UpgradeModal from './UpgradeModal';
-import Button from './Button';
-import { FiLock, FiUsers, FiPlus, FiX, FiTrash2, FiTag } from 'react-icons/fi';
+import { FiPlus, FiX, FiCamera, FiCheck } from 'react-icons/fi';
+import {
+  genId, parseIngredientLine, formatIngredient, parseIngredientText, parseInstructionText,
+} from '@/app/lib/recipeText';
 
 export const DEFAULT_CATEGORIES = [
   'Breakfast', 'Lunch', 'Dinner', 'Snack', 'Baking',
@@ -64,11 +68,16 @@ export interface Recipe {
 export interface RecipeFormProps {
   initialData?: Recipe;
   onSubmit?: (data: Recipe) => Promise<void>;
-  scanMode?: boolean;
   submitButtonText?: string;
+  /** Shows a Cancel button in the save bar. */
+  onCancel?: () => void;
+  /** Called whenever the form goes from clean to edited, or back. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-const genId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+type ItemIngredient = Extract<IngredientBlock, { type: 'item' }>;
+type ItemStep = Extract<InstructionBlock, { type: 'item' }>;
+type ListType = 'ingredients' | 'instructions';
 
 function migrateIngredients(
   raw: Array<IngredientBlock | Ingredient | { type?: string; [key: string]: unknown }>
@@ -76,27 +85,16 @@ function migrateIngredients(
   if (!raw || raw.length === 0) {
     return [{ type: 'item', id: genId(), amount: '', unit: '', item: '' }];
   }
-  if (raw.some(e => (e as IngredientBlock).type === 'section')) {
-    return raw as IngredientBlock[];
-  }
-  if (raw.some(e => (e as IngredientBlock).type === 'item')) {
+  if (raw.some(e => (e as IngredientBlock).type === 'section' || (e as IngredientBlock).type === 'item')) {
     return raw as IngredientBlock[];
   }
   const blocks: IngredientBlock[] = [];
   let lastGroup = '';
   for (const ing of raw as Ingredient[]) {
     const group = ing.groupName?.trim() || '';
-    if (group && group !== lastGroup) {
-      blocks.push({ type: 'section', id: genId(), label: group });
-    }
+    if (group && group !== lastGroup) blocks.push({ type: 'section', id: genId(), label: group });
     lastGroup = group;
-    blocks.push({
-      type: 'item',
-      id: ing.id || genId(),
-      amount: ing.amount || '',
-      unit: ing.unit || '',
-      item: ing.item || '',
-    });
+    blocks.push({ type: 'item', id: ing.id || genId(), amount: ing.amount || '', unit: ing.unit || '', item: ing.item || '' });
   }
   return blocks;
 }
@@ -108,57 +106,52 @@ function migrateInstructions(
     return [{ type: 'item', id: genId(), text: '' }];
   }
   if (typeof raw[0] === 'string') {
-    return (raw as string[]).map((text, i) => ({
-      type: 'item' as const,
-      id: `instr-${i}-${genId()}`,
-      text,
-    }));
+    return (raw as string[]).map(text => ({ type: 'item' as const, id: genId(), text }));
   }
-  if (raw.some(e => (e as InstructionBlock).type === 'section')) {
-    return raw as InstructionBlock[];
-  }
-  if (raw.some(e => (e as InstructionBlock).type === 'item')) {
+  if (raw.some(e => (e as InstructionBlock).type === 'section' || (e as InstructionBlock).type === 'item')) {
     return raw as InstructionBlock[];
   }
   const blocks: InstructionBlock[] = [];
   let lastGroup = '';
   for (const instr of raw as Instruction[]) {
     const group = instr.groupName?.trim() || '';
-    if (group && group !== lastGroup) {
-      blocks.push({ type: 'section', id: genId(), label: group });
-    }
+    if (group && group !== lastGroup) blocks.push({ type: 'section', id: genId(), label: group });
     lastGroup = group;
     blocks.push({ type: 'item', id: instr.id || genId(), text: instr.text || '' });
   }
   return blocks;
 }
 
-function getStepNumber(blocks: InstructionBlock[], upToIndex: number): number {
-  let n = 0;
-  for (let i = 0; i <= upToIndex; i++) {
-    if (blocks[i].type === 'item') n++;
-  }
-  return n;
-}
+const autoSize = (el: HTMLTextAreaElement | null) => {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+};
 
-export default function RecipeForm({ initialData, onSubmit, scanMode = false, submitButtonText }: RecipeFormProps) {
+const fieldClass =
+  'w-full bg-white border border-cast-iron/15 rounded-xl py-2.5 px-3.5 text-cast-iron placeholder:text-steel/50 ' +
+  'focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors';
+
+const rowInputClass =
+  'flex-1 min-w-0 bg-transparent rounded-lg px-2 text-cast-iron placeholder:text-steel/45 ' +
+  'focus:outline-none focus:bg-white focus:ring-2 focus:ring-light-green/25 transition-colors';
+
+const showOnRowHover =
+  'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-70';
+
+export default function RecipeForm({ initialData, onSubmit, submitButtonText, onCancel, onDirtyChange }: RecipeFormProps) {
   const { user } = useAuth();
   const router = useRouter();
   const isEditMode = !!initialData?.id;
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(initialData?.categories || []);
   const [imageUrl, setImageUrl] = useState(initialData?.imageUrl || '');
-  const [isPreviewingImage, setIsPreviewingImage] = useState(!!initialData?.imageUrl);
+  const [imageBroken, setImageBroken] = useState(false);
+  const [showImageLink, setShowImageLink] = useState(false);
+  const [imageLinkDraft, setImageLinkDraft] = useState('');
   const [isUploading, setIsUploading] = useState(false);
-  const [isProcessingRecipe, setIsProcessingRecipe] = useState(false);
-  const [fileDialogRequested, setFileDialogRequested] = useState(false);
-  const [showScanFeature, setShowScanFeature] = useState(scanMode);
-  const [isMobile, setIsMobile] = useState(false);
+  const [photoDragOver, setPhotoDragOver] = useState(false);
   const [visibility, setVisibility] = useState(initialData?.visibility || 'friends');
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const recipeImageInputRef = useRef<HTMLInputElement>(null);
-  const cameraCaptureRef = useRef<HTMLInputElement>(null);
 
   const [ingredientBlocks, setIngredientBlocks] = useState<IngredientBlock[]>(() =>
     migrateIngredients(initialData?.ingredients || [])
@@ -166,1393 +159,792 @@ export default function RecipeForm({ initialData, onSubmit, scanMode = false, su
   const [instructionBlocks, setInstructionBlocks] = useState<InstructionBlock[]>(() =>
     migrateInstructions((initialData?.instructions || []) as Parameters<typeof migrateInstructions>[0])
   );
-  const [activeTab, setActiveTab] = useState<'ingredients' | 'instructions'>('ingredients');
-
-  const dragInfo = useRef<{
-    listType: 'ingredients' | 'instructions';
-    sourceIdx: number;
-    rowEls: HTMLElement[];
-    currentTargetIdx: number;
-  } | null>(null);
-  const [dragging, setDragging] = useState<{
-    listType: 'ingredients' | 'instructions';
-    sourceIdx: number;
-    targetIdx: number;
-  } | null>(null);
-
-  const [insertMenu, setInsertMenu] = useState<{
-    listType: 'ingredients' | 'instructions';
-    afterIndex: number;
-    x: number;
-    y: number;
-  } | null>(null);
+  // What the person typed for each ingredient line. Parsed into amount/unit/item as they type.
+  const [ingredientText, setIngredientText] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    migrateIngredients(initialData?.ingredients || []).forEach(b => {
+      if (b.type === 'item') map[b.id] = formatIngredient(b);
+    });
+    return map;
+  });
 
   const [userCategories, setUserCategories] = useState<string[]>([]);
-  const [newCategory, setNewCategory] = useState<string>('');
   const [isLoadingCategories, setIsLoadingCategories] = useState(false);
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState('');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [listsEdited, setListsEdited] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
-  const { register, handleSubmit, formState: { errors }, setValue } = useForm<Recipe>({
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const savedRef = useRef(false);
+  const dragInfo = useRef<{ listType: ListType; sourceIdx: number; rowEls: HTMLElement[]; targetIdx: number } | null>(null);
+  const [dragging, setDragging] = useState<{ listType: ListType; sourceIdx: number; targetIdx: number } | null>(null);
+
+  const { register, handleSubmit, formState: { errors, isSubmitting, isDirty } } = useForm<Recipe>({
     defaultValues: {
       name: initialData?.name || '',
       servings: initialData?.servings || '',
       prepTime: initialData?.prepTime || '',
       cookTime: initialData?.cookTime || '',
       sourceUrl: initialData?.sourceUrl || '',
-    }
+    },
   });
 
-  useEffect(() => {
-    const check = () => {
-      const ua = typeof window.navigator === 'undefined' ? '' : navigator.userAgent;
-      setIsMobile(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua));
-    };
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
+  const dirty = isDirty || listsEdited;
+  const edited = () => setListsEdited(true);
 
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+
+  // Warn before closing the tab with unsaved work.
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
-    if (scanMode && !isProcessingRecipe && !fileDialogRequested) {
-      setFileDialogRequested(true);
-      timeout = setTimeout(() => { recipeImageInputRef.current?.click(); }, 100);
-    }
-    return () => clearTimeout(timeout);
-  }, [scanMode, isProcessingRecipe, fileDialogRequested]);
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      if (savedRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [dirty]);
 
   useEffect(() => {
     const fetchUserCategories = async () => {
       if (!user) return;
+      const extras = (initialData?.categories || []);
       try {
         setIsLoadingCategories(true);
-        const userRef = doc(db, 'users', user.uid);
-        const userDoc = await getDoc(userRef);
-        if (userDoc.exists() && userDoc.data().customCategories) {
-          const custom = userDoc.data().customCategories;
-          const all = [...DEFAULT_CATEGORIES];
-          custom.forEach((c: string) => { if (!all.includes(c)) all.push(c); });
-          setUserCategories(all);
-        } else {
-          setUserCategories(DEFAULT_CATEGORIES);
-        }
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        const all = [...DEFAULT_CATEGORIES];
+        const custom: string[] = userDoc.exists() ? userDoc.data().customCategories || [] : [];
+        [...custom, ...extras].forEach(c => { if (!all.includes(c)) all.push(c); });
+        setUserCategories(all);
       } catch {
         toast.error('Failed to load your categories');
-        setUserCategories(DEFAULT_CATEGORIES);
+        setUserCategories([...DEFAULT_CATEGORIES, ...extras.filter(c => !DEFAULT_CATEGORIES.includes(c))]);
       } finally {
         setIsLoadingCategories(false);
       }
     };
     fetchUserCategories();
-  }, [user]);
+  }, [user, initialData?.categories]);
+
+  // Move focus to a freshly added row once it exists in the DOM.
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (!id) return;
+    pendingFocus.current = null;
+    const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-focus-id="${id}"]`);
+    if (el) {
+      el.focus();
+      const len = el.value.length;
+      el.setSelectionRange(len, len);
+    }
+  }, [ingredientBlocks, instructionBlocks]);
 
   useEffect(() => {
-    if (!initialData) return;
-    setValue('name', initialData.name);
-    setValue('servings', initialData.servings || '');
-    setValue('prepTime', initialData.prepTime);
-    setValue('cookTime', initialData.cookTime);
-    setValue('sourceUrl', initialData.sourceUrl || '');
-
-    if (initialData.ingredients?.length) {
-      setIngredientBlocks(migrateIngredients(initialData.ingredients));
-    }
-    if (initialData.instructions?.length) {
-      setInstructionBlocks(migrateInstructions(initialData.instructions as Parameters<typeof migrateInstructions>[0]));
-    }
-    if (initialData.categories?.length) {
-      const extra = initialData.categories.filter(c => !userCategories.includes(c));
-      if (extra.length) setUserCategories(prev => [...prev, ...extra]);
-    }
-    setSelectedCategories(initialData.categories || []);
-    setImageUrl(initialData.imageUrl || '');
-    setIsPreviewingImage(!!initialData.imageUrl);
-
-    setTimeout(() => {
-      document.querySelectorAll('textarea').forEach(el => adjustTextareaHeight(el));
-    }, 100);
-  }, [initialData, setValue, userCategories]);
-
-  useEffect(() => {
-    setTimeout(() => {
-      document.querySelectorAll('textarea').forEach(el => adjustTextareaHeight(el));
-    }, 0);
+    document.querySelectorAll<HTMLTextAreaElement>('textarea[data-autosize]').forEach(autoSize);
   }, [instructionBlocks]);
 
-  // Close insert menu on outside pointer
-  useEffect(() => {
-    if (!insertMenu) return;
-    const handler = (e: PointerEvent) => {
-      const menu = document.getElementById('block-insert-menu');
-      if (menu && !menu.contains(e.target as Node)) setInsertMenu(null);
-    };
-    window.addEventListener('pointerdown', handler);
-    return () => window.removeEventListener('pointerdown', handler);
-  }, [insertMenu]);
+  /* ---------- list editing ---------- */
 
-  const addBlockAt = (
-    listType: 'ingredients' | 'instructions',
-    blockType: 'item' | 'section',
-    atIndex?: number
-  ) => {
-    if (listType === 'ingredients') {
-      const newBlock: IngredientBlock =
-        blockType === 'section'
-          ? { type: 'section', id: genId(), label: '' }
-          : { type: 'item', id: genId(), amount: '', unit: '', item: '' };
-      setIngredientBlocks(prev => {
-        const arr = [...prev];
-        arr.splice(atIndex !== undefined ? atIndex : arr.length, 0, newBlock);
-        return arr;
-      });
-    } else {
-      const newBlock: InstructionBlock =
-        blockType === 'section'
-          ? { type: 'section', id: genId(), label: '' }
-          : { type: 'item', id: genId(), text: '' };
-      setInstructionBlocks(prev => {
-        const arr = [...prev];
-        arr.splice(atIndex !== undefined ? atIndex : arr.length, 0, newBlock);
-        return arr;
-      });
-    }
+  const setBlocks = (listType: ListType, fn: (prev: (IngredientBlock | InstructionBlock)[]) => (IngredientBlock | InstructionBlock)[]) => {
+    edited();
+    if (listType === 'ingredients') setIngredientBlocks(prev => fn(prev) as IngredientBlock[]);
+    else setInstructionBlocks(prev => fn(prev) as InstructionBlock[]);
   };
 
-  const removeBlock = (listType: 'ingredients' | 'instructions', idx: number) => {
+  const newItem = (listType: ListType): IngredientBlock | InstructionBlock =>
+    listType === 'ingredients'
+      ? { type: 'item', id: genId(), amount: '', unit: '', item: '' }
+      : { type: 'item', id: genId(), text: '' };
+
+  const insertBlocks = (listType: ListType, at: number, blocks: (IngredientBlock | InstructionBlock)[], replaceCount = 0) => {
+    if (!blocks.length) return;
     if (listType === 'ingredients') {
-      setIngredientBlocks(prev => {
-        if (prev.length <= 1 && prev[0]?.type === 'item') return prev;
-        return prev.filter((_, i) => i !== idx);
-      });
-    } else {
-      setInstructionBlocks(prev => {
-        if (prev.length <= 1 && prev[0]?.type === 'item') return prev;
-        return prev.filter((_, i) => i !== idx);
+      setIngredientText(prev => {
+        const next = { ...prev };
+        blocks.forEach(b => { if (b.type === 'item') next[b.id] = formatIngredient(b as ItemIngredient); });
+        return next;
       });
     }
-  };
-
-  const updateIngredientBlock = (idx: number, field: 'amount' | 'unit' | 'item', value: string) => {
-    setIngredientBlocks(prev => {
+    pendingFocus.current = blocks[blocks.length - 1].id;
+    setBlocks(listType, prev => {
       const arr = [...prev];
-      const block = arr[idx];
-      if (block.type === 'item') arr[idx] = { ...block, [field]: value };
+      arr.splice(at, replaceCount, ...blocks);
       return arr;
     });
   };
 
-  const updateInstructionText = (idx: number, value: string) => {
-    setInstructionBlocks(prev => {
-      const arr = [...prev];
-      const block = arr[idx];
-      if (block.type === 'item') arr[idx] = { ...block, text: value };
-      return arr;
-    });
+  const addAt = (listType: ListType, kind: 'item' | 'section', at?: number) => {
+    const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    const block = kind === 'section' ? { type: 'section' as const, id: genId(), label: '' } : newItem(listType);
+    insertBlocks(listType, at ?? list.length, [block]);
   };
 
-  const updateSectionLabel = (listType: 'ingredients' | 'instructions', idx: number, value: string) => {
-    if (listType === 'ingredients') {
-      setIngredientBlocks(prev => {
-        const arr = [...prev];
-        const block = arr[idx];
-        if (block.type === 'section') arr[idx] = { ...block, label: value };
-        return arr;
-      });
-    } else {
-      setInstructionBlocks(prev => {
-        const arr = [...prev];
-        const block = arr[idx];
-        if (block.type === 'section') arr[idx] = { ...block, label: value };
-        return arr;
-      });
+  const removeAt = (listType: ListType, idx: number, focusNeighbour = false) => {
+    const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    const block = list[idx];
+    const itemCount = list.filter(b => b.type === 'item').length;
+    if (block.type === 'item' && itemCount <= 1) return;
+    if (focusNeighbour) {
+      const neighbour = list[idx - 1] ?? list[idx + 1];
+      if (neighbour) pendingFocus.current = neighbour.id;
     }
+    setBlocks(listType, prev => prev.filter((_, i) => i !== idx));
   };
 
-  const moveBlock = (listType: 'ingredients' | 'instructions', fromIdx: number, toIdx: number) => {
+  const moveBlock = (listType: ListType, fromIdx: number, toIdx: number) => {
     if (fromIdx === toIdx || fromIdx + 1 === toIdx) return;
-    if (listType === 'ingredients') {
-      setIngredientBlocks(prev => {
-        const arr = [...prev];
-        const [removed] = arr.splice(fromIdx, 1);
-        arr.splice(fromIdx < toIdx ? toIdx - 1 : toIdx, 0, removed);
-        return arr;
-      });
-    } else {
-      setInstructionBlocks(prev => {
-        const arr = [...prev];
-        const [removed] = arr.splice(fromIdx, 1);
-        arr.splice(fromIdx < toIdx ? toIdx - 1 : toIdx, 0, removed);
-        return arr;
-      });
+    setBlocks(listType, prev => {
+      const arr = [...prev];
+      const [removed] = arr.splice(fromIdx, 1);
+      arr.splice(fromIdx < toIdx ? toIdx - 1 : toIdx, 0, removed);
+      return arr;
+    });
+  };
+
+  const setIngredientLine = (id: string, text: string) => {
+    setIngredientText(prev => ({ ...prev, [id]: text }));
+    const p = parseIngredientLine(text);
+    const parsed = p.item ? p : { amount: '', unit: '', item: text.trim() };
+    setBlocks('ingredients', prev => prev.map(b => (b.id === id && b.type === 'item' ? { ...b, ...parsed } : b)));
+  };
+
+  const setStepText = (id: string, text: string) =>
+    setBlocks('instructions', prev => prev.map(b => (b.id === id && b.type === 'item' ? { ...b, text } : b)));
+
+  const setSectionLabel = (listType: ListType, id: string, label: string) =>
+    setBlocks(listType, prev => prev.map(b => (b.id === id && b.type === 'section' ? { ...b, label } : b)));
+
+  const handleRowKeys = (
+    e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+    listType: ListType,
+    idx: number,
+    value: string,
+  ) => {
+    if (e.nativeEvent.isComposing) return;
+    const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!value.trim() && list[idx].type === 'item') return;
+      const next = list[idx + 1];
+      const nextValue = next?.type === 'item'
+        ? (listType === 'ingredients' ? ingredientText[next.id] ?? '' : (next as ItemStep).text)
+        : null;
+      if (next && nextValue !== null && !nextValue.trim()) {
+        document.querySelector<HTMLElement>(`[data-focus-id="${next.id}"]`)?.focus();
+        return;
+      }
+      insertBlocks(listType, idx + 1, [newItem(listType)]);
+    } else if (e.key === 'Backspace' && value === '') {
+      const itemCount = list.filter(b => b.type === 'item').length;
+      if (list[idx].type === 'section' || itemCount > 1) {
+        e.preventDefault();
+        removeAt(listType, idx, true);
+      }
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.currentTarget.tagName === 'INPUT') {
+      const target = list[idx + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (target) {
+        e.preventDefault();
+        document.querySelector<HTMLElement>(`[data-focus-id="${target.id}"]`)?.focus();
+      }
     }
   };
 
-  const handleDragPointerDown = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    listType: 'ingredients' | 'instructions',
-    idx: number
+  const handleRowPaste = (
+    e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+    listType: ListType,
+    idx: number,
+    value: string,
   ) => {
+    const text = e.clipboardData.getData('text');
+    if (!text.includes('\n')) return;
+    const blocks = listType === 'ingredients' ? parseIngredientText(text) : parseInstructionText(text);
+    if (!blocks.length) return;
     e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    const replace = value.trim() === '' ? 1 : 0;
+    insertBlocks(listType, replace ? idx : idx + 1, blocks, replace);
+    toast.success(`Added ${blocks.filter(b => b.type === 'item').length} ${listType === 'ingredients' ? 'ingredients' : 'steps'}`, { id: 'paste-split' });
+  };
 
+  /* ---------- drag to reorder ---------- */
+
+  const onDragStart = (e: React.PointerEvent<HTMLButtonElement>, listType: ListType, idx: number) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     const container = e.currentTarget.closest('[data-block-list]') as HTMLElement | null;
     if (!container) return;
     const rowEls = Array.from(container.querySelectorAll('[data-block-row]')) as HTMLElement[];
-
-    dragInfo.current = { listType, sourceIdx: idx, rowEls, currentTargetIdx: idx };
+    dragInfo.current = { listType, sourceIdx: idx, rowEls, targetIdx: idx };
     setDragging({ listType, sourceIdx: idx, targetIdx: idx });
   };
 
-  const handleDragPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const onDragMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const info = dragInfo.current;
     if (!info) return;
-
-    let targetIdx = info.rowEls.length; // default: after last
+    let targetIdx = info.rowEls.length;
     for (let i = 0; i < info.rowEls.length; i++) {
       const rect = info.rowEls[i].getBoundingClientRect();
-      if (e.clientY < rect.top + rect.height / 2) {
-        targetIdx = i;
-        break;
-      }
+      if (e.clientY < rect.top + rect.height / 2) { targetIdx = i; break; }
     }
-    info.currentTargetIdx = targetIdx;
-    setDragging(prev => prev ? { ...prev, targetIdx } : null);
+    if (targetIdx !== info.targetIdx) {
+      info.targetIdx = targetIdx;
+      setDragging(prev => (prev ? { ...prev, targetIdx } : null));
+    }
   };
 
-  const handleDragPointerUp = () => {
+  const onDragEnd = () => {
     const info = dragInfo.current;
     if (!info) return;
-    const { listType, sourceIdx, currentTargetIdx } = info;
     dragInfo.current = null;
     setDragging(null);
-    moveBlock(listType, sourceIdx, currentTargetIdx);
+    moveBlock(info.listType, info.sourceIdx, info.targetIdx);
   };
 
-  const swipeState = useRef<Map<string, { startX: number; startY: number; committed: boolean }>>(new Map());
-
-  const handleSwipePointerDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
-    if (e.pointerType !== 'touch') return;
-    swipeState.current.set(id, { startX: e.clientX, startY: e.clientY, committed: false });
-    // Don't capture yet — wait until horizontal intent is confirmed in pointermove
+  const onHandleKey = (e: React.KeyboardEvent<HTMLButtonElement>, listType: ListType, idx: number) => {
+    const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    if (e.key === 'ArrowUp' && idx > 0) { e.preventDefault(); moveBlock(listType, idx, idx - 1); }
+    if (e.key === 'ArrowDown' && idx < list.length - 1) { e.preventDefault(); moveBlock(listType, idx, idx + 2); }
   };
 
-  const handleSwipePointerMove = (
-    e: React.PointerEvent<HTMLDivElement>,
-    id: string,
-    innerRef: React.RefObject<HTMLDivElement>
-  ) => {
-    const s = swipeState.current.get(id);
-    if (!s || !innerRef.current) return;
-    const dx = e.clientX - s.startX;
-    const dy = Math.abs(e.clientY - s.startY);
-    if (!s.committed) {
-      if (dy > Math.abs(dx)) { swipeState.current.delete(id); return; }
-      if (Math.abs(dx) > 8 && Math.abs(dx) > dy) {
-        s.committed = true;
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } else {
-        return;
-      }
-    }
-    if (dx >= 0) return;
-    innerRef.current.style.transform = `translateX(${Math.max(dx, -88)}px)`;
-  };
+  /* ---------- photo ---------- */
 
-  const handleSwipePointerUp = (
-    e: React.PointerEvent<HTMLDivElement>,
-    id: string,
-    innerRef: React.RefObject<HTMLDivElement>,
-    onDelete: () => void
-  ) => {
-    const s = swipeState.current.get(id);
-    swipeState.current.delete(id);
-    if (!innerRef.current) return;
-    if (s?.committed) {
-      const dx = e.clientX - s.startX;
-      if (dx < -52) {
-        onDelete();
-        return;
-      }
-      innerRef.current.style.transition = 'transform 0.2s ease';
-      innerRef.current.style.transform = 'translateX(0)';
-      setTimeout(() => { if (innerRef.current) innerRef.current.style.transition = ''; }, 220);
-    }
-  };
-
-  const handleSwipePointerCancel = (
-    id: string,
-    innerRef: React.RefObject<HTMLDivElement>
-  ) => {
-    swipeState.current.delete(id);
-    if (!innerRef.current) return;
-    innerRef.current.style.transition = 'transform 0.2s ease';
-    innerRef.current.style.transform = 'translateX(0)';
-    setTimeout(() => { if (innerRef.current) innerRef.current.style.transition = ''; }, 220);
-  };
-
-  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setImageUrl(e.target.value);
-    setIsPreviewingImage(false);
-  };
-
-  const validateAndPreviewImage = () => {
-    if (!imageUrl.trim()) { toast.error('Please enter an image URL'); return; }
-    if (!imageUrl.match(/^https?:\/\/.+\.(jpeg|jpg|png|gif|webp)(\?.*)?$/i)) {
-      toast.error('Please enter a valid image URL (ending with .jpg, .png, .gif, etc.)');
-      return;
-    }
-    setIsPreviewingImage(true);
-  };
-
-  const handleRecipeImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFileDialogRequested(false);
-    const file = e.target.files?.[0];
-    if (!file || isProcessingRecipe) return;
-    e.target.value = '';
-    setIsProcessingRecipe(true);
-
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'];
-    if (!validTypes.includes(file.type) && !file.name.match(/\.(jpg|jpeg|png|gif|webp|heic|heif)$/i)) {
-      toast.error('Please select a valid image file. We support JPG, PNG, GIF, WEBP, and HEIC formats.', { duration: 6000 });
-      setIsProcessingRecipe(false);
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image size must be less than 10MB');
-      setIsProcessingRecipe(false);
-      return;
-    }
-
-    try {
-      toast.loading('Processing your recipe image...', { id: 'processing-recipe' });
-
-      let processedFile = file;
-      let conversionSuccess = false;
-
-      try {
-        const img = document.createElement('img');
-        const imgLoaded = new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Failed to load image'));
-        });
-        img.src = URL.createObjectURL(file);
-        await imgLoaded;
-
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Failed to get canvas context');
-
-        const MAX_SIZE = 2048;
-        let { width, height } = img;
-        if (width > height && width > MAX_SIZE) { height = (height * MAX_SIZE) / width; width = MAX_SIZE; }
-        else if (height > MAX_SIZE) { width = (width * MAX_SIZE) / height; height = MAX_SIZE; }
-        canvas.width = width; canvas.height = height;
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const blob = await new Promise<Blob>((resolve, reject) => {
-          canvas.toBlob(b => b ? resolve(b) : reject(new Error('Failed to create blob')), 'image/jpeg', 0.92);
-        });
-
-        processedFile = new File([blob], 'processed-image.jpg', { type: 'image/jpeg', lastModified: Date.now() });
-        URL.revokeObjectURL(img.src);
-        conversionSuccess = true;
-      } catch {
-        // fall through with original file
-      }
-
-      if (!conversionSuccess && file.type !== 'image/jpeg') {
-        toast.error('Your image format might not be fully supported.', { duration: 5000, icon: '⚠️' });
-      }
-
-      const formData = new FormData();
-      formData.append('file', processedFile);
-
-      if (!user) throw new Error('You must be logged in to scan a recipe');
-      const token = await user.getIdToken();
-      const response = await fetch('/api/vision-to-recipe', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Failed to process recipe image');
-
-      if (data.recipe) {
-        const r = data.recipe;
-        if (r.name)     setValue('name', r.name);
-        if (r.servings) setValue('servings', r.servings);
-        if (r.prepTime) setValue('prepTime', r.prepTime);
-        if (r.cookTime) setValue('cookTime', r.cookTime);
-
-        if (r.ingredients?.length > 0) {
-          setIngredientBlocks(
-            r.ingredients.map((ing: { amount: string; unit: string; item: string }, i: number) => ({
-              type: 'item' as const,
-              id: `extracted-${i}-${Date.now()}`,
-              amount: ing.amount || '',
-              unit: ing.unit || '',
-              item: ing.item || '',
-            }))
-          );
-        }
-        if (r.instructions?.length > 0) {
-          setInstructionBlocks(
-            r.instructions.map((text: string, i: number) => ({
-              type: 'item' as const,
-              id: `extracted-instr-${i}-${Date.now()}`,
-              text,
-            }))
-          );
-        }
-        toast.success('Recipe extracted. Review and edit as needed.', { id: 'processing-recipe', duration: 5000 });
-      } else {
-        throw new Error('No recipe data found in the response');
-      }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Unknown error';
-      if (msg.toLowerCase().includes('unsupported') && msg.toLowerCase().includes('image format')) {
-        toast.error('The image format is not supported. Try a JPEG photo.', { id: 'processing-recipe', duration: 8000 });
-      } else {
-        toast.error(`Failed to extract recipe text: ${msg}`, { id: 'processing-recipe' });
-      }
-      if (scanMode) setTimeout(() => toast.error('Please try entering the recipe details manually instead', { duration: 6000 }), 1000);
-    } finally {
-      setIsProcessingRecipe(false);
-    }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!validTypes.includes(file.type)) { toast.error('Please select a valid image file (JPEG, PNG, GIF, WEBP)'); return; }
-    if (file.size > 5 * 1024 * 1024) { toast.error('Image size must be less than 5MB'); return; }
+  const uploadFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) { toast.error('That file isn’t an image.'); return; }
+    if (file.size > 15 * 1024 * 1024) { toast.error('That photo is over 15 MB. Try a smaller one.'); return; }
     try {
       setIsUploading(true);
       const token = user ? await user.getIdToken() : '';
-      if (imageUrl && imageUrl.includes('cloudinary.com')) {
+      if (imageUrl && imageUrl.includes('cloudinary.com') && imageUrl !== initialData?.imageUrl) {
         try { await deleteImage(imageUrl, token); } catch {}
       }
-      const newImageUrl = await uploadImage(file, token, { width: 1200, quality: 80 });
-      setImageUrl(newImageUrl);
-      setIsPreviewingImage(true);
-      toast.success('Image uploaded successfully');
+      const url = await uploadImage(file, token, { width: 1200, quality: 80 });
+      setImageUrl(url);
+      setImageBroken(false);
+      edited();
     } catch {
-      toast.error('Failed to upload image');
+      toast.error('Couldn’t upload that photo. Try again.');
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleUploadClick = () => fileInputRef.current?.click();
-  const handleCameraCaptureClick = () => cameraCaptureRef.current?.click();
-  const handleRecipeImageClick = () => {
-    if (isProcessingRecipe) return;
-    if (!showScanFeature) setShowScanFeature(true);
-    setFileDialogRequested(true);
-    recipeImageInputRef.current?.click();
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) uploadFile(file);
   };
 
-  const handleCategoryChange = (category: string) => {
-    setSelectedCategories(prev =>
-      prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]
-    );
+  const applyPhotoLink = () => {
+    const url = imageLinkDraft.trim();
+    if (!/^https?:\/\/\S+$/i.test(url)) { toast.error('That doesn’t look like a link.'); return; }
+    setImageUrl(url);
+    setImageBroken(false);
+    setShowImageLink(false);
+    setImageLinkDraft('');
+    edited();
+  };
+
+  /* ---------- categories ---------- */
+
+  const toggleCategory = (category: string) => {
+    edited();
+    setSelectedCategories(prev => (prev.includes(category) ? prev.filter(c => c !== category) : [...prev, category]));
   };
 
   const handleAddNewCategory = async () => {
+    const name = newCategory.trim();
     if (!user) { toast.error('Please sign in to add custom categories'); return; }
-    if (!newCategory.trim()) { toast.error('Please enter a category name'); return; }
-    if (userCategories.includes(newCategory.trim())) { toast.error('This category already exists'); return; }
+    if (!name) return;
+    if (userCategories.some(c => c.toLowerCase() === name.toLowerCase())) {
+      const existing = userCategories.find(c => c.toLowerCase() === name.toLowerCase())!;
+      if (!selectedCategories.includes(existing)) toggleCategory(existing);
+      setNewCategory('');
+      setShowNewCategory(false);
+      return;
+    }
     try {
       const userRef = doc(db, 'users', user.uid);
       const userDoc = await getDoc(userRef);
       if (userDoc.exists()) {
-        const custom = userDoc.data().customCategories || [];
-        if (!custom.includes(newCategory)) {
-          await updateDoc(userRef, { customCategories: [...custom, newCategory] });
-          setUserCategories(prev => [...prev, newCategory]);
-          setSelectedCategories(prev => [...prev, newCategory]);
-          setNewCategory('');
-          toast.success('Category added successfully');
-        } else {
-          toast.error('This category already exists');
-        }
+        const custom: string[] = userDoc.data().customCategories || [];
+        await updateDoc(userRef, { customCategories: [...custom, name] });
       }
+      setUserCategories(prev => [...prev, name]);
+      setSelectedCategories(prev => [...prev, name]);
+      setNewCategory('');
+      setShowNewCategory(false);
+      edited();
     } catch {
       toast.error('Failed to add category');
     }
   };
 
+  /* ---------- saving ---------- */
+
+  const ingredientItems = ingredientBlocks.filter((b): b is ItemIngredient => b.type === 'item');
+  const stepItems = instructionBlocks.filter((b): b is ItemStep => b.type === 'item');
+  const ingredientsMissing = !ingredientItems.some(b => formatIngredient(b));
+  const stepsMissing = !stepItems.some(b => b.text.trim());
+  const showIngredientsError = submitAttempted && ingredientsMissing;
+  const showStepsError = submitAttempted && stepsMissing;
+
+  const focusFirstProblem = (nameMissing: boolean) => {
+    const target = nameMissing ? 'name' : ingredientsMissing ? 'ingredients-section' : stepsMissing ? 'method-section' : null;
+    if (!target) return;
+    const el = document.getElementById(target);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (target === 'name') (el as HTMLInputElement | null)?.focus({ preventScroll: true });
+  };
+
   const handleFormSubmit: SubmitHandler<Recipe> = async (data) => {
+    setSubmitAttempted(true);
     if (!user) { toast.error('You must be logged in to save recipes'); return; }
+    if (ingredientsMissing || stepsMissing) { focusFirstProblem(false); return; }
 
-    const ingredientItems = ingredientBlocks.filter(
-      b => b.type === 'item' && (b as { type: 'item'; item: string }).item.trim()
-    );
-    if (ingredientItems.length === 0) { toast.error('Please add at least one ingredient'); return; }
-
-    const instructionItems = instructionBlocks.filter(
-      b => b.type === 'item' && (b as { type: 'item'; text: string }).text.trim()
-    );
-    if (instructionItems.length === 0) { toast.error('Please add at least one instruction step'); return; }
-
-    // Remove trailing empty sections and empty items, keep non-empty items and all sections
-    const filteredIngredients = ingredientBlocks.filter(
-      b => b.type === 'section' || (b.type === 'item' && (b as { type: 'item'; item: string }).item.trim())
-    );
-    const filteredInstructions = instructionBlocks.filter(
-      b => b.type === 'section' || (b.type === 'item' && (b as { type: 'item'; text: string }).text.trim())
-    );
+    const recipeData: Recipe = {
+      ...data,
+      ingredients: ingredientBlocks.filter(b => (b.type === 'section' ? b.label.trim() : formatIngredient(b))),
+      instructions: instructionBlocks.filter(b => (b.type === 'section' ? b.label.trim() : b.text.trim())),
+      categories: selectedCategories,
+      imageUrl: imageUrl || null,
+      userId: user.uid,
+      visibility,
+    };
 
     try {
-      const recipeData: Recipe = {
-        ...data,
-        ingredients: filteredIngredients,
-        instructions: filteredInstructions,
-        categories: selectedCategories,
-        imageUrl: imageUrl || null,
-        userId: user.uid,
-        visibility,
-      };
-
       if (onSubmit) {
+        savedRef.current = true;
         await onSubmit(recipeData);
-      } else {
-        if (initialData?.id) {
-          const recipeRef = doc(db, 'recipes', initialData.id);
-          await updateDoc(recipeRef, { ...recipeData, updatedAt: serverTimestamp() });
-          toast.success('Recipe updated successfully');
-        } else {
-          const token = await user.getIdToken();
-          const res = await fetch('/api/recipes/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify(recipeData),
-          });
-          if (res.status === 403) { setShowUpgradeModal(true); return; }
-          if (!res.ok) throw new Error('Failed to save recipe');
-          const { id: newId } = await res.json();
-          toast.success('Recipe added successfully');
-          router.push(`/recipes/${newId}`);
-          return;
-        }
-        router.push('/recipes');
+        return;
       }
+      if (initialData?.id) {
+        await updateDoc(doc(db, 'recipes', initialData.id), { ...recipeData, updatedAt: serverTimestamp() });
+        savedRef.current = true;
+        toast.success('Recipe updated');
+        router.push(`/recipes/${initialData.id}`);
+        return;
+      }
+      const token = await user.getIdToken();
+      const res = await fetch('/api/recipes/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(recipeData),
+      });
+      if (res.status === 403) { setShowUpgradeModal(true); return; }
+      if (!res.ok) throw new Error('Failed to save recipe');
+      const { id: newId } = await res.json();
+      savedRef.current = true;
+      toast.success('Saved to your cookbook');
+      router.push(`/recipes/${newId}`);
     } catch {
-      toast.error('Failed to save recipe');
+      savedRef.current = false;
+      toast.error('Couldn’t save the recipe. Try again.');
     }
   };
 
-  const adjustTextareaHeight = (el: HTMLTextAreaElement) => {
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  };
+  /* ---------- rendering ---------- */
 
-  const renderIngredientRow = (block: IngredientBlock, idx: number, isMobileList: boolean) => {
-    const listType = 'ingredients';
+  const dropLine = (key: string) => (
+    <li key={key} aria-hidden="true" className="relative h-0 list-none">
+      <span className="absolute inset-x-0 -top-px h-[3px] rounded-full bg-tomato" />
+    </li>
+  );
 
-    if (block.type === 'section') {
-      return (
-        <SectionRow
-          key={block.id}
-          block={block}
-          idx={idx}
-          listType={listType}
-          isMobile={isMobileList}
-          dragging={dragging}
-          onUpdateLabel={(v) => updateSectionLabel(listType, idx, v)}
-          onRemove={() => removeBlock(listType, idx)}
-          onDragPointerDown={(e) => handleDragPointerDown(e, listType, idx)}
-          onDragPointerMove={handleDragPointerMove}
-          onDragPointerUp={handleDragPointerUp}
-          onSwipePointerDown={handleSwipePointerDown}
-          onSwipePointerMove={handleSwipePointerMove}
-          onSwipePointerUp={handleSwipePointerUp}
-          onSwipePointerCancel={handleSwipePointerCancel}
-        />
-      );
-    }
+  const renderList = (listType: ListType) => {
+    const blocks: (IngredientBlock | InstructionBlock)[] = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    const itemCount = blocks.filter(b => b.type === 'item').length;
+    const isTarget = (i: number) =>
+      dragging?.listType === listType && dragging.targetIdx === i && i !== dragging.sourceIdx && i !== dragging.sourceIdx + 1;
+    let step = 0;
+    const rows: React.ReactNode[] = [];
 
-    const b = block as { type: 'item'; id: string; amount: string; unit: string; item: string };
-    const isDragSource = dragging?.listType === listType && dragging.sourceIdx === idx;
-
-    return (
-      <IngredientItemRowWrapper
-        key={b.id}
-        block={b}
-        idx={idx}
-        isDragSource={isDragSource}
-        isMobile={isMobileList}
-        canRemove={ingredientBlocks.filter(x => x.type === 'item').length > 1}
-        onUpdate={(field, val) => updateIngredientBlock(idx, field, val)}
-        onRemove={() => removeBlock(listType, idx)}
-        onDragPointerDown={(e) => handleDragPointerDown(e, listType, idx)}
-        onDragPointerMove={handleDragPointerMove}
-        onDragPointerUp={handleDragPointerUp}
-        onSwipePointerDown={handleSwipePointerDown}
-        onSwipePointerMove={handleSwipePointerMove}
-        onSwipePointerUp={handleSwipePointerUp}
-        onSwipePointerCancel={handleSwipePointerCancel}
-      />
-    );
-  };
-
-  const renderInstructionRow = (block: InstructionBlock, idx: number, isMobileList: boolean) => {
-    const listType = 'instructions';
-
-    if (block.type === 'section') {
-      return (
-        <SectionRow
-          key={block.id}
-          block={block}
-          idx={idx}
-          listType={listType}
-          isMobile={isMobileList}
-          dragging={dragging}
-          onUpdateLabel={(v) => updateSectionLabel(listType, idx, v)}
-          onRemove={() => removeBlock(listType, idx)}
-          onDragPointerDown={(e) => handleDragPointerDown(e, listType, idx)}
-          onDragPointerMove={handleDragPointerMove}
-          onDragPointerUp={handleDragPointerUp}
-          onSwipePointerDown={handleSwipePointerDown}
-          onSwipePointerMove={handleSwipePointerMove}
-          onSwipePointerUp={handleSwipePointerUp}
-          onSwipePointerCancel={handleSwipePointerCancel}
-        />
-      );
-    }
-
-    const b = block as { type: 'item'; id: string; text: string };
-    const stepNum = getStepNumber(instructionBlocks, idx);
-    const isDragSource = dragging?.listType === listType && dragging.sourceIdx === idx;
-
-    return (
-      <InstructionItemRowWrapper
-        key={b.id}
-        block={b}
-        idx={idx}
-        stepNum={stepNum}
-        isDragSource={isDragSource}
-        isMobile={isMobileList}
-        canRemove={instructionBlocks.filter(x => x.type === 'item').length > 1}
-        onUpdate={(val) => updateInstructionText(idx, val)}
-        onRemove={() => removeBlock(listType, idx)}
-        onDragPointerDown={(e) => handleDragPointerDown(e, listType, idx)}
-        onDragPointerMove={handleDragPointerMove}
-        onDragPointerUp={handleDragPointerUp}
-        onSwipePointerDown={handleSwipePointerDown}
-        onSwipePointerMove={handleSwipePointerMove}
-        onSwipePointerUp={handleSwipePointerUp}
-        onSwipePointerCancel={handleSwipePointerCancel}
-        adjustHeight={adjustTextareaHeight}
-      />
-    );
-  };
-
-  const renderGap = (
-    listType: 'ingredients' | 'instructions',
-    afterIndex: number,
-    showDragTarget: boolean
-  ) => (
-    <div
-      key={`gap-${afterIndex}`}
-      className="relative h-3 group/gap hidden lg:flex items-center justify-center"
-    >
-      {showDragTarget && (
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-0.5 bg-light-green rounded-full pointer-events-none" />
-      )}
-      {!dragging && (
+    blocks.forEach((block, idx) => {
+      if (isTarget(idx)) rows.push(dropLine(`drop-${idx}`));
+      const isSource = dragging?.listType === listType && dragging.sourceIdx === idx;
+      const handle = (
         <button
           type="button"
-          aria-label="Insert block"
-          className="absolute w-5 h-5 rounded-full bg-light-green text-white text-xs font-bold opacity-0 group-hover/gap:opacity-100 transition-opacity flex items-center justify-center z-10 shadow-sm"
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setInsertMenu(prev =>
-              prev?.listType === listType && prev.afterIndex === afterIndex
-                ? null
-                : { listType, afterIndex, x: rect.left + rect.width / 2, y: rect.bottom + 4 }
-            );
-          }}
+          aria-label="Drag to reorder, or use the arrow keys"
+          className={`shrink-0 w-7 h-9 flex items-center justify-center text-steel/60 hover:text-cast-iron cursor-grab active:cursor-grabbing touch-none rounded-md transition-opacity ${showOnRowHover}`}
+          onPointerDown={e => onDragStart(e, listType, idx)}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+          onKeyDown={e => onHandleKey(e, listType, idx)}
         >
-          +
+          <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+            <circle cx="2.5" cy="2.5" r="1.5" /><circle cx="7.5" cy="2.5" r="1.5" />
+            <circle cx="2.5" cy="8" r="1.5" /><circle cx="7.5" cy="8" r="1.5" />
+            <circle cx="2.5" cy="13.5" r="1.5" /><circle cx="7.5" cy="13.5" r="1.5" />
+          </svg>
         </button>
-      )}
+      );
+      const remove = (label: string) => (
+        <button
+          type="button"
+          aria-label={label}
+          onClick={() => removeAt(listType, idx)}
+          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-steel hover:text-tomato hover:bg-tomato/10 transition-all ${showOnRowHover}`}
+        >
+          <FiX className="w-4 h-4" />
+        </button>
+      );
+
+      if (block.type === 'section') {
+        rows.push(
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 pt-6 pb-1 border-b-2 border-cast-iron/20 ${isSource ? 'opacity-40' : ''}`}>
+            {handle}
+            <input
+              data-focus-id={block.id}
+              aria-label="Section name"
+              value={block.label}
+              onChange={e => setSectionLabel(listType, block.id, e.target.value)}
+              onKeyDown={e => handleRowKeys(e, listType, idx, block.label)}
+              placeholder={listType === 'ingredients' ? 'Section name, like For the sauce' : 'Section name, like Assemble'}
+              className={`${rowInputClass} py-2 font-display text-xl font-semibold tracking-[-0.01em]`}
+            />
+            {remove('Remove section')}
+          </li>
+        );
+        return;
+      }
+
+      if (listType === 'ingredients') {
+        const value = ingredientText[block.id] ?? formatIngredient(block as ItemIngredient);
+        rows.push(
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 border-b border-cast-iron/10 ${isSource ? 'opacity-40' : ''}`}>
+            {handle}
+            <input
+              data-focus-id={block.id}
+              aria-label="Ingredient"
+              value={value}
+              onChange={e => setIngredientLine(block.id, e.target.value)}
+              onKeyDown={e => handleRowKeys(e, 'ingredients', idx, value)}
+              onPaste={e => handleRowPaste(e, 'ingredients', idx, value)}
+              placeholder={idx === 0 && itemCount === 1 ? '2 cups flour' : 'Add an ingredient'}
+              className={`${rowInputClass} py-3`}
+            />
+            {itemCount > 1 && remove('Remove ingredient')}
+          </li>
+        );
+        return;
+      }
+
+      step += 1;
+      const text = (block as ItemStep).text;
+      rows.push(
+        <li key={block.id} data-block-row className={`group/row flex items-start gap-1 border-b border-cast-iron/10 ${isSource ? 'opacity-40' : ''}`}>
+          <span className="mt-1.5">{handle}</span>
+          <span className="shrink-0 w-7 pt-2.5 text-right font-display text-xl font-semibold text-tomato tabular-nums select-none" aria-hidden="true">
+            {step}
+          </span>
+          <textarea
+            data-focus-id={block.id}
+            data-autosize
+            aria-label={`Step ${step}`}
+            rows={1}
+            value={text}
+            onChange={e => { setStepText(block.id, e.target.value); autoSize(e.target); }}
+            onKeyDown={e => handleRowKeys(e, 'instructions', idx, text)}
+            onPaste={e => handleRowPaste(e, 'instructions', idx, text)}
+            placeholder={itemCount === 1 ? 'Preheat the oven to 350°F.' : 'Describe this step'}
+            className={`${rowInputClass} py-3 leading-relaxed resize-none overflow-hidden`}
+          />
+          {itemCount > 1 && <span className="mt-2">{remove(`Remove step ${step}`)}</span>}
+        </li>
+      );
+    });
+
+    if (isTarget(blocks.length)) rows.push(dropLine('drop-last'));
+
+    return <ul data-block-list className="border-t-2 border-cast-iron">{rows}</ul>;
+  };
+
+  const listFooter = (listType: ListType) => (
+    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <button type="button" onClick={() => addAt(listType, 'item')} className="inline-flex items-center gap-1.5 font-bold text-cast-iron hover:text-green transition-colors">
+        <FiPlus className="w-4 h-4" aria-hidden="true" />
+        {listType === 'ingredients' ? 'Add ingredient' : 'Add step'}
+      </button>
+      <button type="button" onClick={() => addAt(listType, 'section')} className="inline-flex items-center gap-1.5 font-bold text-steel hover:text-cast-iron transition-colors">
+        <FiPlus className="w-4 h-4" aria-hidden="true" />
+        Add a section
+      </button>
     </div>
   );
 
-  const renderBlockList = (
-    listType: 'ingredients' | 'instructions',
-    blocks: IngredientBlock[] | InstructionBlock[],
-    isMobileList: boolean
-  ) => {
-    const rows: React.ReactNode[] = [];
-
-    // A drop is a no-op if the item ends up in the same position it started
-    const isEffectiveDrop = (targetIdx: number) => {
-      if (!dragging || dragging.listType !== listType) return false;
-      const { sourceIdx } = dragging;
-      return targetIdx !== sourceIdx && targetIdx !== sourceIdx + 1;
-    };
-
-    const mobileDropLine = (key: string) => (
-      <div key={key} className="relative h-1 pointer-events-none">
-        <div className="absolute inset-x-1 top-1/2 -translate-y-1/2 h-0.5 bg-light-green rounded-full" />
-      </div>
-    );
-
-    if (dragging?.listType === listType && dragging.targetIdx === 0 && isEffectiveDrop(0)) {
-      if (isMobileList) {
-        rows.push(mobileDropLine('drop-0'));
-      } else {
-        rows.push(
-          <div key="drop-0" className="h-2 relative pointer-events-none">
-            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-0.5 bg-light-green rounded-full" />
-          </div>
-        );
-      }
-    }
-
-    blocks.forEach((block, idx) => {
-      if (!isMobileList && idx > 0) {
-        rows.push(renderGap(listType, idx - 1, isEffectiveDrop(idx) && dragging?.targetIdx === idx));
-      } else if (isMobileList && idx > 0 && dragging?.listType === listType && dragging.targetIdx === idx && isEffectiveDrop(idx)) {
-        rows.push(mobileDropLine(`drop-${idx}`));
-      }
-
-      const rowNode =
-        listType === 'ingredients'
-          ? renderIngredientRow(block as IngredientBlock, idx, isMobileList)
-          : renderInstructionRow(block as InstructionBlock, idx, isMobileList);
-      rows.push(rowNode);
-    });
-
-    if (dragging?.listType === listType && dragging.targetIdx === blocks.length && isEffectiveDrop(blocks.length)) {
-      if (isMobileList) {
-        rows.push(mobileDropLine('drop-last'));
-      } else {
-        rows.push(
-          <div key="gap-last" className="h-2 relative pointer-events-none">
-            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-0.5 bg-light-green rounded-full" />
-          </div>
-        );
-      }
-    }
-
-    return <div data-block-list className="py-1">{rows}</div>;
-  };
-
-  const ingredientCount = ingredientBlocks.filter(b => b.type === 'item').length;
-  const instructionCount = instructionBlocks.filter(b => b.type === 'item').length;
+  const sectionTitle = 'font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em]';
+  const asideTitle = 'font-display font-semibold text-cast-iron text-xl tracking-[-0.01em] mb-3';
+  const label = isSubmitting ? 'Saving...' : submitButtonText || (isEditMode ? 'Save changes' : 'Save recipe');
+  const nameError = !!errors.name;
 
   return (
     <>
       <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="recipe_limit" />
 
-      {/* Insert menu portal */}
-      {insertMenu && (
-        <>
-          <div className="fixed inset-0 z-40" onPointerDown={() => setInsertMenu(null)} />
-          <div
-            id="block-insert-menu"
-            className="fixed z-50 bg-white rounded-xl shadow-lg border border-stone-100 py-1 min-w-44"
-            style={{ left: insertMenu.x, top: insertMenu.y, transform: 'translateX(-50%)' }}
-          >
-            <button
-              type="button"
-              className="w-full text-left px-3 py-2 text-sm text-cast-iron hover:bg-stone-50 transition-colors flex items-center gap-2"
-              onClick={() => { addBlockAt(insertMenu.listType, 'item', insertMenu.afterIndex + 1); setInsertMenu(null); }}
-            >
-              <FiPlus className="w-3.5 h-3.5 text-light-green flex-shrink-0" />
-              Add {insertMenu.listType === 'ingredients' ? 'ingredient' : 'step'}
-            </button>
-            <button
-              type="button"
-              className="w-full text-left px-3 py-2 text-sm text-cast-iron hover:bg-stone-50 transition-colors flex items-center gap-2"
-              onClick={() => { addBlockAt(insertMenu.listType, 'section', insertMenu.afterIndex + 1); setInsertMenu(null); }}
-            >
-              <FiTag className="w-3.5 h-3.5 text-light-green flex-shrink-0" />
-              Section break
-            </button>
-          </div>
-        </>
-      )}
+      <form
+        onSubmit={handleSubmit(handleFormSubmit, () => { setSubmitAttempted(true); focusFirstProblem(true); })}
+        className="w-full"
+        noValidate
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5 overflow-x-hidden w-full">
+          {/* Main column */}
+          <div className="lg:col-span-8 min-w-0 space-y-12">
 
-        {showScanFeature && (
-          <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-cast-iron">
-                  {scanMode ? 'Scan your recipe' : 'Recipe scanner'}
-                </h3>
-                <p className="text-sm text-steel mt-1">
-                  Upload a photo of a recipe card or cookbook page to extract the details automatically.
-                </p>
-                <p className="text-xs text-steel/50 mt-1 italic">Review the results before saving.</p>
-              </div>
-              <div className="flex-shrink-0">
-                <input type="file" accept="image/*" ref={recipeImageInputRef} onChange={handleRecipeImageUpload} className="hidden" />
-                <Button onClick={handleRecipeImageClick} variant={scanMode ? 'primary' : 'outline'} disabled={isProcessingRecipe} className="flex items-center gap-2">
-                  <i className="fa-solid fa-upload" />
-                  {isProcessingRecipe ? 'Processing...' : 'Upload image'}
-                </Button>
+            <div>
+              <label htmlFor="name" className="sr-only">Recipe name</label>
+              <input
+                id="name"
+                type="text"
+                autoComplete="off"
+                placeholder="Name this recipe"
+                aria-invalid={nameError}
+                className={`w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-cast-iron text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-cast-iron/25 focus:outline-none transition-colors ${
+                  nameError ? 'border-tomato' : 'border-cast-iron/15 focus:border-tomato'
+                }`}
+                {...register('name', { required: true, validate: v => !!v.trim() })}
+              />
+              {nameError && <p className="mt-2 text-sm font-bold text-tomato">Give it a name.</p>}
+
+              <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5 max-w-xl">
+                <div>
+                  <label htmlFor="prepTime" className="block text-sm font-bold text-cast-iron mb-1.5">Prep</label>
+                  <input id="prepTime" type="text" placeholder="15 min" className={fieldClass} {...register('prepTime')} />
+                </div>
+                <div>
+                  <label htmlFor="cookTime" className="block text-sm font-bold text-cast-iron mb-1.5">Cook</label>
+                  <input id="cookTime" type="text" placeholder="30 min" className={fieldClass} {...register('cookTime')} />
+                </div>
+                <div>
+                  <label htmlFor="servings" className="block text-sm font-bold text-cast-iron mb-1.5">Serves</label>
+                  <input id="servings" type="text" inputMode="text" placeholder="4" className={fieldClass} {...register('servings')} />
+                </div>
               </div>
             </div>
-            {!scanMode && !isProcessingRecipe && (
-              <button type="button" onClick={() => setShowScanFeature(false)} className="mt-3 text-xs text-steel/50 hover:text-steel transition-colors flex items-center gap-1">
-                <FiX className="w-3 h-3" /> Hide scanner
-              </button>
-            )}
-          </div>
-        )}
 
-        <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-4 sm:p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-cast-iron">Basics</h2>
-            <div className="flex items-center bg-stone-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setVisibility('friends')}
-                title="Only your friends can view"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${visibility === 'friends' ? 'bg-white text-light-green shadow-sm' : 'text-steel hover:text-cast-iron'}`}
+            <section id="ingredients-section" aria-labelledby="ingredients-h" className="scroll-mt-28">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 mb-4">
+                <h2 id="ingredients-h" className={sectionTitle}>Ingredients</h2>
+                <p className="text-sm text-steel">Type them how you&apos;d write them. Paste a list to add them all.</p>
+              </div>
+              {renderList('ingredients')}
+              {showIngredientsError && <p role="alert" className="mt-3 text-sm font-bold text-tomato">Add at least one ingredient.</p>}
+              {listFooter('ingredients')}
+            </section>
+
+            <section id="method-section" aria-labelledby="method-h" className="scroll-mt-28">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 mb-4">
+                <h2 id="method-h" className={sectionTitle}>Method</h2>
+                <p className="text-sm text-steel">Enter starts the next step. Shift + Enter for a new line.</p>
+              </div>
+              {renderList('instructions')}
+              {showStepsError && <p role="alert" className="mt-3 text-sm font-bold text-tomato">Add at least one step.</p>}
+              {listFooter('instructions')}
+            </section>
+          </div>
+
+          {/* Side column */}
+          <aside className="lg:col-span-4 min-w-0 space-y-10 lg:sticky lg:top-8 lg:self-start">
+
+            <section aria-labelledby="photo-h">
+              <h2 id="photo-h" className={asideTitle}>Photo</h2>
+              <input accept="image/*" className="hidden" type="file" ref={fileInputRef} onChange={handleFileChange} />
+              <div
+                onDragOver={e => { e.preventDefault(); setPhotoDragOver(true); }}
+                onDragLeave={() => setPhotoDragOver(false)}
+                onDrop={e => { e.preventDefault(); setPhotoDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) uploadFile(f); }}
+                className="relative"
               >
-                <FiUsers className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Friends</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setVisibility('private')}
-                title="Only you can view"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${visibility === 'private' ? 'bg-white text-light-green shadow-sm' : 'text-steel hover:text-cast-iron'}`}
-              >
-                <FiLock className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Private</span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-cast-iron mb-1.5">Recipe name</label>
-            <input
-              id="name"
-              type="text"
-              placeholder="e.g. Grandma's Lasagna"
-              className="block w-full border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-3 px-4 text-base"
-              {...register('name', { required: true })}
-            />
-            {errors.name && <p className="mt-1 text-sm text-red-500">Recipe name is required</p>}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <div>
-              <label htmlFor="servings" className="block text-sm font-medium text-cast-iron mb-1.5">Servings</label>
-              <input id="servings" type="text" placeholder="e.g. 4" className="block w-full border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2.5 px-3 text-sm" {...register('servings')} />
-            </div>
-            <div>
-              <label htmlFor="prepTime" className="block text-sm font-medium text-cast-iron mb-1.5">Prep time</label>
-              <input id="prepTime" type="text" placeholder="e.g. 15 mins" className="block w-full border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2.5 px-3 text-sm" {...register('prepTime')} />
-            </div>
-            <div>
-              <label htmlFor="cookTime" className="block text-sm font-medium text-cast-iron mb-1.5">Cook time</label>
-              <input id="cookTime" type="text" placeholder="e.g. 30 mins" className="block w-full border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2.5 px-3 text-sm" {...register('cookTime')} />
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:hidden w-full bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-          <div className="p-4 pb-3">
-            <div className="flex bg-stone-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setActiveTab('ingredients')}
-                className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'ingredients' ? 'bg-white text-cast-iron shadow-sm' : 'text-steel'}`}
-              >
-                Ingredients
-                <span className={`ml-1.5 text-xs ${activeTab === 'ingredients' ? 'text-light-green' : 'text-steel/50'}`}>
-                  {ingredientCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('instructions')}
-                className={`flex-1 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'instructions' ? 'bg-white text-cast-iron shadow-sm' : 'text-steel'}`}
-              >
-                Instructions
-                <span className={`ml-1.5 text-xs ${activeTab === 'instructions' ? 'text-light-green' : 'text-steel/50'}`}>
-                  {instructionCount}
-                </span>
-              </button>
-            </div>
-            <p className="text-[11px] text-stone-400 mt-2 select-none">
-              ← Swipe to delete &nbsp;·&nbsp; ↕ Drag the handle to reorder
-            </p>
-          </div>
-
-          <div className="px-3">
-            {activeTab === 'ingredients'
-              ? renderBlockList('ingredients', ingredientBlocks, true)
-              : renderBlockList('instructions', instructionBlocks, true)
-            }
-          </div>
-
-          <div className="px-4 pt-3 pb-4 border-t border-stone-100 flex gap-3 mt-1">
-            <button
-              type="button"
-              onClick={() => addBlockAt(activeTab, 'item')}
-              className="flex items-center gap-1.5 text-sm font-medium text-light-green hover:text-green transition-colors"
-            >
-              <FiPlus className="w-4 h-4" />
-              Add {activeTab === 'ingredients' ? 'ingredient' : 'step'}
-            </button>
-            <span className="text-stone-200">|</span>
-            <button
-              type="button"
-              onClick={() => addBlockAt(activeTab, 'section')}
-              className="flex items-center gap-1.5 text-sm font-medium text-steel/60 hover:text-cast-iron transition-colors"
-            >
-              <FiTag className="w-3.5 h-3.5" />
-              Section
-            </button>
-          </div>
-        </div>
-
-        <div className="hidden lg:grid grid-cols-2 gap-5 items-start">
-
-          <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-bold text-cast-iron mb-3">Ingredients</h2>
-            <div className="px-1">
-              {renderBlockList('ingredients', ingredientBlocks, false)}
-            </div>
-            <div className="mt-4 pt-4 border-t border-stone-100 flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => addBlockAt('ingredients', 'item')}
-                className="flex items-center gap-1.5 text-sm font-medium text-light-green hover:text-green transition-colors"
-              >
-                <FiPlus className="w-4 h-4" /> Add ingredient
-              </button>
-              <button
-                type="button"
-                onClick={() => addBlockAt('ingredients', 'section')}
-                className="flex items-center gap-1.5 text-sm font-medium text-steel/50 hover:text-cast-iron transition-colors"
-              >
-                <FiTag className="w-3.5 h-3.5" /> Section break
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-bold text-cast-iron mb-3">Instructions</h2>
-            <div className="px-1">
-              {renderBlockList('instructions', instructionBlocks, false)}
-            </div>
-            <div className="mt-4 pt-4 border-t border-stone-100 flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => addBlockAt('instructions', 'item')}
-                className="flex items-center gap-1.5 text-sm font-medium text-light-green hover:text-green transition-colors"
-              >
-                <FiPlus className="w-4 h-4" /> Add step
-              </button>
-              <button
-                type="button"
-                onClick={() => addBlockAt('instructions', 'section')}
-                className="flex items-center gap-1.5 text-sm font-medium text-steel/50 hover:text-cast-iron transition-colors"
-              >
-                <FiTag className="w-3.5 h-3.5" /> Section break
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowMoreOptions(v => !v)}
-            className="w-full flex items-center justify-between px-4 sm:px-6 py-4 cursor-pointer select-none"
-          >
-            <span className="text-sm font-medium text-cast-iron">More options</span>
-            <span className={`text-steel/40 text-xs transition-transform duration-200 ${showMoreOptions ? 'rotate-180' : ''}`}>▼</span>
-          </button>
-          {showMoreOptions && (
-            <div className="px-4 sm:px-6 pb-6 pt-5 border-t border-stone-100 space-y-6">
-
-              <div>
-                <label className="block text-sm font-medium text-cast-iron mb-3">Recipe image</label>
-                <input accept="image/*" className="hidden" type="file" ref={fileInputRef} onChange={handleFileChange} />
-                <div className="flex flex-wrap gap-2 mb-3">
-                  <button type="button" onClick={handleUploadClick} disabled={isUploading} className="inline-flex items-center gap-2 border border-light-green text-light-green hover:bg-light-green hover:text-white rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50">
-                    {isUploading ? <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Uploading...</> : <><i className="fa-solid fa-upload" /> Upload</>}
-                  </button>
-                  {isMobile && (
-                    <>
-                      <input accept="image/*" capture="environment" className="hidden" type="file" ref={cameraCaptureRef} onChange={handleFileChange} />
-                      <button type="button" onClick={handleCameraCaptureClick} disabled={isUploading} className="inline-flex items-center gap-2 border border-light-green text-light-green hover:bg-light-green hover:text-white rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50">
-                        {isUploading ? <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Uploading...</> : <><i className="fa-solid fa-camera" /> Take photo</>}
-                      </button>
-                    </>
-                  )}
-                </div>
-                <div className="flex gap-2 min-w-0">
-                  <input
-                    id="imageUrl"
-                    placeholder="Or paste an image URL"
-                    className="flex-1 min-w-0 border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2.5 px-3 text-sm"
-                    type="text"
-                    value={imageUrl}
-                    onChange={handleImageUrlChange}
-                  />
-                  <button type="button" onClick={validateAndPreviewImage} className="flex-shrink-0 border border-stone-200 text-steel hover:border-light-green hover:text-light-green rounded-xl px-3 py-2.5 text-sm font-medium transition-colors">
-                    Preview
-                  </button>
-                </div>
-                {isPreviewingImage && imageUrl && (
-                  <div className="mt-3 w-full h-40 rounded-xl overflow-hidden border border-stone-100">
+                {imageUrl && !imageBroken ? (
+                  <div className={`relative aspect-[4/3] rounded-2xl overflow-hidden bg-cream border transition-colors ${photoDragOver ? 'border-tomato' : 'border-cast-iron/10'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageUrl} alt="Recipe preview" className="w-full h-full object-cover" />
-                  </div>
-                )}
-                <p className="text-xs text-steel/50 mt-2">Max file size: 5MB.</p>
-              </div>
-
-              <div>
-                <label htmlFor="sourceUrl" className="block text-sm font-medium text-cast-iron mb-1.5">Original source</label>
-                <input
-                  id="sourceUrl"
-                  placeholder="https://example.com/recipe"
-                  className="block w-full min-w-0 border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2.5 px-4 text-sm"
-                  type="text"
-                  inputMode="url"
-                  {...register('sourceUrl')}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-cast-iron mb-3">Categories</label>
-                {isLoadingCategories ? (
-                  <div className="py-4 flex justify-center">
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-stone-200 border-t-light-green" />
+                    <img src={imageUrl} alt="Recipe photo" className="w-full h-full object-cover" onError={() => setImageBroken(true)} />
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {userCategories.map(category => (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className={`w-full aspect-[4/3] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 px-6 text-center transition-colors ${
+                      photoDragOver ? 'border-tomato bg-tomato/5' : 'border-cast-iron/20 bg-white/60 hover:border-cast-iron/40 hover:bg-white'
+                    }`}
+                  >
+                    <span className="w-12 h-12 rounded-full bg-tomato/15 text-tomato flex items-center justify-center mb-1">
+                      <FiCamera className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <span className="font-bold text-cast-iron">{imageBroken ? 'That image didn’t load' : 'Add a photo'}</span>
+                    <span className="text-sm text-steel">{imageBroken ? 'Try another one.' : 'Drop one here, or tap to choose.'}</span>
+                  </button>
+                )}
+                {isUploading && (
+                  <div className="absolute inset-0 rounded-2xl bg-eggshell/80 flex items-center justify-center gap-2 text-sm font-bold text-cast-iron">
+                    <span className="inline-block w-4 h-4 border-2 border-cast-iron border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                    Uploading...
+                  </div>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                {imageUrl && !imageBroken && (
+                  <>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="font-bold text-cast-iron hover:text-green transition-colors">Replace</button>
+                    <button type="button" onClick={() => { setImageUrl(''); setImageBroken(false); edited(); }} className="font-bold text-steel hover:text-tomato transition-colors">Remove</button>
+                  </>
+                )}
+                {!showImageLink && (
+                  <button type="button" onClick={() => setShowImageLink(true)} className="font-bold text-steel hover:text-cast-iron transition-colors">Use an image link</button>
+                )}
+              </div>
+              {showImageLink && (
+                <div className="mt-3 flex gap-2">
+                  <label htmlFor="imageLink" className="sr-only">Image link</label>
+                  <input
+                    id="imageLink"
+                    type="url"
+                    autoFocus
+                    value={imageLinkDraft}
+                    onChange={e => setImageLinkDraft(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyPhotoLink(); } if (e.key === 'Escape') setShowImageLink(false); }}
+                    placeholder="https://..."
+                    className={`${fieldClass} flex-1 min-w-0`}
+                  />
+                  <button type="button" onClick={applyPhotoLink} className="shrink-0 rounded-xl border-2 border-cast-iron/15 px-4 font-bold text-cast-iron hover:border-cast-iron/40 transition-colors">Use</button>
+                </div>
+              )}
+            </section>
+
+            <section aria-labelledby="categories-h">
+              <h2 id="categories-h" className={asideTitle}>Categories</h2>
+              {isLoadingCategories ? (
+                <div className="flex flex-wrap gap-2" aria-hidden="true">
+                  {[64, 52, 60, 56, 70].map((w, i) => <span key={i} className="h-9 rounded-full bg-cast-iron/10 animate-pulse" style={{ width: w }} />)}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {userCategories.map(category => {
+                    const on = selectedCategories.includes(category);
+                    return (
                       <button
                         key={category}
                         type="button"
-                        onClick={() => handleCategoryChange(category)}
-                        aria-pressed={selectedCategories.includes(category)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-150 focus:outline-none active:scale-95 ${selectedCategories.includes(category) ? 'bg-light-green text-white' : 'bg-eggshell text-steel hover:bg-stone-100 border border-stone-100'}`}
+                        onClick={() => toggleCategory(category)}
+                        aria-pressed={on}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold border transition-colors ${
+                          on ? 'bg-cast-iron text-cream border-cast-iron' : 'bg-white text-cast-iron border-cast-iron/15 hover:border-cast-iron/40'
+                        }`}
                       >
+                        {on && <FiCheck className="w-3.5 h-3.5" aria-hidden="true" />}
                         {category}
                       </button>
-                    ))}
-                  </div>
-                )}
-                <div className="flex gap-2 min-w-0">
-                  <input
-                    type="text"
-                    placeholder="New category..."
-                    className="flex-1 min-w-0 border border-stone-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors py-2 px-3 text-sm"
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                  />
-                  <button type="button" onClick={handleAddNewCategory} className="flex-shrink-0 inline-flex items-center gap-1.5 border border-light-green text-light-green hover:bg-light-green hover:text-white rounded-xl px-3 py-2 text-sm font-medium transition-colors">
-                    <FiPlus className="w-3.5 h-3.5" /> Add
-                  </button>
+                    );
+                  })}
+                  {showNewCategory ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-light-green pl-3.5 pr-1 py-0.5 focus-within:ring-2 focus-within:ring-light-green/25">
+                      <label htmlFor="newCategory" className="sr-only">New category</label>
+                      <input
+                        id="newCategory"
+                        autoFocus
+                        value={newCategory}
+                        onChange={e => setNewCategory(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') { e.preventDefault(); handleAddNewCategory(); }
+                          if (e.key === 'Escape') { setShowNewCategory(false); setNewCategory(''); }
+                        }}
+                        onBlur={() => { if (!newCategory.trim()) setShowNewCategory(false); }}
+                        placeholder="New category"
+                        className="w-32 bg-transparent text-sm font-bold text-cast-iron placeholder:text-steel/50 focus:outline-none"
+                      />
+                      <button type="button" onClick={handleAddNewCategory} aria-label="Add category" className="w-7 h-7 rounded-full flex items-center justify-center bg-cast-iron text-cream">
+                        <FiPlus className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCategory(true)}
+                      className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-bold text-steel border border-dashed border-cast-iron/25 hover:text-cast-iron hover:border-cast-iron/50 transition-colors"
+                    >
+                      <FiPlus className="w-3.5 h-3.5" aria-hidden="true" /> New
+                    </button>
+                  )}
                 </div>
-              </div>
+              )}
+            </section>
 
+            <fieldset>
+              <legend className={asideTitle}>Who can see it</legend>
+              <div className="border-t border-cast-iron/15">
+                {([
+                  { id: 'friends', title: 'Friends', note: 'Your friends can see it on your profile.' },
+                  { id: 'private', title: 'Just me', note: 'Only you can see it.' },
+                ]).map(opt => (
+                  <label key={opt.id} className="flex items-start gap-3 py-3 border-b border-cast-iron/15 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="visibility"
+                      value={opt.id}
+                      checked={visibility === opt.id}
+                      onChange={() => { setVisibility(opt.id); edited(); }}
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tomato ${
+                        visibility === opt.id ? 'border-cast-iron' : 'border-cast-iron/30'
+                      }`}
+                    >
+                      {visibility === opt.id && <span className="w-2.5 h-2.5 rounded-full bg-tomato" />}
+                    </span>
+                    <span>
+                      <span className="block font-bold text-cast-iron leading-tight">{opt.title}</span>
+                      <span className="block text-sm text-steel">{opt.note}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div>
+              <label htmlFor="sourceUrl" className={`block ${asideTitle}`}>Where it&apos;s from</label>
+              <input
+                id="sourceUrl"
+                type="text"
+                inputMode="url"
+                placeholder="Link to the original, if there is one"
+                className={fieldClass}
+                {...register('sourceUrl')}
+              />
             </div>
-          )}
+          </aside>
         </div>
 
-        <button
-          type="submit"
-          className="w-full bg-light-green text-white hover:bg-green rounded-xl py-3.5 text-base font-semibold transition-colors disabled:opacity-50"
-        >
-          {submitButtonText || (isEditMode ? 'Update recipe' : 'Save recipe')}
-        </button>
-
+        {/* Save bar */}
+        <div className="sticky bottom-4 z-30 mt-16 flex justify-end pointer-events-none">
+          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 gap-y-2 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] pl-5 pr-2 py-2">
+            {submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? (
+              <p role="status" className="mr-auto sm:mr-0 text-sm font-bold text-tomato">A few things are missing.</p>
+            ) : dirty ? (
+              <p className="mr-auto sm:mr-0 text-sm text-steel">Not saved yet</p>
+            ) : null}
+            {onCancel && (
+              <button type="button" onClick={onCancel} className="px-2 font-bold text-steel hover:text-cast-iron transition-colors">
+                Cancel
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={isSubmitting || isUploading}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold whitespace-nowrap transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+            >
+              {isSubmitting && <span className="inline-block w-4 h-4 border-2 border-cream border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+              {label}
+            </button>
+          </div>
+        </div>
       </form>
     </>
   );
-}
-
-interface DragProps {
-  onDragPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
-  onDragPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
-  onDragPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => void;
-}
-
-interface SwipeProps {
-  onSwipePointerDown: (e: React.PointerEvent<HTMLDivElement>, id: string) => void;
-  onSwipePointerMove: (e: React.PointerEvent<HTMLDivElement>, id: string, innerRef: React.RefObject<HTMLDivElement>) => void;
-  onSwipePointerUp: (e: React.PointerEvent<HTMLDivElement>, id: string, innerRef: React.RefObject<HTMLDivElement>, onDelete: () => void) => void;
-  onSwipePointerCancel: (id: string, innerRef: React.RefObject<HTMLDivElement>) => void;
-}
-
-const ghostInput = (extra = '') =>
-  `bg-transparent border border-transparent hover:border-stone-200 focus:border-light-green focus:ring-2 focus:ring-light-green/20 rounded-[10px] outline-none transition-colors py-1.5 text-sm ${extra}`;
-
-function DragHandle({ onPointerDown, onPointerMove, onPointerUp, alwaysVisible }: {
-  onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
-  onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => void;
-  onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => void;
-  alwaysVisible?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label="Drag to reorder"
-      className={`flex-shrink-0 text-stone-300 hover:text-stone-500 cursor-grab active:cursor-grabbing p-1 touch-none transition-opacity ${alwaysVisible ? 'opacity-60' : 'opacity-0 group-hover/row:opacity-100'}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
-      <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor">
-        <circle cx="2.5" cy="2.5" r="1.5" />
-        <circle cx="7.5" cy="2.5" r="1.5" />
-        <circle cx="2.5" cy="8" r="1.5" />
-        <circle cx="7.5" cy="8" r="1.5" />
-        <circle cx="2.5" cy="13.5" r="1.5" />
-        <circle cx="7.5" cy="13.5" r="1.5" />
-      </svg>
-    </button>
-  );
-}
-
-function SwipeToDelete({ id, onDelete, children, swipeProps }: {
-  id: string;
-  onDelete: () => void;
-  children: React.ReactNode;
-  swipeProps: SwipeProps;
-}) {
-  const innerRef = useRef<HTMLDivElement>(null);
-  return (
-    <div className="relative overflow-hidden rounded-xl">
-      <div className="absolute right-0 top-0 bottom-0 w-20 bg-red-500 flex items-center justify-center px-4">
-        <span className="text-white text-xs font-semibold">Delete</span>
-      </div>
-      <div
-        ref={innerRef}
-        className="relative w-full bg-white touch-pan-y"
-        onPointerDown={(e) => swipeProps.onSwipePointerDown(e, id)}
-        onPointerMove={(e) => swipeProps.onSwipePointerMove(e, id, innerRef as React.RefObject<HTMLDivElement>)}
-        onPointerUp={(e) => swipeProps.onSwipePointerUp(e, id, innerRef as React.RefObject<HTMLDivElement>, onDelete)}
-        onPointerCancel={() => swipeProps.onSwipePointerCancel(id, innerRef as React.RefObject<HTMLDivElement>)}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function SectionRow({ block, idx, listType, isMobile, dragging, onUpdateLabel, onRemove, onDragPointerDown, onDragPointerMove, onDragPointerUp, onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel }: {
-  block: SectionBlock;
-  idx: number;
-  listType: 'ingredients' | 'instructions';
-  isMobile: boolean;
-  dragging: { listType: string; sourceIdx: number; targetIdx: number } | null;
-  onUpdateLabel: (v: string) => void;
-  onRemove: () => void;
-} & DragProps & SwipeProps) {
-  const isDragSource = dragging?.listType === listType && dragging.sourceIdx === idx;
-
-  const content = (
-    <div
-      data-block-row
-      className={`group/row flex items-center gap-1.5 py-1.5 rounded-xl transition-colors hover:bg-amber-50/40 ${isDragSource ? 'opacity-35' : ''}`}
-    >
-      <DragHandle
-        onPointerDown={onDragPointerDown}
-        onPointerMove={onDragPointerMove}
-        onPointerUp={onDragPointerUp}
-        alwaysVisible={isMobile}
-      />
-      <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className="flex-1 h-px bg-stone-200" />
-        {isMobile ? (
-          // Mobile: accent pill — mirror span sizes the pill to text content
-          <div className="flex items-center gap-1 bg-light-green/10 border border-light-green/20 rounded-full px-2.5 py-1 flex-shrink-0 max-w-[60%]">
-            <FiTag className="w-3 h-3 text-light-green flex-shrink-0" />
-            <span className="relative min-w-10">
-              <span
-                aria-hidden="true"
-                className="invisible whitespace-pre text-xs italic block"
-                style={{ fontFamily: 'var(--font-baloo_2)' }}
-              >
-                {block.label || 'Section'}
-              </span>
-              <input
-                className="absolute inset-0 w-full text-center italic text-light-green text-xs bg-transparent border-none outline-none"
-                style={{ fontFamily: 'var(--font-baloo_2)' }}
-                value={block.label}
-                onChange={(e) => onUpdateLabel(e.target.value)}
-                placeholder="Section"
-              />
-            </span>
-          </div>
-        ) : (
-          // Desktop: centered italic serif between lines — mirror span sizes to content
-          <span className="relative min-w-14 max-w-[40%]">
-            <span
-              aria-hidden="true"
-              className="invisible whitespace-pre text-sm italic block px-2 py-0.5"
-              style={{ fontFamily: 'var(--font-baloo_2)' }}
-            >
-              {block.label || 'Section name'}
-            </span>
-            <input
-              className="absolute inset-0 w-full text-center italic text-steel/60 text-sm bg-transparent border border-transparent hover:border-stone-200 focus:border-light-green focus:ring-2 focus:ring-light-green/20 rounded-lg outline-none px-2 py-0.5 transition-colors"
-              style={{ fontFamily: 'var(--font-baloo_2)' }}
-              value={block.label}
-              onChange={(e) => onUpdateLabel(e.target.value)}
-              placeholder="Section name"
-            />
-          </span>
-        )}
-        <div className="flex-1 h-px bg-stone-200" />
-      </div>
-      <button
-        type="button"
-        onClick={onRemove}
-        className="hidden lg:flex flex-shrink-0 p-1 text-stone-300/50 opacity-0 group-hover/row:opacity-100 hover:text-red-500 transition-all"
-      >
-        <FiTrash2 className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  );
-
-  if (isMobile) {
-    return (
-      <SwipeToDelete id={block.id} onDelete={onRemove} swipeProps={{ onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel }}>
-        {content}
-      </SwipeToDelete>
-    );
-  }
-  return <div className="relative">{content}</div>;
-}
-
-function IngredientItemRowWrapper({ block, isDragSource, isMobile, canRemove, onUpdate, onRemove, onDragPointerDown, onDragPointerMove, onDragPointerUp, onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel }: {
-  block: { type: 'item'; id: string; amount: string; unit: string; item: string };
-  idx?: number;
-  isDragSource: boolean;
-  isMobile: boolean;
-  canRemove: boolean;
-  onUpdate: (field: 'amount' | 'unit' | 'item', value: string) => void;
-  onRemove: () => void;
-} & DragProps & SwipeProps) {
-  const content = (
-    <div
-      data-block-row
-      className={`group/row relative flex items-center gap-1.5 py-1 rounded-xl transition-colors hover:bg-amber-50/40 ${isDragSource ? 'opacity-35' : ''}`}
-    >
-      <DragHandle
-        onPointerDown={onDragPointerDown}
-        onPointerMove={onDragPointerMove}
-        onPointerUp={onDragPointerUp}
-        alwaysVisible={isMobile}
-      />
-      <input
-        placeholder="Amt"
-        className={ghostInput('w-12 text-center px-1 flex-shrink-0')}
-        value={block.amount}
-        onChange={(e) => onUpdate('amount', e.target.value)}
-      />
-      <input
-        placeholder="Unit"
-        className={ghostInput('w-16 px-1.5 flex-shrink-0')}
-        value={block.unit}
-        onChange={(e) => onUpdate('unit', e.target.value)}
-      />
-      <input
-        placeholder="Ingredient"
-        className={ghostInput('flex-1 min-w-0 px-2')}
-        value={block.item}
-        onChange={(e) => onUpdate('item', e.target.value)}
-      />
-      {canRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="hidden lg:flex flex-shrink-0 p-1 text-stone-300/50 opacity-0 group-hover/row:opacity-100 hover:text-red-500 transition-all"
-        >
-          <FiTrash2 className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
-  );
-
-  if (isMobile) {
-    return (
-      <SwipeToDelete id={block.id} onDelete={onRemove} swipeProps={{ onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel }}>
-        {content}
-      </SwipeToDelete>
-    );
-  }
-  return <div className="relative">{content}</div>;
-}
-
-function InstructionItemRowWrapper({ block, stepNum, isDragSource, isMobile, canRemove, onUpdate, onRemove, onDragPointerDown, onDragPointerMove, onDragPointerUp, onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel, adjustHeight }: {
-  block: { type: 'item'; id: string; text: string };
-  idx?: number;
-  stepNum: number;
-  isDragSource: boolean;
-  isMobile: boolean;
-  canRemove: boolean;
-  onUpdate: (value: string) => void;
-  onRemove: () => void;
-  adjustHeight: (el: HTMLTextAreaElement) => void;
-} & DragProps & SwipeProps) {
-  const content = (
-    <div
-      data-block-row
-      className={`group/row relative flex items-start gap-1.5 py-1 rounded-xl transition-colors hover:bg-amber-50/40 ${isDragSource ? 'opacity-35' : ''}`}
-    >
-      <DragHandle
-        onPointerDown={onDragPointerDown}
-        onPointerMove={onDragPointerMove}
-        onPointerUp={onDragPointerUp}
-        alwaysVisible={isMobile}
-      />
-      <div className="flex-shrink-0 w-6 h-6 rounded-full bg-light-green/10 text-light-green text-xs font-bold flex items-center justify-center mt-2 select-none">
-        {stepNum}
-      </div>
-      <textarea
-        placeholder="Describe this step"
-        rows={1}
-        className={`flex-1 min-w-0 resize-none overflow-hidden px-2 pt-1.5 pb-1 ${ghostInput('')}`}
-        value={block.text}
-        onChange={(e) => {
-          onUpdate(e.target.value);
-          adjustHeight(e.target as HTMLTextAreaElement);
-        }}
-        onFocus={(e) => adjustHeight(e.target as HTMLTextAreaElement)}
-      />
-      {canRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="hidden lg:flex flex-shrink-0 p-1 text-stone-300/50 opacity-0 group-hover/row:opacity-100 hover:text-red-500 transition-all mt-1.5"
-        >
-          <FiTrash2 className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
-  );
-
-  if (isMobile) {
-    return (
-      <SwipeToDelete id={block.id} onDelete={onRemove} swipeProps={{ onSwipePointerDown, onSwipePointerMove, onSwipePointerUp, onSwipePointerCancel }}>
-        {content}
-      </SwipeToDelete>
-    );
-  }
-  return <div className="relative">{content}</div>;
 }
