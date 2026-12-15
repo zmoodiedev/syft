@@ -9,10 +9,6 @@ import {
   startAfter,
   DocumentData,
   QueryDocumentSnapshot,
-  doc,
-  getDoc,
-  addDoc,
-  serverTimestamp,
   getCountFromServer
 } from 'firebase/firestore';
 import { Recipe } from '@/app/models/Recipe';
@@ -267,36 +263,10 @@ export async function getUserStats(userId: string) {
       // Continue with zeroed count
     }
     
-    // Get follower/following counts only if authenticated
-    let followerCount = 0;
-    let followingCount = 0;
-    
-    try {
-      // Try to get following count
-      const followingRef = doc(db, 'userFollowing', userId);
-      const followingDoc = await getDoc(followingRef);
-      
-      if (followingDoc.exists() && followingDoc.data().following) {
-        followingCount = followingDoc.data().following.length;
-      }
-      
-      // Count followers by checking who is following this user
-      // Query all userFollowing documents
-      const userFollowingRef = collection(db, 'userFollowing');
-      const allFollowingDocs = await getDocs(userFollowingRef);
-      
-      // Check each document to see if it includes this user in its following array
-      allFollowingDocs.forEach(doc => {
-        const data = doc.data();
-        if (data.following && Array.isArray(data.following) && data.following.includes(userId)) {
-          followerCount++;
-        }
-      });
-    } catch (error) {
-      console.error('Error counting followers/following:', error);
-      // Continue with zeroed counts
-    }
-    
+    // Following was retired. Counts stay at zero; other people's follow lists aren't readable.
+    const followerCount = 0;
+    const followingCount = 0;
+
     return {
       recipeCount,
       friendCount,
@@ -314,74 +284,24 @@ export async function getUserStats(userId: string) {
   }
 }
 
+/** Thrown when a Free account is at its recipe limit. */
+export class RecipeLimitError extends Error {
+  constructor() { super('limit_reached'); this.name = 'RecipeLimitError'; }
+}
+
 /**
- * Share a recipe with another user and send notification
+ * Creates a recipe through the server, which checks the plan's recipe limit and sets the
+ * owner, visibility and timestamps itself. Recipes can't be created from the browser directly.
  */
-export async function shareRecipeWithUser(
-  recipeId: string,
-  recipeName: string,
-  toUserId: string,
-  message?: string
-): Promise<boolean> {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error('Not authenticated');
-    
-    const fromUserId = currentUser.uid;
-    
-    // Get recipe details to verify ownership or public access
-    const recipeRef = doc(db, 'recipes', recipeId);
-    const recipeDoc = await getDoc(recipeRef);
-    
-    if (!recipeDoc.exists()) {
-      throw new Error('Recipe not found');
-    }
-    
-    // Create shared recipe record
-    const sharedRecipeRef = collection(db, 'sharedRecipes');
-    const sharedRecipeDoc = await addDoc(sharedRecipeRef, {
-      recipeId,
-      senderId: fromUserId,
-      receiverId: toUserId,
-      message: message || '',
-      createdAt: serverTimestamp()
-    });
-    
-    // Get current user info for the notification
-    const userDoc = await getDoc(doc(db, 'users', fromUserId));
-    let userName = null;
-    let userPhoto = null;
-    
-    if (userDoc.exists()) {
-      const userData = userDoc.data();
-      userName = userData.displayName || null;
-      userPhoto = userData.photoURL || null;
-    }
-    
-    // Create a notification for the recipe recipient
-    try {
-      // Import notification functionality
-      // We're doing this import here to avoid circular dependencies
-      const { createRecipeShareNotification } = await import('@/app/lib/notification');
-      
-      // Create the notification
-      await createRecipeShareNotification(
-        toUserId,
-        fromUserId,
-        userName,
-        userPhoto,
-        recipeId,
-        recipeName,
-        sharedRecipeDoc.id  // Pass the shared recipe document ID
-      );
-    } catch (notificationError) {
-      console.error('Error creating recipe share notification:', notificationError);
-      // Continue even if notification creation fails
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('Error sharing recipe:', error);
-    return false;
-  }
-} 
+export async function createRecipeViaApi(user: { getIdToken: () => Promise<string> }, data: Record<string, unknown>): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { id, userId, createdAt, updatedAt, sharedWith, locked, ...fields } = data;
+  const res = await fetch('/api/recipes/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+    body: JSON.stringify(fields),
+  });
+  if (res.status === 403) throw new RecipeLimitError();
+  if (!res.ok) throw new Error('Failed to create recipe');
+  return (await res.json()).id as string;
+}

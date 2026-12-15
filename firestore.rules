@@ -11,8 +11,17 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
 
-    // Users — authenticated read prevents unauthenticated scraping of email/subscription fields.
-    // Public profile pages use /api/users/[id] (Admin SDK, safe fields only) instead of reading here.
+    function isAdmin() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin';
+    }
+
+    // Friendship docs are `${a}_${b}` in either order (see /api/friends/accept).
+    function areFriends(a, b) {
+      return exists(/databases/$(database)/documents/friendships/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/friendships/$(b + '_' + a));
+    }
+
     // Fields only the server sets (Stripe webhook, push routes, admin routes via the Admin SDK,
     // which skips these rules). Users can't write them from the browser, or anyone could
     // make themselves Pro or admin from the console.
@@ -21,55 +30,66 @@ service cloud.firestore {
               'stripeCustomerId', 'stripeSubscriptionId', 'pushSubscription', 'pushNotificationsEnabled'];
     }
 
+    // Users: your own record only. It holds email, plan and billing ids, so other people's
+    // profiles go through /api/users/[id] (Admin SDK, name, photo and bio only).
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
 
       // New profiles start on Free. pendingTier is only a note of what they picked at signup.
+      // The email field must be your sign-in email, so nobody can pose as someone else in search.
       allow create: if isAuthenticated() && isOwner(userId)
         && request.resource.data.get('tier', 'Free') == 'Free'
-        && !request.resource.data.keys().hasAny(serverOwnedUserFields().removeAll(['tier']));
+        && !request.resource.data.keys().hasAny(serverOwnedUserFields().removeAll(['tier']))
+        && request.resource.data.get('email', null) == request.auth.token.get('email', null);
 
-      // Name, bio, photo, privacy and categories are fine. Server-owned fields can't change,
-      // except for admins (the /admin/test-subscription page sets your own tier).
-      allow update: if isAuthenticated() && isOwner(userId) && (
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOwnedUserFields())
-        || resource.data.get('role', '') == 'admin'
-      );
+      // Name, bio, photo, privacy and categories are fine. Email and server-owned fields can't
+      // change, except for admins (the /admin/test-subscription page sets your own tier).
+      allow update: if isAuthenticated() && isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email'])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOwnedUserFields())
+          || resource.data.get('role', '') == 'admin'
+        );
 
       allow delete: if isAuthenticated() && isOwner(userId);
     }
 
-    // Friend requests — only the sender or receiver may read/write
+    // Friend requests: only the sender or receiver may read. Created by the sender with a
+    // fixed set of fields (never email addresses). Accepting is server-only (/api/friends/accept);
+    // either side can delete to cancel or decline.
     match /friendRequests/{requestId} {
       allow read: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
       );
-      allow create: if isAuthenticated() &&
-        request.resource.data.senderId == request.auth.uid;
-      // Only receiver can update (accept/decline); either party can delete (cancel/dismiss)
-      allow update: if isAuthenticated() &&
-        resource.data.receiverId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'senderName', 'senderPhotoURL',
+             'receiverName', 'receiverPhotoURL', 'status', 'blockedByTier', 'createdAt'])
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.receiverId));
+      allow update: if false;
       allow delete: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
       );
     }
 
-    // Friendships — participants may read or delete; creation is server-only via /api/friends/accept
+    // Friendships: participants may read or delete; creation is server-only via /api/friends/accept
     match /friendships/{friendshipId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.userIds;
       allow create: if false;
       allow delete: if isAuthenticated() && request.auth.uid in resource.data.userIds;
     }
 
-    // Following
+    // Following (retired): your own list only.
     match /userFollowing/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isOwner(userId);
+      allow read, write: if isAuthenticated() && isOwner(userId);
     }
 
-    // Notifications — users see and manage only their own;
+    // Notifications: users see and manage only their own;
     // creation is server-only via /api/notifications/create
     match /notifications/{notificationId} {
       allow read: if isAuthenticated() &&
@@ -84,42 +104,73 @@ service cloud.firestore {
 
     // Recipes
     match /recipes/{recipeId} {
-      // Private recipes are readable only by their owner, and by anyone the owner sent them to
-      // (sharedWith, added when sharing). Queries on someone else's recipes must filter on
-      // visibility in ['friends', 'Friends', 'public', 'Public'] or they're refused.
-      // Recipes with no visibility field are owner-only until the visibility migration sets one.
+      // Readable by: the owner; anyone the owner sent it to (sharedWith); the owner's friends
+      // when it's set to Friends; anyone when it's Public. Queries on someone else's recipes
+      // must filter on userId and on visibility in ['friends', 'Friends', 'public', 'Public'].
+      // Recipes with no visibility field are owner-only.
       allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
         || (isAuthenticated() && request.auth.uid in resource.data.get('sharedWith', []))
-        || (isAuthenticated() && resource.data.visibility in ['friends', 'Friends', 'public', 'Public'])
+        || (isAuthenticated() && resource.data.visibility in ['friends', 'Friends']
+              && areFriends(request.auth.uid, resource.data.userId))
         || resource.data.visibility in ['public', 'Public'];
-      allow create: if isAuthenticated() &&
-        request.resource.data.userId == request.auth.uid;
-      // Owner can update, but userId field is immutable to prevent ownership transfer
-      allow update: if isAuthenticated() &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.userId == resource.data.userId;
+
+      // Created only through /api/recipes/create, which enforces the plan's recipe limit.
+      allow create: if false;
+
+      // Owner can edit, but not: change the owner, set a made-up visibility, or touch the
+      // read-only lock (set by the Stripe webhook when a plan lapses). Locked recipes can't
+      // be edited at all. Admins may toggle the lock on their own recipes for testing.
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.get('visibility', 'friends')
+             in ['private', 'friends', 'public', 'Private', 'Friends', 'Public']
+        && (
+          (resource.data.get('locked', false) != true
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['locked']))
+          || isAdmin()
+        );
       allow delete: if isAuthenticated() &&
         resource.data.userId == request.auth.uid;
     }
 
-    // Shared recipes — only sender and receiver may read or modify
+    // Shared recipes: only the sender and receiver may read. Friend shares are created by the
+    // sender, to a friend, for a recipe the sender can see. Link shares (kind 'link') are
+    // server-only (/api/share). The receiver can only accept or reject.
     match /sharedRecipes/{sharedRecipeId} {
       allow read: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
       );
-      allow create: if isAuthenticated() &&
-        request.resource.data.senderId == request.auth.uid;
-      // Sender can update freely; receiver can only update the status field (accept/reject)
-      allow update: if isAuthenticated() && (
-        resource.data.senderId == request.auth.uid ||
-        (resource.data.receiverId == request.auth.uid &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
-      );
+      allow create: if isAuthenticated()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.get('kind', 'friend') != 'link'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.recipeId is string
+        && request.resource.data.keys().hasOnly(['recipeId', 'recipeName', 'recipeImageUrl', 'senderId',
+             'senderName', 'receiverId', 'status', 'createdAt'])
+        && areFriends(request.auth.uid, request.resource.data.receiverId)
+        && canSee(get(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId)).data);
+      allow update: if isAuthenticated()
+        && resource.data.receiverId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'rejected'];
       allow delete: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
       );
+
+      // Whether the caller could read this recipe themselves (mirrors the recipe read rule).
+      function canSee(r) {
+        return r.userId == request.auth.uid
+          || request.auth.uid in r.get('sharedWith', [])
+          || r.get('visibility', '') in ['public', 'Public']
+          || (r.get('visibility', '') in ['friends', 'Friends'] && areFriends(request.auth.uid, r.userId));
+      }
     }
+
+    // Everything else (events, signupNotices, ...) is server-only.
   }
 }

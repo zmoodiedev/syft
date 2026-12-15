@@ -12,15 +12,29 @@ const redis =
       })
     : null;
 
-function makeRatelimit(requests: number, window: `${number} ${'s' | 'm' | 'h' | 'd'}`) {
+// Each limiter gets its own prefix, or they'd all share one counter per identifier.
+function makeRatelimit(name: string, requests: number, window: `${number} ${'s' | 'm' | 'h' | 'd'}`) {
   if (!redis) return null;
-  return new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(requests, window) });
+  return new Ratelimit({ redis, prefix: `syft:rl:${name}`, limiter: Ratelimit.slidingWindow(requests, window) });
 }
 
 // Per-user limits for expensive AI / storage endpoints
-export const scraperLimit   = makeRatelimit(10, '1 m');  // 10 scrapes / min / user
-export const visionLimit    = makeRatelimit(5,  '1 m');  // 5 vision scans / min / user
-export const uploadLimit    = makeRatelimit(20, '1 m');  // 20 uploads / min / user
+export const scraperLimit   = makeRatelimit('scrape', 10, '1 m');  // 10 scrapes / min / user
+export const visionLimit    = makeRatelimit('vision', 5,  '1 m');  // 5 vision scans / min / user
+export const uploadLimit    = makeRatelimit('upload', 20, '1 m');  // 20 uploads / min / user
+
+// Anti-spam limits for things that reach other people or our inbox
+export const notifyLimit    = makeRatelimit('notify', 30, '1 m');  // notifications + pushes / min / user
+export const shareLimit     = makeRatelimit('share',  20, '1 m');  // share links / min / user
+export const contactLimit   = makeRatelimit('contact', 3, '10 m'); // contact messages / 10 min / IP
+export const signupLimit    = makeRatelimit('signup', 2, '1 d');   // signup emails / day / user
+
+/** The caller's IP, as Vercel reports it. */
+export function clientIp(request: Request): string {
+  return request.headers.get('x-real-ip')
+    ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    ?? 'unknown';
+}
 
 /**
  * Check rate limit for a given userId.

@@ -2,6 +2,8 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, db } from '@/lib/firebase-admin';
 import webpush from 'web-push';
+import { friendShare, pendingRequest, publicIdentity } from '@/lib/relations';
+import { checkRateLimit, notifyLimit } from '@/lib/rate-limit';
 import { FieldValue } from 'firebase-admin/firestore';
 
 // Configure lazily: calling setVapidDetails at module load crashes `next build`
@@ -22,14 +24,32 @@ export async function POST(req: NextRequest) {
   const token = req.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  let caller: string;
   try {
-    await auth.verifyIdToken(token);
+    caller = (await auth.verifyIdToken(token)).uid;
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { toUserId, type, senderName, recipeName } = await req.json();
+  const limited = await checkRateLimit(notifyLimit, caller);
+  if (limited) return limited;
+
+  const { toUserId, type, shareId } = await req.json();
   if (!toUserId || !type) return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+
+  // Only push to people you actually have something pending with. Names come from the
+  // database, not the request, so the text can't be made up.
+  let recipeName: string | null = null;
+  if (type === 'friend_request') {
+    if (!(await pendingRequest(caller, toUserId))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  } else if (type === 'recipe_share') {
+    const share = await friendShare(caller, toUserId, typeof shareId === 'string' ? shareId : undefined);
+    if (!share) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    recipeName = ((share as Record<string, unknown>).recipeName as string | undefined) ?? null;
+  } else {
+    return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
+  }
+  const senderName = (await publicIdentity(caller)).name;
 
   const userDoc = await db.collection('users').doc(toUserId).get();
   if (!userDoc.exists) return NextResponse.json({ ok: true });

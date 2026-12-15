@@ -32,9 +32,10 @@ export async function GET(request: Request) {
         if (user.id === requestingUserId) return false;
         // Exclude private profiles
         if (user.profileVisibility === 'private') return false;
-        // Match on display name or email — results never expose the email field
+        // Names match on any part. Emails only match in full, so searching can't be used
+        // to list addresses ("gmail") or guess them a letter at a time. Results never include email.
         const nameMatch = user.displayName?.toLowerCase().includes(q) ?? false;
-        const emailMatch = user.email?.toLowerCase().includes(q) ?? false;
+        const emailMatch = q.includes('@') && user.email?.toLowerCase() === q;
         return nameMatch || emailMatch;
       })
       .slice(0, 20)

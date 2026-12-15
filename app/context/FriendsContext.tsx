@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { getPublicProfile } from '@/app/lib/user';
+import { createRecipeViaApi } from '@/app/lib/recipe';
 import { useAuth } from './AuthContext';
 import { db } from '../lib/firebase';
 import {
@@ -16,8 +18,7 @@ import {
     serverTimestamp,
     DocumentData,
     updateDoc,
-    arrayUnion,
-    limit
+    arrayUnion
 } from 'firebase/firestore';
 
 interface FriendRequest {
@@ -25,10 +26,10 @@ interface FriendRequest {
     senderId: string;
     receiverId: string;
     senderName: string;
-    senderEmail: string;
+    senderEmail?: string;
     senderPhotoURL: string | null;
     receiverName: string;
-    receiverEmail: string;
+    receiverEmail?: string;
     receiverPhotoURL: string | null;
     status: 'pending' | 'accepted' | 'rejected';
     createdAt: Date;
@@ -133,10 +134,8 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                         senderId: data.senderId,
                         receiverId: data.receiverId,
                         senderName: data.senderName,
-                        senderEmail: data.senderEmail,
                         senderPhotoURL: data.senderPhotoURL,
                         receiverName: data.receiverName,
-                        receiverEmail: data.receiverEmail,
                         receiverPhotoURL: data.receiverPhotoURL,
                         status: data.status,
                         createdAt: data.createdAt?.toDate()
@@ -153,10 +152,8 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                     senderId: data.senderId,
                     receiverId: data.receiverId,
                     senderName: data.senderName,
-                    senderEmail: data.senderEmail,
                     senderPhotoURL: data.senderPhotoURL,
                     receiverName: data.receiverName,
-                    receiverEmail: data.receiverEmail,
                     receiverPhotoURL: data.receiverPhotoURL,
                     status: data.status,
                     createdAt: data.createdAt?.toDate()
@@ -172,16 +169,14 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                 
                 if (!friendId) return null;
 
-                const userDocRef = doc(db, 'users', friendId);
-                const friendDoc = await getDoc(userDocRef);
-                if (!friendDoc.exists()) return null;
+                const friendProfile = await getPublicProfile(friendId);
+                if (!friendProfile) return null;
 
-                const friendData = friendDoc.data() as DocumentData;
                 return {
                     id: friendId,
-                    displayName: friendData.displayName as string | null,
-                    email: friendData.email as string | null,
-                    photoURL: friendData.photoURL as string | null,
+                    displayName: friendProfile.displayName,
+                    email: null,
+                    photoURL: friendProfile.photoURL,
                     since: friendshipData.createdAt?.toDate?.() ?? null
                 } as Friend;
             });
@@ -369,23 +364,10 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
             }
 
             // Get receiver's user data
-            const receiverDoc = await getDoc(doc(db, 'users', receiverId));
-            if (!receiverDoc.exists()) {
+            const receiverData = await getPublicProfile(receiverId);
+            if (!receiverData) {
                 throw new Error('User not found');
             }
-            const receiverData = receiverDoc.data();
-
-            console.log('Creating friend request with data:', {
-                senderId: user.uid,
-                receiverId,
-                senderName: user.displayName || 'Unknown User',
-                senderEmail: user.email,
-                senderPhotoURL: user.photoURL,
-                receiverName: receiverData.displayName || 'Unknown User',
-                receiverEmail: receiverData.email,
-                receiverPhotoURL: receiverData.photoURL,
-                status: 'pending'
-            });
 
             const receiverIsFree = receiverData.tier === 'Free';
 
@@ -394,10 +376,8 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                 senderId: user.uid,
                 receiverId,
                 senderName: user.displayName || 'Unknown User',
-                senderEmail: user.email,
                 senderPhotoURL: user.photoURL,
                 receiverName: receiverData.displayName || 'Unknown User',
-                receiverEmail: receiverData.email,
                 receiverPhotoURL: receiverData.photoURL,
                 status: 'pending',
                 ...(receiverIsFree ? { blockedByTier: true } : {}),
@@ -619,21 +599,9 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
 
             const recipeData = recipeDoc.data();
 
-            // Create a copy of the recipe for the current user
-            const newRecipeData = {
-                ...recipeData,
-                userId: user.uid,
-                createdAt: serverTimestamp()
-            };
-
-            // Remove the id and the sender's own sharing and lock state from the copy
-            const typedRecipeData = newRecipeData as Record<string, unknown>;
-            if (typedRecipeData.id) delete typedRecipeData.id;
-            delete typedRecipeData.sharedWith;
-            delete typedRecipeData.locked;
-
-            // Add the recipe to the user's collection
-            await addDoc(collection(db, 'recipes'), newRecipeData);
+            // Copy it into your cookbook through the server, which checks your recipe limit
+            // and drops the sender's id, sharing and lock state.
+            await createRecipeViaApi(user, recipeData as Record<string, unknown>);
 
             // Update the shared recipe status
             await updateDoc(doc(db, 'sharedRecipes', sharedRecipeId), {
@@ -674,64 +642,20 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
         if (!user) throw new Error('Must be logged in to search users');
         if (!query.trim()) return [];
 
-        const usersRef = collection(db, 'users');
-        const searchTerm = query.toLowerCase();
+        // Search runs on the server: other people's profile records hold private fields.
+        const token = await user.getIdToken();
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query.trim())}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return [];
+        const found = await res.json() as UserSearchResult[];
 
-        // Search by both email and display name simultaneously
-        const emailQuery = firestoreQuery(
-            usersRef,
-            where('email', '>=', searchTerm),
-            where('email', '<=', searchTerm + '\uf8ff'),
-            limit(10)
-        );
-
-        const nameQuery = firestoreQuery(
-            usersRef,
-            where('displayName', '>=', searchTerm),
-            where('displayName', '<=', searchTerm + '\uf8ff'),
-            limit(10)
-        );
-
-        const [emailSnapshot, nameSnapshot] = await Promise.all([
-            getDocs(emailQuery),
-            getDocs(nameQuery)
-        ]);
-
-        // Get all friend IDs and pending request IDs
         const friendIds = new Set(friends.map(f => f.id));
         const pendingRequestIds = new Set([
             ...incomingRequests.map(r => r.senderId),
             ...outgoingRequests.map(r => r.receiverId)
         ]);
-
-        // Combine and deduplicate results
-        const results = new Map<string, UserSearchResult>();
-
-        // Process email results
-        emailSnapshot.docs.forEach(doc => {
-            const data = doc.data() as { displayName: string; email: string; photoURL: string | null };
-            if (doc.id !== user.uid && !friendIds.has(doc.id) && !pendingRequestIds.has(doc.id)) {
-                results.set(doc.id, {
-                    id: doc.id,
-                    displayName: data.displayName,
-                    photoURL: data.photoURL
-                });
-            }
-        });
-
-        // Process name results
-        nameSnapshot.docs.forEach(doc => {
-            const data = doc.data() as { displayName: string; email: string; photoURL: string | null };
-            if (doc.id !== user.uid && !friendIds.has(doc.id) && !pendingRequestIds.has(doc.id)) {
-                results.set(doc.id, {
-                    id: doc.id,
-                    displayName: data.displayName,
-                    photoURL: data.photoURL
-                });
-            }
-        });
-
-        return Array.from(results.values());
+        return found.filter(u => u.id !== user.uid && !friendIds.has(u.id) && !pendingRequestIds.has(u.id));
     };
 
     const value = {
