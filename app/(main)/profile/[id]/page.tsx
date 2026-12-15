@@ -557,8 +557,8 @@ export default function ProfilePage() {
         isOpen={!!friendToRemove}
         onClose={() => setFriendToRemove(null)}
         onConfirm={handleConfirmRemoveFriend}
-        title="Remove friend"
-        message={`Remove ${friendToRemove?.name ?? 'this friend'}? They won't be notified.`}
+        title={`Remove ${friendToRemove?.name ?? 'this friend'}?`}
+        message="They won't be told. You can always add them again."
         confirmLabel="Remove"
         loading={isRemovingFriend}
       />
@@ -566,8 +566,8 @@ export default function ProfilePage() {
         isOpen={!!categoryToRemove}
         onClose={() => setCategoryToRemove(null)}
         onConfirm={handleConfirmRemoveCategory}
-        title="Remove category"
-        message={`Remove "${categoryToRemove}" from your categories? Recipes using it won't be affected.`}
+        title={`Remove "${categoryToRemove}"?`}
+        message="It comes off your list of categories. Recipes filed under it keep it."
         confirmLabel="Remove"
         loading={isRemovingCategory}
       />

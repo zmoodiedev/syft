@@ -14,7 +14,7 @@ import { TIER_FEATURES } from '@/app/lib/tiers';
 import { totalMinutes } from '@/app/lib/recipeMeta';
 import RecipeLimitBanner from '@/app/components/RecipeLimitBanner';
 import LapsedBanner from '@/app/components/LapsedBanner';
-import UpgradeModal from '@/app/components/UpgradeModal';
+import UpgradeModal, { UpgradeReason } from '@/app/components/UpgradeModal';
 import { InkButton } from '@/app/components/editorial/ui';
 
 /** How many recipes to draw at a time. The whole cookbook is loaded; this only limits rendering. */
@@ -81,6 +81,8 @@ export default function RecipesPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>('recipe_limit');
+  const openUpgrade = (reason: UpgradeReason) => { setUpgradeReason(reason); setShowUpgradeModal(true); };
   const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortId>('newest');
@@ -207,7 +209,7 @@ export default function RecipesPage() {
 
   const addRecipe = () => {
     const atLimit = userProfile?.tier === 'Free' && total >= TIER_FEATURES['Free'].maxRecipes;
-    if (atLimit) setShowUpgradeModal(true);
+    if (atLimit) openUpgrade('recipe_limit');
     else router.push('/add-recipe');
   };
 
@@ -232,7 +234,7 @@ export default function RecipesPage() {
 
   return (
     <ProtectedRoute>
-      <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="recipe_limit" />
+      <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason={upgradeReason} />
       <div className="min-h-screen bg-eggshell">
         <div className="container mx-auto max-w-7xl px-6 pt-10 sm:pt-14 pb-24">
 
@@ -263,9 +265,9 @@ export default function RecipesPage() {
           </motion.header>
 
           {userProfile?.tier === 'Free' && userProfile?.subscriptionLapsedAt ? (
-            <LapsedBanner lockedCount={recipes.filter(r => r.locked).length} onReactivateClick={() => setShowUpgradeModal(true)} />
+            <LapsedBanner lockedCount={recipes.filter(r => r.locked).length} onReactivateClick={() => openUpgrade('reactivate')} />
           ) : userProfile?.tier === 'Free' ? (
-            <RecipeLimitBanner count={total} limit={TIER_FEATURES['Free'].maxRecipes} onUpgradeClick={() => setShowUpgradeModal(true)} />
+            <RecipeLimitBanner count={total} limit={TIER_FEATURES['Free'].maxRecipes} onUpgradeClick={() => openUpgrade(total >= TIER_FEATURES['Free'].maxRecipes ? 'recipe_limit' : 'upgrade')} />
           ) : null}
 
           {(loading || total > 0) && (
