@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { FiLock } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
+import { recipeMetaLine } from '@/app/lib/recipeMeta';
 
 interface Recipe {
   id: string;
@@ -21,44 +22,6 @@ interface Recipe {
 interface RecipeCardProps {
   recipe: Recipe;
   priority?: boolean;
-}
-
-/** "15 mins", "1 hr 30 min", "1.5 hours", "45" → minutes. Null if it can't tell. */
-function toMinutes(value?: string): number | null {
-  if (!value) return null;
-  const t = value.toLowerCase().trim();
-  if (/^\d+$/.test(t)) return parseInt(t, 10);
-  let total = 0;
-  let matched = false;
-  const hours = t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
-  const mins = t.match(/(\d+)\s*(?:m|min|mins|minute|minutes)\b/);
-  if (hours) { total += parseFloat(hours[1]) * 60; matched = true; }
-  if (mins) { total += parseInt(mins[1], 10); matched = true; }
-  return matched ? Math.round(total) : null;
-}
-
-function formatMinutes(m: number): string {
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r ? `${h} hr ${r} min` : `${h} hr`;
-}
-
-function timeLabel(prep?: string, cook?: string): string | null {
-  const parts = [prep, cook].filter((p): p is string => !!p && !!p.trim());
-  if (parts.length === 0) return null;
-  const mins = parts.map(toMinutes);
-  if (mins.every((m): m is number => m !== null)) {
-    const total = mins.reduce((a, b) => a + b, 0);
-    return total > 0 ? formatMinutes(total) : null;
-  }
-  return parts.join(' + ');
-}
-
-function servingsLabel(servings?: string): string | null {
-  const s = servings?.trim();
-  if (!s) return null;
-  return /^\d+(\s*[-–]\s*\d+)?$/.test(s) ? `Serves ${s}` : s;
 }
 
 function Photo({ recipe, priority }: { recipe: Recipe; priority: boolean }) {
@@ -94,7 +57,7 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
   const isOwner = user?.uid === recipe.userId;
   const isPrivate = String(recipe.visibility ?? '').toLowerCase() === 'private';
 
-  const meta = [timeLabel(recipe.prepTime, recipe.cookTime), servingsLabel(recipe.servings)].filter(Boolean).join(' · ');
+  const meta = recipeMetaLine(recipe);
   const categories = [...new Set(recipe.categories ?? [])].slice(0, 3).join(', ');
 
   const frame = 'relative aspect-[4/3] overflow-hidden rounded-[6px] border border-cast-iron/10 bg-cream';
