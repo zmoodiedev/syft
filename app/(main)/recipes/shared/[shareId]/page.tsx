@@ -2,87 +2,68 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { db } from '@/app/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { useAuth } from '@/app/context/AuthContext';
 import Image from 'next/image';
 import Link from 'next/link';
-import Button from '@/app/components/Button';
-import UpgradeModal from '@/app/components/UpgradeModal';
+import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
-import { FiChevronLeft, FiClock, FiUsers, FiUser } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookmark } from 'react-icons/fi';
+import { useAuth } from '@/app/context/AuthContext';
+import UpgradeModal from '@/app/components/UpgradeModal';
+import { InkButton } from '@/app/components/editorial/ui';
+import { Spinner } from '@/app/components/editorial/forms';
+import { displayAmount } from '@/app/lib/recipeText';
 
-interface Ingredient {
-  type?: 'item';
-  amount: string;
-  unit: string;
-  item: string;
-  id: string;
-  groupName?: string;
-}
-
-interface SectionBlock {
-  type: 'section';
-  id: string;
-  label: string;
-}
-
-interface Instruction {
-  type?: 'item';
-  text: string;
-  id: string;
-  groupName?: string;
-}
-
+interface Ingredient { type?: 'item'; amount?: string; unit?: string; item: string; id?: string; groupName?: string }
+interface Instruction { type?: 'item'; text: string; id?: string; groupName?: string }
+interface SectionBlock { type: 'section'; id?: string; label: string }
 type IngredientEntry = Ingredient | SectionBlock;
 type InstructionEntry = Instruction | SectionBlock;
 
-interface SharedRecipeDoc {
-  recipeId: string;
-  recipeName: string;
-  recipeImageUrl?: string;
-  senderId: string;
-  senderName: string | null;
-  receiverId: string;
-  status: string;
-}
-
-interface Recipe {
+interface SharedRecipe {
   id: string;
   name: string;
   servings?: string;
-  prepTime: string;
-  cookTime: string;
-  ingredients: IngredientEntry[];
-  instructions: InstructionEntry[] | string[];
+  prepTime?: string;
+  cookTime?: string;
+  ingredients?: IngredientEntry[];
+  instructions?: InstructionEntry[] | string[];
   categories?: string[];
   imageUrl?: string;
+  sourceUrl?: string;
+  sourceName?: string;
   userId: string;
 }
 
-const FRACTION_MAP: Record<string, string> = {
-  '1/2': '½', '1/4': '¼', '3/4': '¾',
-  '1/3': '⅓', '2/3': '⅔',
-  '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞',
-};
+interface ShareView { kind: 'link' | 'friend'; senderName: string | null; recipe: SharedRecipe }
 
-function formatFraction(value: string): string {
-  let result = value;
-  for (const [frac, unicode] of Object.entries(FRACTION_MAP)) {
-    result = result.replaceAll(frac, unicode);
+const pillInk =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+
+/** Older recipes stored groups as groupName on each line. Turn those into section headings. */
+function withSections<T extends { groupName?: string; type?: string }>(raw: (T | SectionBlock)[]): (T | SectionBlock)[] {
+  if (raw.some(e => e.type === 'section' || e.type === 'item')) return raw;
+  const out: (T | SectionBlock)[] = [];
+  let last = '';
+  for (const e of raw as T[]) {
+    const g = e.groupName?.trim() || '';
+    if (g && g !== last) out.push({ type: 'section', label: g });
+    last = g;
+    out.push(e);
   }
-  result = result.replace(/(\d)\s+([\u00BC-\u00BE\u2150-\u215E])/g, '$1$2');
-  return result;
+  return out;
+}
+
+function hostOf(url?: string) {
+  try { return url ? new URL(url).hostname.replace(/^www\./, '') : null; } catch { return null; }
 }
 
 export default function SharedRecipePage() {
   const { shareId } = useParams();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const [shared, setShared] = useState<SharedRecipeDoc | null>(null);
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [view, setView] = useState<ShareView | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [notFound, setNotFound] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   // The photo URL that failed to load, so a broken image shows a placeholder instead.
@@ -92,312 +73,252 @@ export default function SharedRecipePage() {
     if (authLoading) return;
     const id = typeof shareId === 'string' ? shareId : shareId?.[0];
     if (!id) return;
-
-    const load = async () => {
+    let cancelled = false;
+    (async () => {
       try {
-        const sharedSnap = await getDoc(doc(db, 'sharedRecipes', id));
-        if (!sharedSnap.exists()) {
-          setError('This shared recipe link is invalid or has expired.');
-          setLoading(false);
-          return;
-        }
-        const sharedData = sharedSnap.data() as SharedRecipeDoc;
-        setShared(sharedData);
-
-        const recipeSnap = await getDoc(doc(db, 'recipes', sharedData.recipeId));
-        if (!recipeSnap.exists()) {
-          setError('The recipe could not be found.');
-          setLoading(false);
-          return;
-        }
-        setRecipe({ id: recipeSnap.id, ...recipeSnap.data() } as Recipe);
+        const token = user ? await user.getIdToken().catch(() => null) : null;
+        const res = await fetch(`/api/share/${encodeURIComponent(id)}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (cancelled) return;
+        if (!res.ok) { setNotFound(true); return; }
+        setView(await res.json());
       } catch {
-        setError('Could not load this recipe.');
+        if (!cancelled) setNotFound(true);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
+    })();
+    return () => { cancelled = true; };
+  }, [shareId, user, authLoading]);
 
-    load();
-  }, [shareId, authLoading]);
+  const recipe = view?.recipe;
+  const sender = view?.senderName || 'A friend';
+  const isOwner = !!user && !!recipe && user.uid === recipe.userId;
 
   const handleSave = async () => {
-    if (!user || !recipe) {
-      router.push('/signup');
-      return;
-    }
+    if (!recipe) return;
+    if (!user) { router.push('/signup'); return; }
     setIsSaving(true);
     try {
       const token = await user.getIdToken();
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id: _id, sharedWith: _sharedWith, locked: _locked, ...recipeWithoutId } = recipe as typeof recipe & { sharedWith?: string[]; locked?: boolean };
+      const { id: _id, userId: _userId, ...fields } = recipe;
       const res = await fetch('/api/recipes/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          ...recipeWithoutId,
+          ...fields,
           originalRecipeId: recipe.id,
           originalCreator: recipe.userId,
-          originalCreatorName: shared?.senderName || 'Unknown',
+          originalCreatorName: view?.senderName || 'Unknown',
         }),
       });
-      if (res.status === 403) {
-        setShowUpgradeModal(true);
-        return;
-      }
+      if (res.status === 403) { setShowUpgradeModal(true); return; }
       if (!res.ok) throw new Error('Failed to save');
       const data = await res.json();
-      toast.success('Recipe saved to your collection!');
+      toast.success('Saved to your cookbook');
       router.push(`/recipes/${data.id}`);
     } catch {
-      toast.error('Failed to save recipe. Please try again.');
+      toast.error('That didn’t save. Try again.');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const renderIngredients = (raw: IngredientEntry[]) => {
-    const entries: IngredientEntry[] = (() => {
-      if (!raw || raw.length === 0) return [];
-      if (raw.some(e => e.type === 'section')) return raw;
-      if (raw.some(e => (e as Ingredient).type === 'item')) return raw;
-      // Old format: reconstruct section blocks from groupName
-      const result: IngredientEntry[] = [];
-      let lastGroup = '';
-      for (const e of raw as Ingredient[]) {
-        const group = e.groupName?.trim() || '';
-        if (group && group !== lastGroup) result.push({ type: 'section', id: `s-${group}`, label: group });
-        lastGroup = group;
-        result.push(e);
-      }
-      return result;
-    })();
-
-    return (
-      <div className="space-y-1">
-        {entries.map((entry, i) => {
-          if (entry.type === 'section') {
-            return (
-              <div key={(entry as SectionBlock).id || `s-${i}`} className="flex items-center gap-3 py-3">
-                <div className="flex-1 h-px bg-stone-200" />
-                <span className="italic text-steel/50 text-sm flex-shrink-0" style={{ fontFamily: 'var(--font-baloo_2)' }}>
-                  {(entry as SectionBlock).label}
-                </span>
-                <div className="flex-1 h-px bg-stone-200" />
-              </div>
-            );
-          }
-          const ing = entry as Ingredient;
-          return (
-            <li key={ing.id || i} className="flex items-start gap-3 list-none py-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-light-green mt-2 flex-shrink-0" />
-              <span className="text-steel leading-snug">
-                {(ing.amount || ing.unit) && (
-                  <span className="font-medium text-cast-iron">
-                    {formatFraction([ing.amount, ing.unit].filter(Boolean).join(' '))}{' '}
-                  </span>
-                )}
-                {ing.item}
-              </span>
-            </li>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const renderInstructions = (raw: InstructionEntry[] | string[]) => {
-    const entries: InstructionEntry[] = (() => {
-      if (!raw || raw.length === 0) return [];
-      if (typeof raw[0] === 'string') {
-        return (raw as string[]).map((text, i) => ({ type: 'item' as const, text, id: `step-${i}` }));
-      }
-      const arr = raw as InstructionEntry[];
-      if (arr.some(e => e.type === 'section')) return arr;
-      if (arr.some(e => (e as Instruction).type === 'item')) return arr;
-      const result: InstructionEntry[] = [];
-      let lastGroup = '';
-      for (const e of arr as Instruction[]) {
-        const group = e.groupName?.trim() || '';
-        if (group && group !== lastGroup) result.push({ type: 'section', id: `s-${group}`, label: group });
-        lastGroup = group;
-        result.push(e);
-      }
-      return result;
-    })();
-
-    let stepNum = 0;
-    return (
-      <div className="space-y-1">
-        {entries.map((entry, i) => {
-          if (entry.type === 'section') {
-            return (
-              <div key={(entry as SectionBlock).id || `s-${i}`} className="flex items-center gap-3 py-4">
-                <div className="flex-1 h-px bg-stone-200" />
-                <span className="italic text-steel/50 text-sm flex-shrink-0" style={{ fontFamily: 'var(--font-baloo_2)' }}>
-                  {(entry as SectionBlock).label}
-                </span>
-                <div className="flex-1 h-px bg-stone-200" />
-              </div>
-            );
-          }
-          const ins = entry as Instruction;
-          stepNum++;
-          return (
-            <li key={ins.id || i} className="flex gap-4 list-none py-1">
-              <div className="w-7 h-7 rounded-full bg-light-green/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <span className="text-xs font-bold text-light-green">{stepNum}</span>
-              </div>
-              <p className="text-steel leading-relaxed pt-0.5">{ins.text}</p>
-            </li>
-          );
-        })}
-      </div>
-    );
-  };
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-eggshell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-gray-200 border-t-light-green" />
+      <div className="bg-eggshell min-h-screen" aria-busy="true">
+        <div className="container mx-auto max-w-7xl px-6 pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="h-20 w-4/5 rounded-xl bg-cast-iron/10" />
+            <div className="h-5 w-1/2 rounded-full bg-cast-iron/10" />
+            <div className="h-20 rounded-xl bg-cast-iron/10" />
+          </div>
+          <div className="lg:col-span-5 aspect-[4/3] rounded-[6px] bg-cast-iron/10" />
+        </div>
       </div>
     );
   }
 
-  if (error || !recipe) {
+  if (notFound || !recipe) {
     return (
-      <div className="min-h-screen bg-eggshell flex flex-col items-center justify-center px-6 text-center">
-        <span className="text-5xl block mb-6">🍽️</span>
-        <h2 className="text-xl font-bold text-cast-iron mb-2">{error || 'Recipe not found'}</h2>
-        <Link href="/" className="mt-4 text-sm text-steel hover:text-cast-iron transition-colors flex items-center gap-1">
-          <FiChevronLeft className="h-4 w-4" /> Go home
-        </Link>
+      <div className="bg-eggshell min-h-[70vh]">
+        <div className="mx-auto max-w-xl px-6 pt-16 pb-24">
+          <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] tracking-[-0.035em] mb-5">
+            This link doesn’t work anymore.
+          </h1>
+          <p className="text-lg text-steel leading-relaxed mb-8">
+            The recipe may have been deleted, or the link was only meant for one person{user ? '' : '. If it was sent to you, sign in to see it'}.
+          </p>
+          <div className="flex flex-wrap items-center gap-5">
+            {user ? <InkButton href="/recipes">Go to my recipes</InkButton> : <InkButton href="/login">Sign in</InkButton>}
+            <Link href="/" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">What’s Syft?</Link>
+          </div>
+        </div>
       </div>
     );
   }
+
+  const meta = [
+    recipe.prepTime && { label: 'Prep', value: recipe.prepTime },
+    recipe.cookTime && { label: 'Cook', value: recipe.cookTime },
+    recipe.servings && { label: 'Serves', value: recipe.servings },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  const ingredients = withSections<Ingredient>(recipe.ingredients ?? []);
+  const rawSteps = recipe.instructions ?? [];
+  const steps = typeof rawSteps[0] === 'string'
+    ? (rawSteps as string[]).map((text): Instruction => ({ type: 'item', text }))
+    : withSections<Instruction>(rawSteps as InstructionEntry[]);
+  const host = hostOf(recipe.sourceUrl);
+  const photo = recipe.imageUrl && failedImage !== recipe.imageUrl ? recipe.imageUrl : null;
+  let stepNum = 0;
 
   return (
     <>
-      <UpgradeModal
-        isOpen={showUpgradeModal}
-        onClose={() => setShowUpgradeModal(false)}
-        reason="recipe_limit"
-      />
-      <div className="min-h-screen bg-eggshell">
+      <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="recipe_limit" />
 
-        <div className="relative w-full h-[45vh] min-h-[260px]">
-          {recipe.imageUrl && failedImage !== recipe.imageUrl ? (
-            <>
-              <Image
-                src={recipe.imageUrl}
-                alt={recipe.name}
-                fill
-                className="object-cover"
-                priority
-                unoptimized={!recipe.imageUrl.includes('res.cloudinary.com')}
-                onError={() => setFailedImage(recipe.imageUrl ?? null)}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-            </>
-          ) : (
-            <div className="absolute inset-0 bg-cast-iron flex items-center justify-center">
-              <span className="text-[20vw] font-bold text-light-green/10 select-none leading-none">
-                {recipe.name.charAt(0).toUpperCase()}
-              </span>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-            </div>
-          )}
+      <article className="bg-eggshell min-h-screen">
+        {/* Masthead */}
+        <header className="container mx-auto max-w-7xl px-6 pt-10 sm:pt-14 pb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="lg:col-span-7 min-w-0">
+              <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,6vw,5rem)] leading-[0.95] tracking-[-0.035em] text-balance break-words">
+                {recipe.name}
+              </h1>
+              <p className="mt-5 text-lg text-steel">
+                {isOwner ? 'This is your recipe. Anyone with this link can see it.' : `${sender} sent you this from their cookbook.`}
+              </p>
 
-          <div className="absolute top-4 left-4 z-10">
-            <button
-              onClick={() => router.back()}
-              className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm font-medium transition-colors bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-full"
+              {meta.length > 0 && (
+                <dl className="mt-8 grid border-t-2 border-cast-iron border-b border-b-cast-iron/15" style={{ gridTemplateColumns: `repeat(${meta.length}, minmax(0, 1fr))` }}>
+                  {meta.map((m, i) => (
+                    <div key={m.label} className={`py-4 ${i > 0 ? 'pl-4 sm:pl-6 border-l border-cast-iron/15' : ''}`}>
+                      <dt className="text-sm text-steel">{m.label}</dt>
+                      <dd className="mt-1 font-display text-xl sm:text-2xl font-semibold text-cast-iron leading-tight break-words">{m.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                {isOwner ? (
+                  <InkButton href={`/recipes/${recipe.id}`}>Open in my cookbook</InkButton>
+                ) : (
+                  <button onClick={handleSave} disabled={isSaving} className={pillInk}>
+                    {isSaving ? <><Spinner /> Saving...</> : <><FiBookmark className="w-4 h-4" aria-hidden="true" /> {user ? 'Save to my cookbook' : 'Save it, free'}</>}
+                  </button>
+                )}
+                {!user && (
+                  <Link href="/login" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                    I have an account
+                  </Link>
+                )}
+              </div>
+
+              {(host || (recipe.categories?.length ?? 0) > 0) && (
+                <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-steel">
+                  {(recipe.categories?.length ?? 0) > 0 && <span>Filed under {recipe.categories!.join(', ')}</span>}
+                  {host && (
+                    <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                      Original on {host} <FiArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </p>
+              )}
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.1 }}
+              className="lg:col-span-5 relative order-first lg:order-none max-w-md lg:max-w-none"
             >
-              <FiChevronLeft className="w-4 h-4" /> Back
-            </button>
+              <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-cast-iron/10 shadow-[0_40px_80px_-36px_rgba(44,26,14,0.55)]">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
+                <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-cream">
+                  {photo ? (
+                    <Image
+                      src={photo}
+                      alt={recipe.name}
+                      fill
+                      sizes="(min-width: 1024px) 40vw, 100vw"
+                      priority
+                      className="object-cover"
+                      unoptimized={!photo.includes('res.cloudinary.com')}
+                      onError={() => setFailedImage(photo)}
+                    />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-tomato/40 text-[clamp(6rem,14vw,10rem)] leading-none" aria-hidden="true">
+                      {recipe.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </motion.div>
           </div>
+        </header>
 
-          <div className="absolute bottom-0 left-0 right-0 px-6 pb-6">
-            <div className="inline-flex items-center gap-2 bg-black/40 backdrop-blur-sm text-white text-xs font-medium px-3 py-1.5 rounded-full mb-3">
-              <FiUser className="w-3.5 h-3.5" />
-              Shared by {shared?.senderName || 'a friend'}
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight">{recipe.name}</h1>
+        {/* The recipe */}
+        <div className="border-t-2 border-cast-iron">
+          <div className="container mx-auto max-w-7xl px-6 pt-12 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
+            <aside className="lg:col-span-4 min-w-0">
+              <div className="lg:sticky lg:top-6 rounded-[6px] bg-cream border border-cast-iron/10 p-5 sm:p-8">
+                <h2 className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em] mb-5">Ingredients</h2>
+                {ingredients.length > 0 ? (
+                  <ul>
+                    {ingredients.map((entry, i) => entry.type === 'section' ? (
+                      <li key={`s-${i}`} className="pt-6 first:pt-0 pb-2">
+                        <h3 className="font-display text-lg font-semibold text-cast-iron tracking-[-0.01em]">{entry.label}</h3>
+                      </li>
+                    ) : (
+                      <li key={entry.id || i} className="flex items-start gap-3 py-2.5 border-b border-cast-iron/10 last:border-b-0">
+                        <span className="mt-[9px] w-1.5 h-1.5 shrink-0 rounded-full bg-tomato" aria-hidden="true" />
+                        <span className="leading-snug text-cast-iron/85">
+                          {(entry.amount || entry.unit) && (
+                            <span className="font-bold text-cast-iron">{[displayAmount(entry.amount ?? ''), entry.unit].filter(Boolean).join(' ')} </span>
+                          )}
+                          {entry.item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-steel">No ingredients listed.</p>
+                )}
+              </div>
+            </aside>
+
+            <section className="lg:col-span-8 min-w-0" aria-labelledby="method-h">
+              <h2 id="method-h" className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em] pb-4 border-b-2 border-cast-iron">Method</h2>
+              {steps.length > 0 ? (
+                <ol>
+                  {steps.map((entry, i) => {
+                    if (entry.type === 'section') {
+                      return (
+                        <li key={`s-${i}`} className="pt-10 first:pt-6 pb-3 border-b-2 border-cast-iron/20 mb-2">
+                          <h3 className="font-display text-2xl font-semibold text-cast-iron tracking-[-0.02em]">{entry.label}</h3>
+                        </li>
+                      );
+                    }
+                    stepNum += 1;
+                    return (
+                      <li key={entry.id || i} className="grid grid-cols-[2.75rem_1fr] sm:grid-cols-[3.5rem_1fr] gap-2 py-6 border-b border-cast-iron/10 last:border-b-0">
+                        <span className="font-display font-semibold text-3xl sm:text-4xl leading-none tabular-nums text-tomato" aria-hidden="true">{stepNum}</span>
+                        <p className="text-lg leading-relaxed text-cast-iron/90">{entry.text}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <p className="mt-6 text-steel">No steps listed.</p>
+              )}
+            </section>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 py-8 max-w-3xl">
-
-          <div className="flex flex-wrap items-center gap-4 mb-8 text-sm text-steel">
-            {recipe.prepTime && (
-              <span className="flex items-center gap-1.5">
-                <FiClock className="w-4 h-4" />
-                Prep: {recipe.prepTime}
-              </span>
-            )}
-            {recipe.cookTime && (
-              <span className="flex items-center gap-1.5">
-                <FiClock className="w-4 h-4" />
-                Cook: {recipe.cookTime}
-              </span>
-            )}
-            {recipe.servings && (
-              <span className="flex items-center gap-1.5">
-                <FiUsers className="w-4 h-4" />
-                Serves {recipe.servings}
-              </span>
-            )}
-          </div>
-
-          <div className="bg-cast-iron rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <div className="flex-1">
-              <p className="text-white font-semibold text-sm">
-                {user ? 'Save this recipe to your collection' : 'Save this recipe for free'}
-              </p>
-              <p className="text-white/55 text-xs mt-0.5">
-                {user ? 'Keep it with the rest of your recipes.' : 'Sign up in seconds. No credit card needed.'}
-              </p>
-            </div>
-            <Button
-              variant="primary"
-              onClick={handleSave}
-              className="flex-shrink-0 w-full sm:w-auto"
-            >
-              {isSaving ? 'Saving...' : user ? 'Save recipe' : 'Sign up free'}
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-base font-bold text-cast-iron mb-5">Ingredients</h2>
-              {recipe.ingredients?.length > 0
-                ? renderIngredients(recipe.ingredients)
-                : <p className="text-sm text-steel">No ingredients listed.</p>
-              }
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-base font-bold text-cast-iron mb-5">Instructions</h2>
-              {recipe.instructions?.length > 0
-                ? renderInstructions(recipe.instructions)
-                : <p className="text-sm text-steel">No instructions listed.</p>
-              }
-            </div>
-          </div>
-
-          {!user && (
-            <div className="mt-10 text-center">
-              <p className="text-sm text-steel mb-4">
-                Already have an account?{' '}
-                <Link href="/login" className="text-light-green font-semibold hover:underline">
-                  Sign in
-                </Link>
-              </p>
-            </div>
-          )}
-
-        </div>
-      </div>
+      </article>
     </>
   );
 }

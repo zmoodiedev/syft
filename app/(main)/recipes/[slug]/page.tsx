@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { db } from '@/app/lib/firebase';
-import { doc, getDoc, deleteDoc, collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { useAuth } from '@/app/context/AuthContext';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -11,9 +11,8 @@ import { motion } from 'framer-motion';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { toast } from 'react-hot-toast';
-import { deleteImage } from '@/lib/cloudinary';
 import { useFriends } from '@/app/context/FriendsContext';
-import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiX, FiBookmark } from 'react-icons/fi';
+import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiX, FiBookmark, FiLink } from 'react-icons/fi';
 import { useWakeLock } from '@/app/hooks/useWakeLock';
 import { getUserRelationship } from '@/app/lib/user';
 import { getUserRecipeCount } from '@/app/lib/recipe';
@@ -139,6 +138,8 @@ export default function RecipeDetail() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [makingLink, setMakingLink] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   // The photo URL that failed to load, so a broken image shows a placeholder instead.
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -305,11 +306,14 @@ export default function RecipeDetail() {
     if (!user || !recipe || !slug) return;
     setIsDeleting(true);
     try {
+      // The server deletes the recipe, its shares, and its photo unless a saved copy still uses it.
       const token = await user.getIdToken();
-      if (recipe.imageUrl) {
-        try { await deleteImage(recipe.imageUrl, token); } catch (error) { console.error('Error deleting image:', error); }
-      }
-      await deleteDoc(doc(db, 'recipes', slug));
+      const res = await fetch('/api/recipes/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ recipeId: slug }),
+      });
+      if (!res.ok) throw new Error('Failed to delete recipe');
       setShowDeleteConfirm(false);
       toast.success('Recipe deleted');
       router.push('/recipes');
@@ -375,8 +379,42 @@ export default function RecipeDetail() {
   };
 
   const openShare = () => {
-    if (userProfile?.tier === 'Free' || friends.length === 0) setShowUpgradeModal(true);
+    if (userProfile?.tier === 'Free') setShowUpgradeModal(true);
     else setIsShareModalOpen(true);
+  };
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Link copied');
+    } catch {
+      // Some browsers block the clipboard after a network wait. The link stays in the box to copy by hand.
+      toast('Copy the link from the box');
+    }
+  };
+
+  // Owners can make a public link: anyone with it sees the recipe, even without Syft.
+  const makeShareLink = async () => {
+    if (!user || !recipe) return;
+    setMakingLink(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ recipeId: recipe.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.id) throw new Error(data.error || 'No link');
+      const url = `${window.location.origin}/recipes/shared/${data.id}`;
+      setShareUrl(url);
+      await copyText(url);
+    } catch (error) {
+      console.error('Error making share link:', error);
+      toast.error('The link didn’t work. Try again.');
+    } finally {
+      setMakingLink(false);
+    }
   };
 
   if (needsAuthentication && !user && !loading) {
@@ -748,7 +786,7 @@ export default function RecipeDetail() {
         >
           <div role="dialog" aria-modal="true" aria-labelledby="share-h" className="bg-eggshell w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl">
             <div className="flex items-start justify-between gap-4 mb-2">
-              <h2 id="share-h" className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">Send to a friend</h2>
+              <h2 id="share-h" className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">{isOwner ? 'Share this recipe' : 'Send to a friend'}</h2>
               <button
                 onClick={() => { setIsShareModalOpen(false); setSearchQuery(''); }}
                 aria-label="Close"
@@ -757,6 +795,40 @@ export default function RecipeDetail() {
                 <FiX className="w-5 h-5" />
               </button>
             </div>
+            {isOwner && (
+              <div className="mt-3 mb-6 rounded-2xl bg-white border border-cast-iron/10 p-4">
+                <p className="font-bold text-cast-iron">Share a link</p>
+                <p className="mt-0.5 text-sm text-steel">
+                  Anyone with it can see this recipe, even without Syft.{isPrivate ? ' That includes this private one.' : ''}
+                </p>
+                {shareUrl ? (
+                  <div className="mt-3 flex items-center gap-2">
+                    <label htmlFor="share-url" className="sr-only">Share link</label>
+                    <input
+                      id="share-url"
+                      readOnly
+                      value={shareUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="flex-1 min-w-0 bg-eggshell border border-cast-iron/15 rounded-full py-2 px-4 text-sm text-cast-iron focus:outline-none focus:ring-2 focus:ring-light-green/25"
+                    />
+                    <button onClick={() => copyText(shareUrl)} className="shrink-0 rounded-full bg-cast-iron text-cream px-4 py-2 text-sm font-bold">
+                      Copy
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={makeShareLink}
+                    disabled={makingLink}
+                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-cast-iron text-cream px-4 py-2 text-sm font-bold transition-transform enabled:hover:-translate-y-0.5 disabled:opacity-60"
+                  >
+                    <FiLink className="w-4 h-4" aria-hidden="true" />
+                    {makingLink ? 'Making a link...' : 'Copy link'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {isOwner && <p className="font-bold text-cast-iron">Or send it to a friend</p>}
             <p className="text-sm text-steel mb-5">It lands in their cookbook, ready to save.</p>
 
             <label htmlFor="share-search" className="sr-only">Search friends</label>

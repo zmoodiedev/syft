@@ -1,7 +1,7 @@
 import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
-import { auth } from '@/lib/firebase-admin';
+import { auth, db } from '@/lib/firebase-admin';
 
 // Specify Node.js runtime for Cloudinary compatibility
 export const runtime = 'nodejs';
@@ -16,8 +16,9 @@ cloudinary.config({
 export async function POST(request: NextRequest) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  let uid: string;
   try {
-    await auth.verifyIdToken(token);
+    uid = (await auth.verifyIdToken(token)).uid;
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -49,7 +50,8 @@ export async function POST(request: NextRequest) {
         
         const uploadIndex = pathSegments.findIndex(segment => segment === 'upload');
         if (uploadIndex !== -1 && pathSegments.length > uploadIndex + 1) {
-          const extractedId = pathSegments.slice(uploadIndex + 1).join('/');
+          // Public IDs don't include the file extension.
+          const extractedId = pathSegments.slice(uploadIndex + 1).join('/').replace(/\.[a-z0-9]+$/i, '');
           console.log('Extracted public ID:', extractedId);
           return extractedId;
         }
@@ -71,6 +73,36 @@ export async function POST(request: NextRequest) {
         message: 'No valid Cloudinary image to delete',
         imageUrl
       });
+    }
+
+    // Only the person who uploaded an image may delete it. Uploads carry a uid_<account> tag;
+    // images from before tagging can't be deleted here (they're left in place, which is harmless).
+    let tags: string[] = [];
+    try {
+      const resource = await cloudinary.api.resource(publicId, { resource_type: 'image', tags: true });
+      tags = (resource.tags as string[] | undefined) ?? [];
+    } catch (error) {
+      const code = (error as { error?: { http_code?: number } })?.error?.http_code;
+      if (code === 404) return NextResponse.json({ success: true, message: 'Already gone' });
+      throw error;
+    }
+    const owners = tags.filter(t => t.startsWith('uid_'));
+    if (owners.length === 0) {
+      // Uploaded before images were tagged, so we can't tell whose it is. Leave it alone, quietly:
+      // this is the normal case when replacing an older profile or recipe photo.
+      return NextResponse.json({ success: true, deleted: false, message: 'Older image, kept' });
+    }
+    if (!owners.includes(`uid_${uid}`)) {
+      return NextResponse.json({ error: 'You can only delete your own images' }, { status: 403 });
+    }
+
+    // Keep it if a recipe (say, a friend's saved copy) or a profile still uses it.
+    const [recipeRefs, userRefs] = await Promise.all([
+      db.collection('recipes').where('imageUrl', '==', imageUrl).limit(1).get(),
+      db.collection('users').where('photoURL', '==', imageUrl).limit(1).get(),
+    ]);
+    if (!recipeRefs.empty || !userRefs.empty) {
+      return NextResponse.json({ success: true, message: 'Still in use, kept' });
     }
 
     const result = await new Promise<{ result: string }>((resolve, reject) => {
