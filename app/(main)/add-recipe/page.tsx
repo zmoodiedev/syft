@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import RecipeForm from '@/app/components/RecipeForm';
@@ -23,13 +23,49 @@ interface ShareData {
   urlToImport?: string;
 }
 
+/**
+ * Web Share Target and the Android app: the share passes title/text/url as query params.
+ * Undefined when nothing was shared.
+ */
+function readShare(searchParams: URLSearchParams): ShareData | undefined {
+  const rawText = searchParams.get('text') || '';
+  const rawUrl = searchParams.get('url') || '';
+  const rawTitle = searchParams.get('title') || '';
+  if (!rawText && !rawUrl) return undefined;
+
+  const cleanTitle = rawTitle && !rawTitle.toLowerCase().includes('tiktok') ? rawTitle : '';
+  const isTikTokUrl = (u: string) => /tiktok\.com/i.test(u);
+  const isJustUrl = /^https?:\/\/\S+$/.test(rawText.trim());
+  const urlInText = rawText.match(/https?:\/\/\S+/)?.[0]?.replace(/[.,;!?]+$/, '') ?? '';
+
+  // Prefer: bare URL in text, then a TikTok URL, then a TikTok URL inside the text, then the URL alone.
+  const urlToImport =
+    isJustUrl              ? rawText.trim() :
+    isTikTokUrl(rawUrl)    ? rawUrl :
+    isTikTokUrl(urlInText) ? urlInText :
+    (rawUrl && !rawText)   ? rawUrl :
+    undefined;
+
+  if (urlToImport) return { title: cleanTitle, ingredients: '', instructions: '', sourceUrl: urlToImport, urlToImport };
+
+  const parts = splitRecipeSections(rawText);
+  return {
+    title: cleanTitle,
+    ingredients: parts?.ingredients ?? '',
+    instructions: parts ? parts.instructions : rawText.trim(),
+    sourceUrl: rawUrl,
+  };
+}
+
 function AddRecipeContent() {
   const { user, userProfile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [method, setMethod] = useState<MethodId>('link');
+  // What another app shared, read on the first draw: a shared link shows the reading screen
+  // straight away, so there's no flash of the empty page before it.
+  const shareData = useMemo(() => readShare(searchParams), [searchParams]);
+  const [method, setMethod] = useState<MethodId>(() => (shareData && !shareData.urlToImport ? 'paste' : 'link'));
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [shareData, setShareData] = useState<ShareData | undefined>(undefined);
   const dirtyRef = useRef(false);
 
   const onDirtyChange = useCallback((dirty: boolean) => { dirtyRef.current = dirty; }, []);
@@ -41,41 +77,10 @@ function AddRecipeContent() {
     });
   }, [user, userProfile]);
 
-  // Web Share Target: the OS share sheet passes title/text/url as query params.
+  // Another share while already here (a new set of query params): switch to the right tab.
   useEffect(() => {
-    const rawText = searchParams.get('text') || '';
-    const rawUrl = searchParams.get('url') || '';
-    const rawTitle = searchParams.get('title') || '';
-    if (!rawText && !rawUrl) return;
-
-    const cleanTitle = rawTitle && !rawTitle.toLowerCase().includes('tiktok') ? rawTitle : '';
-    const isTikTokUrl = (u: string) => /tiktok\.com/i.test(u);
-    const isJustUrl = /^https?:\/\/\S+$/.test(rawText.trim());
-    const urlInText = rawText.match(/https?:\/\/\S+/)?.[0]?.replace(/[.,;!?]+$/, '') ?? '';
-
-    // Prefer: bare URL in text, then a TikTok URL, then a TikTok URL inside the text, then the URL alone.
-    const urlToImport =
-      isJustUrl              ? rawText.trim() :
-      isTikTokUrl(rawUrl)    ? rawUrl :
-      isTikTokUrl(urlInText) ? urlInText :
-      (rawUrl && !rawText)   ? rawUrl :
-      undefined;
-
-    if (urlToImport) {
-      setShareData({ title: cleanTitle, ingredients: '', instructions: '', sourceUrl: urlToImport, urlToImport });
-      setMethod('link');
-      return;
-    }
-
-    const parts = splitRecipeSections(rawText);
-    setShareData({
-      title: cleanTitle,
-      ingredients: parts?.ingredients ?? '',
-      instructions: parts ? parts.instructions : rawText.trim(),
-      sourceUrl: rawUrl,
-    });
-    setMethod('paste');
-  }, [searchParams]);
+    if (shareData) setMethod(shareData.urlToImport ? 'link' : 'paste');
+  }, [shareData]);
 
   const choose = (id: MethodId) => {
     if (id === method) return;
@@ -102,13 +107,11 @@ function AddRecipeContent() {
             <p className="mt-4 text-lg text-steel max-w-xl">However you&apos;ve got it, we&apos;ll get it into your cookbook.</p>
           </motion.header>
 
-          {shareData && (
+          {shareData && !shareData.urlToImport && (
             <div role="status" className="mb-8 rounded-xl border-l-4 border-light-green bg-light-green/10 px-5 py-4 max-w-3xl">
               <p className="font-bold text-cast-iron">Shared from another app</p>
               <p className="mt-0.5 text-sm text-cast-iron/80">
-                {shareData.urlToImport
-                  ? 'We’re importing the recipe from that link now.'
-                  : shareData.ingredients || shareData.instructions
+                {shareData.ingredients || shareData.instructions
                   ? 'We pulled in what we could from the caption. Check it below, then turn it into a recipe.'
                   : 'Paste the recipe from the caption below.'}
               </p>

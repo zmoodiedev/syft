@@ -34,7 +34,6 @@ const RECIPE_TOOL: Anthropic.Tool = {
             },
             instructions: { type: 'array', items: { type: 'string' } },
             imageUrl:     { type: 'string' },
-            categories:   { type: 'array', items: { type: 'string' } },
         },
         required: ['name', 'ingredients', 'instructions'],
     },
@@ -114,7 +113,7 @@ async function extractFromText(text: string, sourceUrl: string, kind: 'webpage t
     const r = toolUse.input as {
         name: string; servings?: string; prepTime?: string; cookTime?: string;
         ingredients: { amount: string; unit: string; item: string }[];
-        instructions: string[]; imageUrl?: string; categories?: string[];
+        instructions: string[]; imageUrl?: string;
     };
 
     if (!r.name || (!r.ingredients?.length && !r.instructions?.length)) {
@@ -129,7 +128,6 @@ async function extractFromText(text: string, sourceUrl: string, kind: 'webpage t
         ingredients:  r.ingredients  || [],
         instructions: r.instructions || [],
         imageUrl:     r.imageUrl,
-        categories:   r.categories   || [],
         sourceUrl,
     };
 }
@@ -229,55 +227,70 @@ function isTikTokUrl(url: string): boolean {
     }
 }
 
+const BROWSER_UA =
+    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+/** The caption from a TikTok page, for when oEmbed leaves it out. Empty if there isn't one. */
+function captionFromTikTokPage(html: string): string {
+    // The page's own data has the full caption; the meta description is a fallback.
+    const data = html.match(/"desc"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (data) {
+        try { const s = JSON.parse(`"${data[1]}"`).trim(); if (s) return s; } catch { /* fall through */ }
+    }
+    const $ = cheerio.load(html);
+    return (
+        $('meta[property="og:description"]').attr('content') ||
+        $('meta[name="description"]').attr('content') ||
+        ''
+    ).trim();
+}
+
 async function extractFromTikTok(url: string): Promise<Recipe> {
-    // Short URLs (vm.tiktok.com, tiktok.com/t/) don't work with oEmbed.
-    // Follow redirects first to get the canonical video URL.
+    // Short links (vt./vm.tiktok.com, tiktok.com/t/) don't work with oEmbed. Follow them like a
+    // browser would (TikTok sends bots elsewhere), keep the page for later, and clean the address:
+    // tracking parameters confuse oEmbed, and it only knows photo posts by their /video/ address.
     let canonicalUrl = url;
+    let pageHtml = '';
     try {
-        const head = await safeFetch(url, {
-            method: 'HEAD',
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Syftbot/1.0)' },
-            signal: AbortSignal.timeout(8000),
+        const { response, url: finalUrl } = await safeFetch(url, {
+            headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+            signal: AbortSignal.timeout(10000),
         });
-        canonicalUrl = head.url;
+        canonicalUrl = finalUrl;
+        if (response.ok) pageHtml = (await response.text()).slice(0, 3_000_000);
     } catch {
         // Fall back to the original URL
     }
+    try {
+        const u = new URL(canonicalUrl);
+        canonicalUrl = `https://www.tiktok.com${u.pathname.replace('/photo/', '/video/')}`;
+    } catch { /* keep it as is */ }
 
-    let oembedRes: Response;
+    let oembedRes: Response | null;
     try {
         oembedRes = await fetch(
             `https://www.tiktok.com/oembed?url=${encodeURIComponent(canonicalUrl)}`,
             {
-                headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Syftbot/1.0)' },
+                headers: { 'User-Agent': BROWSER_UA },
                 signal: AbortSignal.timeout(10000),
             }
         );
     } catch {
-        throw new Error(
-            'Could not reach TikTok to fetch the video description. Check your connection and try again.'
-        );
+        oembedRes = null;
     }
 
-    if (!oembedRes.ok) {
-        throw new Error(
-            'Could not fetch the TikTok video info. The video may be private, deleted, or unavailable.'
-        );
+    let oembed: { title?: string; author_name?: string; thumbnail_url?: string } = {};
+    if (oembedRes?.ok) {
+        try { oembed = await oembedRes.json(); } catch { /* use the page instead */ }
     }
-
-    let oembed: { title?: string; author_name?: string; thumbnail_url?: string };
-    try {
-        oembed = await oembedRes.json();
-    } catch {
-        throw new Error(
-            'TikTok returned an unexpected response. The video may be private or region-restricted.'
-        );
-    }
-    const description = oembed.title?.trim() || '';
+    // oEmbed sometimes leaves the caption out (photo posts especially). The page has it.
+    const description = oembed.title?.trim() || (pageHtml ? captionFromTikTokPage(pageHtml) : '');
 
     if (!description) {
         throw new Error(
-            'This TikTok video has no caption. Add the recipe text manually using Bulk Entry.'
+            oembedRes?.ok
+                ? 'We couldn’t find the caption on this TikTok. Copy it from the app and paste it instead.'
+                : 'We couldn’t reach this TikTok. It may be private or deleted. Copy the caption and paste it instead.'
         );
     }
 
@@ -300,7 +313,7 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
     const r = toolUse.input as {
         name: string; servings?: string; prepTime?: string; cookTime?: string;
         ingredients: { amount: string; unit: string; item: string }[];
-        instructions: string[]; imageUrl?: string; categories?: string[];
+        instructions: string[]; imageUrl?: string;
     };
 
     if (!r.name || (!r.ingredients?.length && !r.instructions?.length)) {
@@ -317,7 +330,6 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
         ingredients:  r.ingredients  || [],
         instructions: r.instructions || [],
         imageUrl:     r.imageUrl || oembed.thumbnail_url,
-        categories:   r.categories   || [],
         sourceUrl:    url,
     };
 }
@@ -344,7 +356,6 @@ interface Recipe {
     ingredients: RecipeIngredient[];
     instructions: string[];
     imageUrl?: string;
-    categories: string[];
     sourceUrl: string;
 }
 
@@ -544,16 +555,12 @@ export async function POST(request: Request) {
                 ingredients,
                 instructions,
                 imageUrl: typeof recipe.image === 'string' ? recipe.image : recipe.image?.url,
-                categories: Array.isArray(recipe.recipeCategory) 
-                    ? recipe.recipeCategory 
-                    : recipe.recipeCategory ? [recipe.recipeCategory] : [],
                 sourceUrl: url
             };
         } else {
             // Fallback to HTML parsing if JSON-LD is not available
             const ingredients: RecipeIngredient[] = [];
             const instructions: string[] = [];
-            const categories: string[] = [];
 
             // Common selectors for recipe ingredients
             $('li[class*="ingredient"], .ingredient-item, .ingredients li, [class*="ingredients__item"], .mntl-structured-ingredients__list-item, [class*="recipe-ingredients"] li, [class*="recipe__ingredients"] li').each((_, el) => {
@@ -956,14 +963,6 @@ export async function POST(request: Request) {
                            $('[class*="recipe__image"]').attr('src') ||
                            $('meta[property="og:image"]').attr('content');
 
-            // Try to find recipe categories
-            $('[class*="category"], [class*="tag"], [itemprop="recipeCategory"], [class*="recipe-category"], [class*="recipe__category"]').each((_, el) => {
-                const text = $(el).text().trim();
-                if (text) {
-                    categories.push(text);
-                }
-            });
-
             recipeData = {
                 name,
                 servings,
@@ -972,7 +971,6 @@ export async function POST(request: Request) {
                 ingredients,
                 instructions,
                 imageUrl,
-                categories,
                 sourceUrl: url
             };
         }

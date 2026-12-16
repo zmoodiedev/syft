@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, forwardRef } from 'react';
+import { useState, useEffect, forwardRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
+import { nativePlugin } from '@/app/lib/nativeApp';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const inputClass =
@@ -77,11 +79,18 @@ export function OrDivider() {
 }
 
 /**
- * Covers the screen once Google has handed back an account, until the app has signed in
- * and moved on. Stays up through the page change, so there's no blank moment in between.
+ * Full-screen "working on it" screen: Ollie, a line or two, a spinner. Matches the app's native
+ * reading screen (MainActivity.showOverlay), so a hand-off from one to the other doesn't show.
  */
-export function SigningIn() {
-  return (
+export function BusyScreen({ title, note }: { title: string; note: string }) {
+  // Drawn on <body>, not in place: an animating parent would drag a fixed layer along with it.
+  const onClient = useSyncExternalStore(() => () => {}, () => true, () => false);
+  // In the app, its native reading screen waits for this one before uncovering the page.
+  useEffect(() => {
+    if (onClient) nativePlugin('RecipeReader')?.('handOff').catch(() => {});
+  }, [onClient]);
+  if (!onClient) return null;
+  return createPortal(
     <motion.div
       role="status"
       aria-live="polite"
@@ -93,10 +102,26 @@ export function SigningIn() {
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }}>
         <Image src="/images/branding/chef_ollie.png" alt="" width={160} height={160} priority className="w-36 h-auto mx-auto" />
       </motion.div>
-      <h2 className="mt-6 font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">Signing you in.</h2>
-      <p className="mt-2 text-steel">Getting your cookbook ready.</p>
+      <h2 className="mt-6 font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">{title}</h2>
+      <p className="mt-2 text-steel max-w-xs">{note}</p>
       <span className="mt-6 inline-block animate-spin h-6 w-6 border-[3px] rounded-full border-tomato border-t-transparent" aria-hidden="true" />
-    </motion.div>
+    </motion.div>,
+    document.body,
+  );
+}
+
+/** Once Google has handed back an account, until the app has signed in and moved on. */
+export function SigningIn() {
+  return <BusyScreen title="Signing you in." note="Getting your cookbook ready." />;
+}
+
+/** While a link is being read, until the filled-in form (or a way forward) shows. */
+export function ReadingRecipe({ host }: { host?: string }) {
+  return (
+    <BusyScreen
+      title="Reading the recipe."
+      note={host ? `Pulling it from ${host}. This takes a few seconds.` : 'This takes a few seconds.'}
+    />
   );
 }
 

@@ -1,27 +1,18 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FiLink, FiExternalLink } from 'react-icons/fi';
+import { FiLink } from 'react-icons/fi';
 import Link from 'next/link';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeForm, { Recipe } from '@/app/components/RecipeForm';
 import { BackLink, PanelIntro, ProblemNotice, MethodId } from './shared';
-import ReadPastedText from './ReadPastedText';
-
-interface ScrapedRecipe {
-  name: string;
-  servings: string;
-  prepTime: string;
-  cookTime: string;
-  ingredients: { type: 'item'; id: string; item: string; amount: string; unit: string }[];
-  instructions: string[];
-  imageUrl?: string;
-  categories?: string[];
-  sourceUrl: string;
-}
+import { useRouter } from 'next/navigation';
+import { importFromServer, isImportFailure, ImportHelp, hostOf, type ImportFailure } from './importFromLink';
+import { ReadingRecipe } from '@/app/components/editorial/forms';
+import { useInApp } from '@/app/hooks/useInApp';
+import { readOnPhone } from '@/app/lib/nativeApp';
 
 const looksLikeUrl = (s: string) => /^https?:\/\/\S+\.\S+/i.test(s.trim());
-const hostOf = (s: string) => { try { return new URL(s).hostname.replace(/^www\./, ''); } catch { return 'that page'; } };
 
 export default function ImportLink({
   initialUrl,
@@ -37,51 +28,56 @@ export default function ImportLink({
   const { user } = useAuth();
   const [url, setUrl] = useState(initialUrl || '');
   const [loading, setLoading] = useState(false);
+  // A shared link is imported as soon as the page knows who's signed in. Cover the screen until then.
+  const [waiting, setWaiting] = useState(!!(autoSubmit && initialUrl));
   const [error, setError] = useState<string | null>(null);
-  const [recipe, setRecipe] = useState<ScrapedRecipe | null>(null);
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [canPaste, setCanPaste] = useState(false);
-  // The site refused our server. The user can still copy the recipe from their own browser.
-  const [blocked, setBlocked] = useState<{ host: string; url: string; message: string } | null>(null);
+  // We couldn't read the page (often the site refuses our server). Shows the other ways in.
+  const [blocked, setBlocked] = useState<ImportFailure | null>(null);
+  const inApp = useInApp();
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setCanPaste(typeof navigator !== 'undefined' && !!navigator.clipboard?.readText); }, []);
 
-  const doImport = useCallback(async (raw: string) => {
+  /**
+   * In the app, links are read on the phone, like sharing, since many sites block our server.
+   * `serverOnly` is for links that arrive in the address (?url=): social posts, and the app's own
+   * fallback when the phone couldn't read a page, which mustn't send it back to the phone.
+   */
+  const doImport = useCallback(async (raw: string, serverOnly = false) => {
     const target = raw.trim();
     if (!target || !user) return;
     if (!looksLikeUrl(target)) {
+      setWaiting(false);
       setError('That doesn’t look like a link. It should start with https://');
       return;
     }
     setLoading(true);
     setError(null);
     setBlocked(null);
+    // The app covers the screen with its reading screen and opens the form when it's done.
+    if (!serverOnly) {
+      if (await readOnPhone(target)) return;
+      // In the app, the recipe gets a page of its own, like a share: the clip page reads it there.
+      if (inApp) { router.push(`/add-recipe/clip?import=${encodeURIComponent(target)}`); return; }
+    }
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/scrape-recipe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ url: target }),
-      });
-      const data = await res.json();
-      if (!res.ok && data.blocked) {
-        setBlocked({ host: data.host || hostOf(target), url: target, message: data.error });
-        return;
-      }
-      if (!res.ok) throw new Error(data.error || 'We couldn’t import that page.');
-      setRecipe(data);
+      setRecipe(await importFromServer(user, target));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'We couldn’t import that page. Check the link and try again.');
+      setBlocked(isImportFailure(err) ? err : { host: hostOf(target), url: target, refused: false });
     } finally {
       setLoading(false);
+      setWaiting(false);
     }
-  }, [user]);
+  }, [user, inApp, router]);
 
   const autoRan = useRef(false);
   useEffect(() => {
     if (autoSubmit && initialUrl && user && !autoRan.current) {
       autoRan.current = true;
-      doImport(initialUrl);
+      doImport(initialUrl, true);
     }
   }, [autoSubmit, initialUrl, user, doImport]);
 
@@ -105,13 +101,14 @@ export default function ImportLink({
           Imported from <span className="font-bold text-cast-iron break-all">{hostOf(recipe.sourceUrl || url)}</span>.
           Tidy anything up, then save.
         </p>
-        <RecipeForm initialData={recipe as unknown as Recipe} onDirtyChange={onDirtyChange} />
+        <RecipeForm initialData={recipe} onDirtyChange={onDirtyChange} />
       </div>
     );
   }
 
   return (
     <div className="max-w-3xl">
+      {(loading || waiting) && <ReadingRecipe host={url || initialUrl ? hostOf(url || initialUrl || '') : undefined} />}
       <PanelIntro title="Import a link.">
         Paste the address of any recipe page. We&apos;ll pull out the ingredients and steps and leave the life story behind.
       </PanelIntro>
@@ -162,45 +159,27 @@ export default function ImportLink({
       </form>
 
       {blocked ? (
-        <section role="alert" aria-labelledby="blocked-title" className="mt-8 rounded-2xl bg-cream border-2 border-cast-iron/10 p-5 sm:p-7">
-          <h3 id="blocked-title" className="font-display font-semibold text-cast-iron text-2xl leading-tight tracking-[-0.02em]">
-            {blocked.host} won&rsquo;t let us in.
-          </h3>
-          <p className="mt-2 text-steel leading-relaxed max-w-xl">
-            Your browser can still open it. Copy the recipe from the page and paste it below, and we&rsquo;ll sort out the
-            ingredients and steps. Copying the whole page is fine, we skip the ads and comments.
-          </p>
-          <a
-            href={blocked.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-cast-iron"
-          >
-            Open the page <FiExternalLink className="w-4 h-4" aria-hidden="true" />
-          </a>
-
-          <div className="mt-5">
-            <ReadPastedText
-              sourceUrl={blocked.url}
-              onRecipe={r => setRecipe(r as unknown as ScrapedRecipe)}
-              secondary={
-                <button
-                  type="button"
-                  onClick={() => onSwitchMethod('photo')}
-                  className="text-sm font-bold text-steel hover:text-cast-iron transition-colors"
-                >
-                  Or scan a screenshot
-                </button>
-              }
-            />
-          </div>
-          <p className="mt-6 hidden sm:block text-sm text-steel">
-            On a computer? The <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
-          </p>
-        </section>
+        <ImportHelp
+          failure={blocked}
+          onRecipe={setRecipe}
+          secondary={
+            <button
+              type="button"
+              onClick={() => onSwitchMethod('photo')}
+              className="text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+            >
+              Or scan a screenshot
+            </button>
+          }
+        />
       ) : (
         <p className="mt-5 text-sm text-steel" aria-live="polite">
-          {loading ? 'Reading the page. This usually takes a few seconds.' : (
+          {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
+            <>
+              Works with most recipe sites and TikTok. Even quicker: on the recipe page in Chrome, tap{' '}
+              <span className="font-bold text-cast-iron">Share</span>, then <span className="font-bold text-cast-iron">Save to Syft</span>.
+            </>
+          ) : (
             <>
               Works with most recipe sites and TikTok. You can tidy anything up before saving.
               <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
