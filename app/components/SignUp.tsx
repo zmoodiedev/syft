@@ -50,6 +50,7 @@ export default function SignUp() {
             router.push('/recipes');
         } catch (error) {
             if ((error as { code?: string }).code === 'auth/cancelled-popup-request') return;
+            if ((error as { code?: string }).code === 'app/native-google') { setError((error as Error).message); return; }
             console.error('Google sign-up error:', error);
 
             setError('Failed to sign up with Google. Please try again.');

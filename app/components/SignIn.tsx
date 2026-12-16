@@ -5,13 +5,14 @@ import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useIsIOS } from '../hooks/useIsIOS';
-import { Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner } from './editorial/forms';
+import { Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, SigningIn } from './editorial/forms';
 
 export default function SignIn() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [signingIn, setSigningIn] = useState(false);
     const { signIn, signInWithGoogle } = useAuth();
     const router = useRouter();
     const isIOS = useIsIOS();
@@ -36,13 +37,15 @@ export default function SignIn() {
 
     const handleGoogleSignIn = async () => {
         try {
-            await signInWithGoogle();
+            await signInWithGoogle(() => setSigningIn(true));
             setError('');
             setTimeout(() => {
                 router.push('/recipes');
             }, 100);
         } catch (error) {
+            setSigningIn(false);
             if ((error as { code?: string }).code === 'auth/cancelled-popup-request') return;
+            if ((error as { code?: string }).code === 'app/native-google') { setError((error as Error).message); return; }
             console.error('Google sign-in error:', error);
             setError('Failed to sign in with Google. Please try again.');
         }
@@ -50,6 +53,7 @@ export default function SignIn() {
 
     return (
         <div className="w-full">
+            {signingIn && <SigningIn />}
             {error === 'email-not-verified' ? (
                 <Notice tone="note" title="Email not verified">
                     We sent a new verification link to <span className="font-bold">{email}</span>. Click it, then sign in again.
