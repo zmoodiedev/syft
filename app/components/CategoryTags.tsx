@@ -21,8 +21,8 @@ export default function CategoryTags({
     lg: 'px-3 py-1 text-sm'
   };
   
-  const tagClass = `inline-block ${sizeClasses[size]} font-medium bg-blue-50 text-blue-600 rounded-full`;
-  const moreTagClass = `inline-block ${sizeClasses[size]} font-medium bg-gray-100 text-gray-600 rounded-full`;
+  const tagClass = `inline-block ${sizeClasses[size]} font-medium bg-pistachio-soft text-garden rounded-full`;
+  const moreTagClass = `inline-block ${sizeClasses[size]} font-medium bg-spruce/5 text-moss rounded-full`;
   
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>

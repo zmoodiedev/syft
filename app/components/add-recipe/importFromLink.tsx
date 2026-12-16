@@ -61,24 +61,24 @@ export function ImportHelp({
   const inApp = useInApp();
   const social = SERVER_HANDLED.test(failure.url);
   return (
-    <section role="alert" aria-labelledby="blocked-title" className="mt-8 rounded-2xl bg-cream border-2 border-cast-iron/10 p-5 sm:p-7">
-      <h3 id="blocked-title" className="font-display font-semibold text-cast-iron text-2xl leading-tight tracking-[-0.02em]">
+    <section role="alert" aria-labelledby="blocked-title" className="mt-8 rounded-2xl bg-pistachio-soft border-2 border-spruce/10 p-5 sm:p-7">
+      <h3 id="blocked-title" className="font-display font-semibold text-spruce text-2xl leading-tight tracking-[-0.02em]">
         {failure.refused ? <>{failure.host} won&rsquo;t let us in.</> : <>We couldn&rsquo;t read {failure.host}.</>}
       </h3>
       {failure.reason && !failure.refused && (
-        <p className="mt-2 text-sm text-steel/80 max-w-xl">{failure.reason}</p>
+        <p className="mt-2 text-sm text-moss/80 max-w-xl">{failure.reason}</p>
       )}
       {social ? (
-        <p className="mt-2 text-steel leading-relaxed max-w-xl">
+        <p className="mt-2 text-moss leading-relaxed max-w-xl">
           Copy the caption from the post and paste it below. We&rsquo;ll sort out the ingredients and steps.
         </p>
       ) : inApp ? (
-        <p className="mt-2 text-steel leading-relaxed max-w-xl">
-          Try sharing it instead. Open the page in Chrome, tap <span className="font-bold text-cast-iron">Share</span>,
-          then <span className="font-bold text-cast-iron">Save to Syft</span>. Or copy the recipe from the page and paste it below.
+        <p className="mt-2 text-moss leading-relaxed max-w-xl">
+          Try sharing it instead. Open the page in Chrome, tap <span className="font-bold text-spruce">Share</span>,
+          then <span className="font-bold text-spruce">Save to Syft</span>. Or copy the recipe from the page and paste it below.
         </p>
       ) : (
-        <p className="mt-2 text-steel leading-relaxed max-w-xl">
+        <p className="mt-2 text-moss leading-relaxed max-w-xl">
           Your browser can still open it. Copy the recipe from the page and paste it below, and we&rsquo;ll sort out the
           ingredients and steps. Copying the whole page is fine, we skip the ads and comments.
         </p>
@@ -87,7 +87,7 @@ export function ImportHelp({
         href={failure.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-cast-iron"
+        className="mt-4 inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 hover:decoration-spruce"
       >
         {social ? 'Open the post' : 'Open the page'} <FiExternalLink className="w-4 h-4" aria-hidden="true" />
       </a>
@@ -96,8 +96,8 @@ export function ImportHelp({
         <ReadPastedText sourceUrl={failure.url} onRecipe={onRecipe} secondary={secondary} />
       </div>
       {!inApp && !social && (
-        <p className="mt-6 hidden sm:block text-sm text-steel">
-          On a computer? The <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
+        <p className="mt-6 hidden sm:block text-sm text-moss">
+          On a computer? The <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
         </p>
       )}
     </section>

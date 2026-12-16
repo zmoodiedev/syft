@@ -36,7 +36,7 @@ export default function SharedRecipesList() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[200px]">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-red-500"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-paprika"></div>
             </div>
         );
     }
@@ -47,14 +47,14 @@ export default function SharedRecipesList() {
             
             <div className="space-y-4">
                 {sharedRecipes.length === 0 ? (
-                    <p className="text-gray-500 text-center py-4">
+                    <p className="text-moss text-center py-4">
                         No recipes have been shared with you.
                     </p>
                 ) : (
                     sharedRecipes.map((sharedRecipe) => (
                         <div
                             key={sharedRecipe.id}
-                            className="p-4 bg-gray-50 rounded-lg"
+                            className="p-4 bg-mint rounded-lg"
                         >
                             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                                 <div className="relative w-full sm:w-20 h-20 flex-shrink-0">
@@ -81,7 +81,7 @@ export default function SharedRecipesList() {
                                 
                                 <div className="flex-grow">
                                     <h3 className="font-medium text-lg">{sharedRecipe.recipeName}</h3>
-                                    <p className="text-sm text-gray-600 mb-2">
+                                    <p className="text-sm text-moss mb-2">
                                         Shared by: {sharedRecipe.senderName || 'A friend'}
                                     </p>
                                     <div className="flex flex-wrap gap-2 mt-3">

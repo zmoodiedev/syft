@@ -113,7 +113,7 @@ export default function ImageUploader({
 
   return (
     <div className={className}>
-      <h3 className="font-medium text-gray-900 mb-2">Recipe Image</h3>
+      <h3 className="font-medium text-spruce mb-2">Recipe Image</h3>
       
       {isPreviewingImage ? (
         <div className="relative">
@@ -151,7 +151,7 @@ export default function ImageUploader({
             >
               {isUploading ? (
                 <span className="flex items-center justify-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-moss" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
@@ -178,7 +178,7 @@ export default function ImageUploader({
                 >
                   {isUploading ? (
                     <span className="flex items-center justify-center">
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-moss" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
@@ -198,9 +198,9 @@ export default function ImageUploader({
           </div>
           
           <div className="flex items-center">
-            <span className="flex-grow border-t border-gray-200"></span>
-            <span className="mx-2 text-gray-500 text-sm">or</span>
-            <span className="flex-grow border-t border-gray-200"></span>
+            <span className="flex-grow border-t border-spruce/15"></span>
+            <span className="mx-2 text-moss text-sm">or</span>
+            <span className="flex-grow border-t border-spruce/15"></span>
           </div>
           
           <div className="flex space-x-2">
@@ -209,12 +209,12 @@ export default function ImageUploader({
               placeholder="Enter image URL"
               value={urlInput}
               onChange={handleImageUrlChange}
-              className="flex-1 border-gray-300 rounded-md shadow-sm focus:ring-light-blue focus:border-light-blue sm:text-sm"
+              className="flex-1 border-spruce/25 rounded-md shadow-sm focus:ring-light-blue focus:border-light-blue sm:text-sm"
             />
             <Button
               type="button"
               onClick={validateAndPreviewImage}
-              className="py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none"
+              className="py-2 px-4 border border-spruce/25 rounded-md shadow-sm text-sm font-medium text-moss hover:bg-mint focus:outline-none"
             >
               Use URL
             </Button>

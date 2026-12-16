@@ -208,7 +208,7 @@ export default function SignUpPage() {
                         title="Sign ups open soon."
                         lede="We're putting the finishing touches on Syft. Check back soon."
                     />
-                    <p className="text-sm text-steel">
+                    <p className="text-sm text-moss">
                         Already have an account? <TextLink href="/login">Sign in</TextLink>
                     </p>
                 </motion.div>
@@ -231,14 +231,14 @@ export default function SignUpPage() {
                         <AuthHeading title="Pick a plan." lede="Start free. Upgrade whenever you like." />
 
                         <div className="flex items-center gap-1 text-sm mb-4" role="group" aria-label="Currency">
-                            <span className="text-steel mr-2">Prices in</span>
+                            <span className="text-moss mr-2">Prices in</span>
                             {(['USD', 'CAD'] as Currency[]).map(c => (
                                 <button
                                     key={c}
                                     onClick={() => setCurrency(c)}
                                     aria-pressed={currency === c}
                                     className={`px-2 py-1 font-bold underline-offset-[6px] decoration-2 transition-colors ${
-                                        currency === c ? 'text-cast-iron underline decoration-tomato' : 'text-steel hover:text-cast-iron'
+                                        currency === c ? 'text-spruce underline decoration-garden' : 'text-moss hover:text-spruce'
                                     }`}
                                 >
                                     {c}
@@ -246,14 +246,14 @@ export default function SignUpPage() {
                             ))}
                         </div>
 
-                        <fieldset className="border-t-2 border-cast-iron mb-8">
+                        <fieldset className="border-t-2 border-spruce mb-8">
                             <legend className="sr-only">Plan</legend>
                             {PLANS.map(plan => {
                                 const selected = selectedPlan === plan.id;
                                 return (
                                     <label
                                         key={plan.id}
-                                        className={`relative flex gap-4 py-5 pl-3 pr-2 border-b border-cast-iron/15 cursor-pointer transition-colors ${
+                                        className={`relative flex gap-4 py-5 pl-3 pr-2 border-b border-spruce/15 cursor-pointer transition-colors ${
                                             selected ? 'bg-white' : 'hover:bg-white/60'
                                         }`}
                                     >
@@ -266,26 +266,26 @@ export default function SignUpPage() {
                                             className="peer sr-only"
                                         />
                                         <span
-                                            className={`mt-1.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tomato ${
-                                                selected ? 'border-cast-iron' : 'border-cast-iron/30'
+                                            className={`mt-1.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-garden ${
+                                                selected ? 'border-spruce' : 'border-spruce/30'
                                             }`}
                                             aria-hidden="true"
                                         >
-                                            {selected && <span className="w-2.5 h-2.5 rounded-full bg-tomato" />}
+                                            {selected && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
                                         </span>
                                         <span className="flex-1 min-w-0">
                                             <span className="flex items-baseline gap-3">
-                                                <span className="font-display text-xl sm:text-2xl font-semibold text-cast-iron leading-none shrink-0">{plan.name}</span>
-                                                <span className="flex-1 min-w-4 border-b-2 border-dotted border-cast-iron/25 -translate-y-1" aria-hidden="true" />
+                                                <span className="font-display text-xl sm:text-2xl font-semibold text-spruce leading-none shrink-0">{plan.name}</span>
+                                                <span className="flex-1 min-w-4 border-b-2 border-dotted border-spruce/25 -translate-y-1" aria-hidden="true" />
                                                 <span className="shrink-0 text-right">
-                                                    <span className="font-display text-xl sm:text-2xl font-semibold text-cast-iron leading-none tabular-nums">
+                                                    <span className="font-display text-xl sm:text-2xl font-semibold text-spruce leading-none tabular-nums">
                                                         {plan.priceUSD === 0 ? '$0' : formatPrice(plan.id)}
                                                     </span>
-                                                    {plan.unit && <span className="block sm:inline text-xs text-steel sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}
+                                                    {plan.unit && <span className="block sm:inline text-xs text-moss sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}
                                                 </span>
                                             </span>
-                                            <span className="block mt-2 text-sm text-steel leading-relaxed">
-                                                {plan.note && <span className="font-bold text-tomato">{plan.note}. </span>}
+                                            <span className="block mt-2 text-sm text-moss leading-relaxed">
+                                                {plan.note && <span className="font-bold text-garden">{plan.note}. </span>}
                                                 {plan.description}
                                             </span>
                                         </span>
@@ -297,7 +297,7 @@ export default function SignUpPage() {
                         <InkSubmit onClick={() => setStep(2)}>
                             Continue with {selectedPlan === 'free' ? 'Free' : `Pro, ${selectedPlan}`}
                         </InkSubmit>
-                        <p className="mt-6 text-sm text-steel">
+                        <p className="mt-6 text-sm text-moss">
                             Already have an account? <TextLink href="/login">Sign in</TextLink>
                         </p>
                     </motion.div>
@@ -313,12 +313,12 @@ export default function SignUpPage() {
                         {!inApp && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-8 text-sm">
                             <button
                                 onClick={() => { setStep(1); setError(''); }}
-                                className="inline-flex items-center gap-1.5 font-bold text-steel hover:text-cast-iron transition-colors"
+                                className="inline-flex items-center gap-1.5 font-bold text-moss hover:text-spruce transition-colors"
                             >
                                 <FiArrowLeft className="w-4 h-4" />
                                 Change plan
                             </button>
-                            <span className="text-steel">{planLabel()}</span>
+                            <span className="text-moss">{planLabel()}</span>
                         </div>}
 
                         <AuthHeading
@@ -379,7 +379,7 @@ export default function SignUpPage() {
                             </>
                         )}
 
-                        <p className="mt-8 text-sm text-steel">
+                        <p className="mt-8 text-sm text-moss">
                             Already have an account? <TextLink href="/login">Sign in</TextLink>
                         </p>
                     </motion.div>
@@ -397,16 +397,16 @@ export default function SignUpPage() {
                             lede="Your account is ready. Confirm your plan and we'll send you to Stripe to pay."
                         />
 
-                        <div className="border-y-2 border-cast-iron py-5 mb-8">
+                        <div className="border-y-2 border-spruce py-5 mb-8">
                             <div className="flex items-baseline gap-3">
-                                <span className="font-display text-xl font-semibold text-cast-iron shrink-0">Syft Pro</span>
-                                <span className="flex-1 border-b-2 border-dotted border-cast-iron/25 -translate-y-1" aria-hidden="true" />
-                                <span className="font-display text-xl font-semibold text-cast-iron tabular-nums shrink-0">
+                                <span className="font-display text-xl font-semibold text-spruce shrink-0">Syft Pro</span>
+                                <span className="flex-1 border-b-2 border-dotted border-spruce/25 -translate-y-1" aria-hidden="true" />
+                                <span className="font-display text-xl font-semibold text-spruce tabular-nums shrink-0">
                                     {formatPrice(selectedPlan)}
-                                    <span className="font-body text-sm font-normal text-steel ml-1">/ {selectedPlan === 'monthly' ? 'month' : 'year'}</span>
+                                    <span className="font-body text-sm font-normal text-moss ml-1">/ {selectedPlan === 'monthly' ? 'month' : 'year'}</span>
                                 </span>
                             </div>
-                            <p className="mt-2 text-sm text-steel">
+                            <p className="mt-2 text-sm text-moss">
                                 {selectedPlan === 'monthly' ? 'Billed monthly' : 'Billed yearly, about 40% less than monthly'}, in {currency}.
                             </p>
                         </div>
@@ -416,7 +416,7 @@ export default function SignUpPage() {
                                 ? <><Spinner />Opening Stripe...</>
                                 : <><FiLock className="w-4 h-4" />Continue to secure checkout</>}
                         </InkSubmit>
-                        <p className="mt-4 text-sm text-steel">
+                        <p className="mt-4 text-sm text-moss">
                             Card details are entered on Stripe, not on Syft. Cancel anytime.
                         </p>
                     </motion.div>
@@ -431,7 +431,7 @@ export default function SignUpPage() {
                     >
                         <AuthHeading
                             title="Check your inbox."
-                            lede={<>We sent a verification link to <span className="font-bold text-cast-iron">{email}</span>. Click it, then come back here.</>}
+                            lede={<>We sent a verification link to <span className="font-bold text-spruce">{email}</span>. Click it, then come back here.</>}
                         />
 
                         {verifyError && <Notice>{verifyError}</Notice>}
@@ -458,7 +458,7 @@ export default function SignUpPage() {
                             {verifying ? <><Spinner />Checking...</> : "I've verified my email"}
                         </InkSubmit>
 
-                        <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-steel">
+                        <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-moss">
                             <span>Can&apos;t find it? Check your spam folder, or</span>
                             <button
                                 onClick={async () => {
@@ -474,7 +474,7 @@ export default function SignUpPage() {
                                     }
                                 }}
                                 disabled={resending}
-                                className="inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 disabled:opacity-60"
+                                className="inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 disabled:opacity-60"
                             >
                                 <FiRefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
                                 {resendSent ? 'sent again' : 'resend it'}

@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 
 export default function ComingSoonPage() {
   return (
-    <div className="min-h-screen bg-eggshell flex flex-col items-center justify-center px-6 text-center">
+    <div className="min-h-screen bg-mint flex flex-col items-center justify-center px-6 text-center">
 
       {/* Ollie */}
       <div className="mb-8">
@@ -27,10 +27,10 @@ export default function ComingSoonPage() {
         className="mb-6"
       >
         <Image
-          src="/images/branding/logo_Syft.svg"
+          src="/images/branding/logo_syft_garden.png"
           alt="Syft"
-          width={100}
-          height={36}
+          width={120}
+          height={88}
           priority
         />
       </motion.div>
@@ -40,7 +40,7 @@ export default function ComingSoonPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.1 }}
-        className="font-display text-4xl md:text-5xl font-bold text-cast-iron mb-4"
+        className="font-display text-4xl md:text-5xl font-bold text-spruce mb-4"
         style={{ fontFamily: 'var(--font-baloo_2)' }}
       >
         Something good is cooking.
@@ -51,7 +51,7 @@ export default function ComingSoonPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.2 }}
-        className="text-steel text-lg max-w-sm leading-relaxed"
+        className="text-moss text-lg max-w-sm leading-relaxed"
       >
         Syft is a recipe manager built for people who actually cook. We&apos;re putting the finishing touches on it now.
       </motion.p>
@@ -61,11 +61,11 @@ export default function ComingSoonPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6, delay: 0.35 }}
-        className="mt-12 flex items-center gap-4 text-xs text-steel/50"
+        className="mt-12 flex items-center gap-4 text-xs text-moss/50"
       >
-        <Link href="/privacy-policy" className="hover:text-steel transition-colors">Privacy Policy</Link>
+        <Link href="/privacy-policy" className="hover:text-moss transition-colors">Privacy Policy</Link>
         <span>·</span>
-        <Link href="/terms-of-service" className="hover:text-steel transition-colors">Terms of Service</Link>
+        <Link href="/terms-of-service" className="hover:text-moss transition-colors">Terms of Service</Link>
       </motion.div>
 
     </div>

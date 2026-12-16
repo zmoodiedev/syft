@@ -18,14 +18,14 @@ export default function Header() {
 
     // Home floats over the hero; every other page gets a paper bar with a hairline rule.
     const shell = `w-full h-[var(--header-height)] px-4 py-4 z-[100] ${
-        isHomePage ? 'absolute' : 'relative bg-eggshell border-b border-cast-iron/10'
+        isHomePage ? 'absolute' : 'relative bg-mint border-b border-spruce/10'
     }`;
 
     if (!mounted) {
         return (
             <header className={shell}>
                 <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
-                    <div className="h-[57px] w-[100px]" />
+                    <div className="h-[52px] sm:h-[60px] aspect-[1301/957]" />
                     <div className="h-[40px] w-[100px]" />
                 </div>
             </header>
@@ -36,7 +36,7 @@ export default function Header() {
         <header className={shell}>
             <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
                 <Link href="/" aria-label="Syft home" className="shrink-0 transition-opacity hover:opacity-80">
-                    <Logo className="h-[34px] w-auto text-cast-iron" />
+                    <Logo className="h-[52px] sm:h-[60px] w-auto text-garden" />
                 </Link>
 
                 <Navbar />

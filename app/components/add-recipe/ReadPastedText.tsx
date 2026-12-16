@@ -58,7 +58,7 @@ export default function ReadPastedText({
 
   return (
     <div>
-      <label htmlFor="pasted-recipe-text" className="block font-bold text-cast-iron">The recipe</label>
+      <label htmlFor="pasted-recipe-text" className="block font-bold text-spruce">The recipe</label>
       <textarea
         id="pasted-recipe-text"
         value={text}
@@ -66,18 +66,18 @@ export default function ReadPastedText({
         disabled={reading}
         rows={8}
         placeholder="Paste it here"
-        className="mt-2 w-full min-h-[12rem] bg-white border border-cast-iron/15 rounded-2xl py-4 px-5 text-cast-iron leading-relaxed placeholder:text-steel/45 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors resize-y disabled:opacity-60"
+        className="mt-2 w-full min-h-[12rem] bg-white border border-spruce/15 rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/45 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors resize-y disabled:opacity-60"
       />
-      {error && <p role="alert" className="mt-3 text-sm font-bold text-tomato">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
         <button
           type="button"
           onClick={read}
           disabled={reading || !text.trim()}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
-          {reading && <span className="inline-block w-4 h-4 border-2 border-cream border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+          {reading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
           {reading ? 'Reading...' : 'Pull out the recipe'}
         </button>
         {secondary}

@@ -33,7 +33,7 @@ const faqData = [
 
 export default function FAQ() {
   return (
-    <section className="w-full bg-eggshell px-6 py-20 lg:py-32">
+    <section className="w-full bg-mint px-6 py-20 lg:py-32">
       <div className="container mx-auto max-w-6xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
 
@@ -44,18 +44,18 @@ export default function FAQ() {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-block bg-light-green/10 text-light-green font-semibold text-xs px-3 py-1.5 rounded-full mb-6 border border-light-green/20 uppercase tracking-wider">
+            <span className="inline-block bg-garden/10 text-garden font-semibold text-xs px-3 py-1.5 rounded-full mb-6 border border-garden/20 uppercase tracking-wider">
               FAQ
             </span>
-            <h2 className="text-4xl md:text-5xl font-bold text-cast-iron mb-5 leading-tight">
+            <h2 className="text-4xl md:text-5xl font-bold text-spruce mb-5 leading-tight">
               Got questions?
             </h2>
-            <p className="text-steel text-lg leading-relaxed mb-8">
+            <p className="text-moss text-lg leading-relaxed mb-8">
               Everything you need to know about Syft. Can&apos;t find what you&apos;re looking for?
             </p>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-1 text-light-green font-semibold hover:gap-2 transition-all duration-200"
+              className="inline-flex items-center gap-1 text-garden font-semibold hover:gap-2 transition-all duration-200"
             >
               Contact us →
             </Link>
@@ -71,7 +71,7 @@ export default function FAQ() {
             {faqData.map((faq, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+                className="bg-white rounded-2xl shadow-sm border border-spruce/10 overflow-hidden"
               >
                 <Question question={faq.question} answer={faq.answer} />
               </div>

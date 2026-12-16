@@ -34,11 +34,11 @@ export default function Footer() {
   const inApp = useInApp();
 
   return (
-    <footer className="relative bg-cast-iron text-cream overflow-hidden">
+    <footer className="relative bg-spruce text-white overflow-hidden">
       <svg
         viewBox="0 0 1440 16"
         preserveAspectRatio="none"
-        className="absolute top-0 left-0 w-full h-3 text-eggshell"
+        className="absolute top-0 left-0 w-full h-3 text-mint"
         aria-hidden="true"
       >
         <path d={DECKLE} fill="currentColor" />
@@ -49,20 +49,20 @@ export default function Footer() {
 
           {/* Sign-off. The sign-up pitch only shows to people without an account. */}
           <div className="col-span-2 lg:col-span-5 self-start lg:pb-12">
-            <p className="font-display font-semibold text-cream text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] tracking-[-0.03em] text-balance max-w-md">
+            <p className="font-display font-semibold text-white text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] tracking-[-0.03em] text-balance max-w-md">
               Now go cook something good.
             </p>
             {!user && (
               <>
-                <p className="mt-4 text-cream/55 leading-relaxed max-w-sm">
+                <p className="mt-4 text-white/55 leading-relaxed max-w-sm">
                   A recipe keeper for home cooks. No ads, no life stories, just the food you love.
                 </p>
                 <Link
                   href="/signup"
-                  className="group mt-7 inline-flex items-center gap-3 rounded-full bg-cream text-cast-iron pl-6 pr-1.5 py-1.5 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+                  className="group mt-7 inline-flex items-center gap-3 rounded-full bg-white text-spruce pl-6 pr-1.5 py-1.5 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lemon"
                 >
                   Start your cookbook
-                  <span className="w-8 h-8 rounded-full bg-tomato text-white flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
+                  <span className="w-8 h-8 rounded-full bg-lemon text-spruce flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
                     <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" aria-hidden="true">
                       <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -74,13 +74,13 @@ export default function Footer() {
 
           {columns.map((col) => (
             <nav key={col.label} aria-label={col.label} className="lg:col-span-2 self-start pb-0 lg:pb-10">
-              <p className="mb-4 text-sm font-bold text-cream/45">{col.label}</p>
+              <p className="mb-4 text-sm font-bold text-white/45">{col.label}</p>
               <ul className="space-y-3">
                 {col.links.filter((l) => !(inApp && l.href === '/pricing')).map((l) => (
                   <li key={l.href}>
                     <Link
                       href={l.href}
-                      className="text-cream/70 hover:text-cream underline decoration-transparent decoration-2 underline-offset-[6px] hover:decoration-tomato transition-colors"
+                      className="text-white/70 hover:text-white underline decoration-transparent decoration-2 underline-offset-[6px] hover:decoration-garden transition-colors"
                     >
                       {l.text}
                     </Link>
@@ -103,10 +103,10 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="relative border-t border-cream/15">
-        <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-cream/45">
-          <Link href="/" aria-label="Syft home" className="text-cream/80 hover:text-cream transition-colors">
-            <Logo className="h-6 w-auto" />
+      <div className="relative border-t border-white/15">
+        <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-white/45">
+          <Link href="/" aria-label="Syft home" className="text-white hover:opacity-80 transition-opacity">
+            <Logo className="h-9 w-auto" accent="lemon" />
           </Link>
           <span>© {new Date().getFullYear()} Syft</span>
         </div>

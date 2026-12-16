@@ -65,28 +65,28 @@ export default function SetAdminPage() {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-moss mb-2">
               User ID
             </label>
             <input
               type="text"
-              className="w-full p-2 border border-gray-300 rounded-md"
+              className="w-full p-2 border border-spruce/25 rounded-md"
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               placeholder="Enter the user ID"
             />
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-moss">
               Use your own user ID ({user?.uid}) to make yourself an admin
             </p>
           </div>
           
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-moss mb-2">
               Admin Secret Key
             </label>
             <input
               type="password"
-              className="w-full p-2 border border-gray-300 rounded-md"
+              className="w-full p-2 border border-spruce/25 rounded-md"
               value={secretKey}
               onChange={(e) => setSecretKey(e.target.value)}
               placeholder="Enter the admin secret key"
@@ -104,16 +104,16 @@ export default function SetAdminPage() {
       </div>
       
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <h2 className="text-red-700 font-semibold">Error</h2>
-          <p className="text-red-600">{error}</p>
+        <div className="bg-paprika/10 border border-paprika/30 rounded-lg p-4 mb-6">
+          <h2 className="text-paprika-deep font-semibold">Error</h2>
+          <p className="text-paprika-deep">{error}</p>
         </div>
       )}
       
       {result && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <h2 className="text-green-700 font-semibold">Success</h2>
-          <p className="text-green-600">{result.message}</p>
+        <div className="bg-pistachio-soft border border-pistachio rounded-lg p-4">
+          <h2 className="text-garden font-semibold">Success</h2>
+          <p className="text-garden">{result.message}</p>
         </div>
       )}
     </div>

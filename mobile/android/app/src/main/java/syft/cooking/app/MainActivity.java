@@ -197,7 +197,7 @@ public class MainActivity extends BridgeActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(32), dp(32), dp(32), dp(32));
-        box.setBackgroundColor(Color.parseColor("#FAF6EE"));
+        box.setBackgroundColor(Color.parseColor("#F4FAEE"));
         box.setClickable(true); // swallow taps meant for the page underneath
 
         ImageView ollie = new ImageView(this);
@@ -207,7 +207,7 @@ public class MainActivity extends BridgeActivity {
 
         TextView title = new TextView(this);
         title.setText("Reading the recipe.");
-        title.setTextColor(Color.parseColor("#2C1A0E"));
+        title.setTextColor(Color.parseColor("#0D3F2F"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         title.setTypeface(Typeface.create("serif", Typeface.BOLD));
         title.setGravity(Gravity.CENTER);
@@ -218,7 +218,7 @@ public class MainActivity extends BridgeActivity {
         TextView note = new TextView(this);
         String from = host == null ? "" : host.replaceFirst("^www\\.", "");
         note.setText(from.isEmpty() ? "This takes a few seconds." : "Pulling it from " + from + ". This takes a few seconds.");
-        note.setTextColor(Color.parseColor("#7A6860"));
+        note.setTextColor(Color.parseColor("#435D52"));
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -226,7 +226,7 @@ public class MainActivity extends BridgeActivity {
         box.addView(note, np);
 
         ProgressBar spinner = new ProgressBar(this);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#D4883A")));
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#0F6B48")));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(32), dp(32));
         sp.topMargin = dp(24);
         box.addView(spinner, sp);

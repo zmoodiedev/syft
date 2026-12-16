@@ -19,11 +19,11 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
         <Link
             href={href}
             aria-current={active ? 'page' : undefined}
-            className="group relative px-3 py-2 text-sm font-bold text-cast-iron/70 hover:text-cast-iron aria-[current=page]:text-cast-iron transition-colors"
+            className="group relative px-3 py-2 text-sm font-bold text-spruce/70 hover:text-spruce aria-[current=page]:text-spruce transition-colors"
         >
             {children}
             <span
-                className={`absolute left-3 right-3 bottom-0.5 h-[2px] rounded-full bg-tomato origin-left transition-transform duration-300 ${
+                className={`absolute left-3 right-3 bottom-0.5 h-[2px] rounded-full bg-garden origin-left transition-transform duration-300 ${
                     active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
                 }`}
                 aria-hidden="true"
@@ -48,7 +48,7 @@ function Avatar({ photoURL, initial, size = 40 }: { photoURL?: string | null; in
     }
     return (
         <span
-            className="rounded-full bg-tomato/15 text-tomato font-display font-semibold flex items-center justify-center ring-2 ring-white"
+            className="rounded-full bg-pistachio/70 text-garden font-display font-semibold flex items-center justify-center ring-2 ring-white"
             style={{ width: size, height: size, fontSize: size * 0.42 }}
         >
             {initial}
@@ -59,7 +59,7 @@ function Avatar({ photoURL, initial, size = 40 }: { photoURL?: string | null; in
 function CountBadge({ count, className = '' }: { count: number; className?: string }) {
     if (count <= 0) return null;
     return (
-        <span className={`bg-tomato text-white text-[0.7rem] font-extrabold rounded-full min-w-5 h-5 px-1 flex items-center justify-center ring-2 ring-eggshell ${className}`}>
+        <span className={`bg-garden text-white text-[0.7rem] font-extrabold rounded-full min-w-5 h-5 px-1 flex items-center justify-center ring-2 ring-mint ${className}`}>
             {count}
         </span>
     );
@@ -197,7 +197,7 @@ export default function Navbar() {
         : [];
 
     const dropdownItemClass =
-        'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-cast-iron/80 hover:text-cast-iron hover:bg-cream rounded-xl transition-colors text-left';
+        'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-spruce/80 hover:text-spruce hover:bg-pistachio-soft rounded-xl transition-colors text-left';
 
     return (
         <>
@@ -227,10 +227,10 @@ export default function Navbar() {
                     <button
                         onClick={handleAddRecipe}
                         aria-current={pathname === '/add-recipe' ? 'page' : undefined}
-                        className="hidden md:inline-flex group items-center gap-2.5 rounded-full bg-cast-iron text-cream pl-1.5 pr-5 py-1.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(44,26,14,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+                        className="hidden md:inline-flex group items-center gap-2.5 rounded-full bg-garden text-white pl-1.5 pr-5 py-1.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(13,63,47,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                         data-extension-ignore="true"
                     >
-                        <span className="w-7 h-7 rounded-full bg-tomato text-white flex items-center justify-center transition-transform duration-300 group-hover:rotate-90">
+                        <span className="w-7 h-7 rounded-full bg-garden text-white flex items-center justify-center transition-transform duration-300 group-hover:rotate-90">
                             <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="none" aria-hidden="true">
                                 <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
                             </svg>
@@ -247,7 +247,7 @@ export default function Navbar() {
                     >
                         <button
                             onClick={() => setShowDropdown((s) => !s)}
-                            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-cast-iron/5 transition-colors"
+                            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-spruce/5 transition-colors"
                             aria-label="User menu"
                             aria-haspopup="menu"
                             aria-expanded={showDropdown}
@@ -257,8 +257,8 @@ export default function Navbar() {
                                 <Avatar photoURL={userProfile?.photoURL} initial={initial} size={36} />
                                 <CountBadge count={badgeCount} className="absolute -top-1.5 -right-1.5" />
                             </span>
-                            <span className="text-sm font-bold text-cast-iron max-w-[10rem] truncate">{displayName}</span>
-                            <svg viewBox="0 0 20 20" className={`w-3.5 h-3.5 text-cast-iron/60 transition-transform duration-200 ${showDropdown ? 'rotate-180' : ''}`} fill="none" aria-hidden="true">
+                            <span className="text-sm font-bold text-spruce max-w-[10rem] truncate">{displayName}</span>
+                            <svg viewBox="0 0 20 20" className={`w-3.5 h-3.5 text-spruce/60 transition-transform duration-200 ${showDropdown ? 'rotate-180' : ''}`} fill="none" aria-hidden="true">
                                 <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
                         </button>
@@ -273,29 +273,29 @@ export default function Navbar() {
                                     transition={{ duration: 0.18, ease: 'easeOut' }}
                                     data-extension-ignore="true"
                                 >
-                                    <div role="menu" className="paper-grain bg-eggshell rounded-2xl border border-cast-iron/10 shadow-[0_24px_48px_-20px_rgba(44,26,14,0.35)] p-2">
-                                        <div className="px-4 pt-3 pb-4 mb-1 border-b border-cast-iron/10">
-                                            <p className="font-display text-lg font-semibold text-cast-iron leading-tight truncate">{displayName}</p>
+                                    <div role="menu" className="paper-grain bg-mint rounded-2xl border border-spruce/10 shadow-[0_24px_48px_-20px_rgba(13,63,47,0.35)] p-2">
+                                        <div className="px-4 pt-3 pb-4 mb-1 border-b border-spruce/10">
+                                            <p className="font-display text-lg font-semibold text-spruce leading-tight truncate">{displayName}</p>
                                             {userProfile?.displayName && user.email && (
-                                                <p className="text-xs text-steel truncate mt-0.5">{user.email}</p>
+                                                <p className="text-xs text-moss truncate mt-0.5">{user.email}</p>
                                             )}
                                         </div>
                                         <Link role="menuitem" href={`/profile/${user.uid}`} className={dropdownItemClass} data-extension-ignore="true">
-                                            <i className="fa-solid fa-user w-4 text-center text-steel" aria-hidden="true" />
+                                            <i className="fa-solid fa-user w-4 text-center text-moss" aria-hidden="true" />
                                             Profile
                                         </Link>
                                         <Link role="menuitem" href={`/profile/${user.uid}?tab=friends`} className={dropdownItemClass} data-extension-ignore="true">
-                                            <i className="fa-solid fa-users w-4 text-center text-steel" aria-hidden="true" />
+                                            <i className="fa-solid fa-users w-4 text-center text-moss" aria-hidden="true" />
                                             Friends
                                         </Link>
                                         <Link role="menuitem" href={`/profile/${user.uid}?tab=notifications`} className={dropdownItemClass} data-extension-ignore="true">
-                                            <i className="fa-solid fa-bell w-4 text-center text-steel" aria-hidden="true" />
+                                            <i className="fa-solid fa-bell w-4 text-center text-moss" aria-hidden="true" />
                                             Notifications
                                             <CountBadge count={unreadNotificationCount} className="ml-auto ring-0" />
                                         </Link>
-                                        <div className="my-1.5 border-t border-cast-iron/10" />
+                                        <div className="my-1.5 border-t border-spruce/10" />
                                         <button role="menuitem" onClick={handleLogout} className={dropdownItemClass} data-extension-ignore="true">
-                                            <i className="fa-solid fa-right-from-bracket w-4 text-center text-steel" aria-hidden="true" />
+                                            <i className="fa-solid fa-right-from-bracket w-4 text-center text-moss" aria-hidden="true" />
                                             Sign out
                                         </button>
                                     </div>
@@ -306,7 +306,7 @@ export default function Navbar() {
 
                     {/* Menu toggle, mobile */}
                     <button
-                        className="md:hidden relative z-[110] w-11 h-11 -mr-1 rounded-full flex items-center justify-center text-cast-iron"
+                        className="md:hidden relative z-[110] w-11 h-11 -mr-1 rounded-full flex items-center justify-center text-spruce"
                         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                         aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
                         aria-expanded={mobileMenuOpen}
@@ -322,7 +322,7 @@ export default function Navbar() {
                     <AnimatePresence>
                         {mobileMenuOpen && (
                             <motion.div
-                                className="paper-grain fixed inset-0 bg-eggshell z-[100] flex flex-col overflow-y-auto md:hidden"
+                                className="paper-grain fixed inset-0 bg-mint z-[100] flex flex-col overflow-y-auto md:hidden"
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
@@ -332,13 +332,13 @@ export default function Navbar() {
                                 <div className="flex flex-col min-h-full px-6 pt-24 pb-10">
                                     <Link
                                         href={`/profile/${user.uid}`}
-                                        className="flex items-center gap-4 pb-6 mb-2 border-b-2 border-cast-iron"
+                                        className="flex items-center gap-4 pb-6 mb-2 border-b-2 border-spruce"
                                         onClick={() => setMobileMenuOpen(false)}
                                     >
                                         <Avatar photoURL={userProfile?.photoURL} initial={initial} size={52} />
                                         <span className="min-w-0">
-                                            <span className="block font-display text-2xl font-semibold text-cast-iron leading-tight truncate">{displayName}</span>
-                                            <span className="block text-sm text-steel">View your profile</span>
+                                            <span className="block font-display text-2xl font-semibold text-spruce leading-tight truncate">{displayName}</span>
+                                            <span className="block text-sm text-moss">View your profile</span>
                                         </span>
                                     </Link>
 
@@ -346,11 +346,11 @@ export default function Navbar() {
                                         {menuItems.map((item, i) => {
                                             const inner = (
                                                 <>
-                                                    <span className="font-display text-[2rem] leading-tight font-semibold text-cast-iron">{item.label}</span>
+                                                    <span className="font-display text-[2rem] leading-tight font-semibold text-spruce">{item.label}</span>
                                                     {item.count ? <CountBadge count={item.count} className="ml-auto ring-0" /> : null}
                                                 </>
                                             );
-                                            const cls = 'w-full flex items-center gap-3 py-4 border-b border-cast-iron/15 text-left';
+                                            const cls = 'w-full flex items-center gap-3 py-4 border-b border-spruce/15 text-left';
                                             return (
                                                 <motion.li
                                                     key={item.key}
@@ -374,7 +374,7 @@ export default function Navbar() {
 
                                     <button
                                         onClick={handleLogout}
-                                        className="mt-auto pt-10 self-start text-base font-bold text-steel hover:text-cast-iron"
+                                        className="mt-auto pt-10 self-start text-base font-bold text-moss hover:text-spruce"
                                         data-extension-ignore="true"
                                     >
                                         Sign out
@@ -388,13 +388,13 @@ export default function Navbar() {
                 <>
                     <Link
                         href="/login"
-                        className="text-sm font-bold text-cast-iron/70 hover:text-cast-iron px-2 py-2 transition-colors"
+                        className="text-sm font-bold text-spruce/70 hover:text-spruce px-2 py-2 transition-colors"
                     >
                         Sign in
                     </Link>
                     <Link
                         href="/signup"
-                        className="inline-flex items-center rounded-full bg-cast-iron text-cream px-5 py-2.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(44,26,14,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+                        className="inline-flex items-center rounded-full bg-garden text-white px-5 py-2.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(13,63,47,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                     >
                         Sign up
                     </Link>

@@ -32,24 +32,24 @@ export default function CookieConsent() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed z-50 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-cream border-2 border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] p-4 sm:p-5"
+          className="fixed z-50 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-pistachio-soft border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-4 sm:p-5"
         >
-          <p className="text-sm text-cast-iron leading-relaxed">
+          <p className="text-sm text-spruce leading-relaxed">
             <span className="font-bold">Cookies keep you signed in.</span> With your OK, Google Analytics also shows us how Syft gets used. No ads, ever.{' '}
-            <Link href="/cookie-preferences" className="font-bold underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-cast-iron">
+            <Link href="/cookie-preferences" className="font-bold underline decoration-garden decoration-2 underline-offset-4 hover:decoration-spruce">
               What we use
             </Link>
           </p>
           <div className="mt-3.5 flex items-center gap-4">
             <button
               onClick={() => choose('accepted')}
-              className="rounded-full bg-cast-iron text-cream px-5 py-2 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato"
+              className="rounded-full bg-garden text-white px-5 py-2 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
             >
               Sounds good
             </button>
             <button
               onClick={() => choose('essential')}
-              className="text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+              className="text-sm font-bold text-moss hover:text-spruce transition-colors"
             >
               Essentials only
             </button>

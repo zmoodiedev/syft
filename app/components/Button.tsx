@@ -14,10 +14,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-    primary: 'bg-light-green text-white hover:bg-light-green-600 active:bg-light-green-700',
-    secondary: 'bg-light-green text-white hover:bg-green active:bg-green',
-    outline: 'border-2 border-light-green text-light-green hover:bg-light-green hover:text-white active:bg-light-green active:text-white',
-    ghost: 'text-dark-green hover:text-light-green active:text-light-green'
+    primary: 'bg-garden text-white hover:bg-spruce active:bg-spruce',
+    secondary: 'bg-garden text-white hover:bg-spruce active:bg-spruce',
+    outline: 'border-2 border-garden text-garden hover:bg-garden hover:text-white active:bg-garden active:text-white',
+    ghost: 'text-dark-green hover:text-garden active:text-garden'
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

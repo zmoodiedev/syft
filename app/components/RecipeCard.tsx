@@ -42,10 +42,10 @@ function Photo({ recipe, priority }: { recipe: Recipe; priority: boolean }) {
       />
     );
   }
-  // No photo: a plain cream page with the recipe's initial, like a cookbook chapter opener.
+  // No photo: a plain soft green page with the recipe's initial, like a cookbook chapter opener.
   return (
-    <div className="absolute inset-0 bg-cream flex items-center justify-center" aria-hidden="true">
-      <span className="font-display font-semibold text-tomato/35 text-[5.5rem] leading-none select-none">
+    <div className="absolute inset-0 bg-pistachio-soft flex items-center justify-center" aria-hidden="true">
+      <span className="font-display font-semibold text-garden/35 text-[5.5rem] leading-none select-none">
         {recipe.name.trim().charAt(0).toUpperCase() || '?'}
       </span>
     </div>
@@ -60,7 +60,7 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
   const meta = recipeMetaLine(recipe);
   const categories = [...new Set(recipe.categories ?? [])].slice(0, 3).join(', ');
 
-  const frame = 'relative aspect-[4/3] overflow-hidden rounded-[6px] border border-cast-iron/10 bg-cream';
+  const frame = 'relative aspect-[4/3] overflow-hidden rounded-[6px] border border-spruce/10 bg-pistachio-soft';
 
   return (
     <motion.article
@@ -73,28 +73,28 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
         <div className="cursor-default" title="Reactivate Pro to open this recipe">
           <div className={frame}>
             <Photo recipe={recipe} priority={priority} />
-            <div className="absolute inset-0 bg-cast-iron/60 flex items-center justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-eggshell px-3 py-1.5 text-sm font-bold text-cast-iron">
+            <div className="absolute inset-0 bg-spruce/60 flex items-center justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-3 py-1.5 text-sm font-bold text-spruce">
                 <FiLock className="w-3.5 h-3.5" aria-hidden="true" />
                 Read only
               </span>
             </div>
           </div>
-          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron/50 line-clamp-2">
+          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-spruce/50 line-clamp-2">
             {recipe.name}
           </h3>
-          <p className="mt-1 text-sm text-steel">Reactivate Pro to open it.</p>
+          <p className="mt-1 text-sm text-moss">Reactivate Pro to open it.</p>
         </div>
       ) : (
         <Link
           href={`/recipes/${recipe.id}`}
-          className="group block rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+          className="group block rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
         >
-          <div className={`${frame} transition-shadow duration-300 group-hover:shadow-[0_24px_40px_-24px_rgba(44,26,14,0.5)]`}>
+          <div className={`${frame} transition-shadow duration-300 group-hover:shadow-[0_24px_40px_-24px_rgba(13,63,47,0.5)]`}>
             <Photo recipe={recipe} priority={priority} />
             {isOwner && isPrivate && (
               <span
-                className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-eggshell/95 px-2.5 py-1 text-xs font-bold text-cast-iron"
+                className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-mint/95 px-2.5 py-1 text-xs font-bold text-spruce"
                 title="Only you can see this"
               >
                 <FiLock className="w-3 h-3" aria-hidden="true" />
@@ -102,14 +102,14 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
               </span>
             )}
           </div>
-          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron line-clamp-2 decoration-tomato decoration-2 underline-offset-4 group-hover:underline">
+          <h3 className="mt-3 font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-spruce line-clamp-2 decoration-garden decoration-2 underline-offset-4 group-hover:underline">
             {recipe.name}
           </h3>
           {(meta || categories) && (
-            <p className="mt-1.5 text-sm text-steel line-clamp-1">
+            <p className="mt-1.5 text-sm text-moss line-clamp-1">
               {meta}
               {meta && categories && <span aria-hidden="true"> · </span>}
-              {categories && <span className="text-steel/80">{categories}</span>}
+              {categories && <span className="text-moss/80">{categories}</span>}
             </p>
           )}
         </Link>

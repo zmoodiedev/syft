@@ -36,21 +36,21 @@ export default function SaveToSyftPage() {
   });
 
   return (
-    <div className="bg-eggshell min-h-screen">
+    <div className="bg-mint min-h-screen">
       <div className="container mx-auto max-w-3xl px-6 pt-14 pb-24">
-        <motion.h1 {...fade(0)} className="font-display font-semibold text-cast-iron text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.02] tracking-[-0.03em]">
+        <motion.h1 {...fade(0)} className="font-display font-semibold text-spruce text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.02] tracking-[-0.03em]">
           Save recipes from any site in one click.
         </motion.h1>
-        <motion.p {...fade(1)} className="mt-4 text-lg text-steel leading-relaxed max-w-2xl">
+        <motion.p {...fade(1)} className="mt-4 text-lg text-moss leading-relaxed max-w-2xl">
           Some sites won&rsquo;t let Syft fetch their recipes. This button works on those too, because it reads the recipe
           straight from the page you already have open.
         </motion.p>
 
-        <motion.section {...fade(2)} aria-labelledby="install-title" className="mt-10 rounded-2xl bg-cream border-2 border-cast-iron/10 p-6 sm:p-8">
-          <h2 id="install-title" className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">Add it to your browser</h2>
-          <ol className="mt-4 space-y-3 text-cast-iron leading-relaxed list-decimal pl-5 marker:font-bold marker:text-tomato">
+        <motion.section {...fade(2)} aria-labelledby="install-title" className="mt-10 rounded-2xl bg-pistachio-soft border-2 border-spruce/10 p-6 sm:p-8">
+          <h2 id="install-title" className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em]">Add it to your browser</h2>
+          <ol className="mt-4 space-y-3 text-spruce leading-relaxed list-decimal pl-5 marker:font-bold marker:text-garden">
             <li>
-              Show your bookmarks bar. Press <kbd className="rounded-md bg-white border border-cast-iron/15 px-1.5 py-0.5 text-sm font-bold">{isMac ? '⌘ Shift B' : 'Ctrl Shift B'}</kbd> if it&rsquo;s hidden.
+              Show your bookmarks bar. Press <kbd className="rounded-md bg-white border border-spruce/15 px-1.5 py-0.5 text-sm font-bold">{isMac ? '⌘ Shift B' : 'Ctrl Shift B'}</kbd> if it&rsquo;s hidden.
             </li>
             <li>Drag this button up onto the bar.</li>
           </ol>
@@ -61,28 +61,28 @@ export default function SaveToSyftPage() {
               href="#"
               draggable
               onClick={e => { e.preventDefault(); setHint('Drag it onto your bookmarks bar. Clicking it here won’t do anything.'); }}
-              className="inline-flex cursor-grab items-center gap-2 rounded-full bg-cast-iron text-cream px-7 py-3.5 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] active:cursor-grabbing"
+              className="inline-flex cursor-grab items-center gap-2 rounded-full bg-garden text-white px-7 py-3.5 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] active:cursor-grabbing"
             >
               <FiBookmark className="w-5 h-5" aria-hidden="true" />
               Save to Syft
             </a>
-            <button type="button" onClick={copy} disabled={!code} className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+            <button type="button" onClick={copy} disabled={!code} className="text-sm font-bold text-moss hover:text-spruce transition-colors">
               Can&rsquo;t drag it? Copy the code
             </button>
           </div>
-          {hint && <p role="status" className="mt-4 text-sm text-cast-iron">{hint}</p>}
+          {hint && <p role="status" className="mt-4 text-sm text-spruce">{hint}</p>}
         </motion.section>
 
         <motion.section {...fade(3)} aria-labelledby="use-title" className="mt-10">
-          <h2 id="use-title" className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">Using it</h2>
-          <p className="mt-3 text-steel leading-relaxed">
-            Open a recipe, then click <span className="font-bold text-cast-iron">Save to Syft</span> in your bookmarks bar.
+          <h2 id="use-title" className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em]">Using it</h2>
+          <p className="mt-3 text-moss leading-relaxed">
+            Open a recipe, then click <span className="font-bold text-spruce">Save to Syft</span> in your bookmarks bar.
             Syft opens in a new tab with the recipe filled in, ready to check and save. Most big recipe sites label their
             recipes, so it&rsquo;s usually instant. If a site doesn&rsquo;t, we take the page text and sort it out for you.
           </p>
-          <p className="mt-3 text-steel leading-relaxed">
+          <p className="mt-3 text-moss leading-relaxed">
             Nothing is saved until you check it and hit save. On your phone, use{' '}
-            <Link href="/add-recipe" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Import a link</Link>{' '}
+            <Link href="/add-recipe" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Import a link</Link>{' '}
             instead. If a site won&rsquo;t let us in, you can paste the recipe there.
           </p>
         </motion.section>

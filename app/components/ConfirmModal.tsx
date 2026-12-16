@@ -24,7 +24,7 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <ModalShell isOpen={isOpen} onClose={onClose} title={title} busy={loading}>
-      <p className="mt-2 text-steel leading-relaxed">{message}</p>
+      <p className="mt-2 text-moss leading-relaxed">{message}</p>
       <div className="mt-6 flex gap-2.5">
         <button onClick={onClose} disabled={loading} className={modalCancel}>
           Cancel

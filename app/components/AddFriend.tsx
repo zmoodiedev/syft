@@ -84,9 +84,9 @@ export default function AddFriend() {
             onClose={() => setShowUpgradeModal(false)}
             reason="social_features"
         />
-        <div className="rounded-[6px] bg-cream border border-cast-iron/10 p-6 sm:p-8">
-            <h2 className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em] mb-1">Find a friend</h2>
-            <p className="text-sm text-steel mb-5">Search by name or email.</p>
+        <div className="rounded-[6px] bg-pistachio-soft border border-spruce/10 p-6 sm:p-8">
+            <h2 className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] mb-1">Find a friend</h2>
+            <p className="text-sm text-moss mb-5">Search by name or email.</p>
 
             <form
                 onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
@@ -99,34 +99,34 @@ export default function AddFriend() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Name or email"
-                    className="flex-1 min-w-0 bg-white border border-cast-iron/15 rounded-full py-3 px-5 text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
+                    className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                 />
                 <button
                     type="submit"
                     disabled={isSearching}
-                    className="inline-flex items-center justify-center rounded-full bg-cast-iron text-cream px-6 py-3 font-bold transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
+                    className="inline-flex items-center justify-center rounded-full bg-garden text-white px-6 py-3 font-bold transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
                 >
                     Search
                 </button>
             </form>
 
             {error && (
-                <div role="alert" className="mb-4 rounded-xl border-l-4 border-tomato bg-tomato/10 px-4 py-3 text-sm text-cast-iron">
+                <div role="alert" className="mb-4 rounded-xl border-l-4 border-paprika bg-paprika/10 px-4 py-3 text-sm text-spruce">
                     {error}
                 </div>
             )}
 
             <ul>
                 {isSearching && [...Array(3)].map((_, i) => (
-                    <li key={i} className="flex items-center gap-3 py-3 border-b border-cast-iron/10 animate-pulse">
-                        <div className="w-10 h-10 bg-cast-iron/10 rounded-full shrink-0" />
-                        <div className="w-32 h-4 bg-cast-iron/10 rounded-full" />
+                    <li key={i} className="flex items-center gap-3 py-3 border-b border-spruce/10 animate-pulse">
+                        <div className="w-10 h-10 bg-spruce/10 rounded-full shrink-0" />
+                        <div className="w-32 h-4 bg-spruce/10 rounded-full" />
                     </li>
                 ))}
 
                 {!isSearching && searchResults.map((result) => (
-                    <li key={result.id} className="flex items-center gap-3 py-3 border-b border-cast-iron/10">
-                        <div className="w-10 h-10 bg-tomato/15 rounded-full flex items-center justify-center overflow-hidden shrink-0">
+                    <li key={result.id} className="flex items-center gap-3 py-3 border-b border-spruce/10">
+                        <div className="w-10 h-10 bg-pistachio/70 rounded-full flex items-center justify-center overflow-hidden shrink-0">
                             {result.photoURL ? (
                                 <Image
                                     src={result.photoURL}
@@ -136,15 +136,15 @@ export default function AddFriend() {
                                     className="h-full w-full object-cover"
                                 />
                             ) : (
-                                <span className="font-display font-semibold text-tomato" aria-hidden="true">
+                                <span className="font-display font-semibold text-garden" aria-hidden="true">
                                     {result.displayName?.charAt(0).toUpperCase() || '?'}
                                 </span>
                             )}
                         </div>
-                        <p className="flex-1 min-w-0 font-bold text-cast-iron truncate">{result.displayName || 'No name'}</p>
+                        <p className="flex-1 min-w-0 font-bold text-spruce truncate">{result.displayName || 'No name'}</p>
                         <button
                             onClick={() => handleSendRequest(result.id)}
-                            className="shrink-0 inline-flex items-center rounded-full border-2 border-cast-iron/15 text-cast-iron px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-cast-iron/40"
+                            className="shrink-0 inline-flex items-center rounded-full border-2 border-spruce/15 text-spruce px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-spruce/40"
                         >
                             Add friend
                         </button>
@@ -153,7 +153,7 @@ export default function AddFriend() {
             </ul>
 
             {!isSearching && searchResults.length === 0 && searchQuery && hasSearched && !error && (
-                <p className="text-sm text-steel">Nobody matches &quot;{searchQuery}&quot;.</p>
+                <p className="text-sm text-moss">Nobody matches &quot;{searchQuery}&quot;.</p>
             )}
         </div>
         </>

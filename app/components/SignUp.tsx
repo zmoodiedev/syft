@@ -61,14 +61,14 @@ export default function SignUp() {
         <div className="relative w-full">
 
             {error && (
-                <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+                <div className="mb-6 p-3 bg-paprika/10 border border-paprika/30 rounded-lg text-paprika-deep text-sm">
                     {error}
                 </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-cast-iron mb-1.5">
+                    <label htmlFor="email" className="block text-sm font-medium text-spruce mb-1.5">
                         Email
                     </label>
                     <input
@@ -76,12 +76,12 @@ export default function SignUp() {
                         id="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="border border-gray-200 rounded-xl w-full py-3 px-4 text-cast-iron leading-tight focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
+                        className="border border-spruce/15 rounded-xl w-full py-3 px-4 text-spruce leading-tight focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                         required
                     />
                 </div>
                 <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-cast-iron mb-1.5">
+                    <label htmlFor="password" className="block text-sm font-medium text-spruce mb-1.5">
                         Password
                     </label>
                     <input
@@ -89,12 +89,12 @@ export default function SignUp() {
                         id="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="border border-gray-200 rounded-xl w-full py-3 px-4 text-cast-iron leading-tight focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
+                        className="border border-spruce/15 rounded-xl w-full py-3 px-4 text-spruce leading-tight focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                         required
                     />
                 </div>
                 <div>
-                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-cast-iron mb-1.5">
+                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-spruce mb-1.5">
                         Confirm Password
                     </label>
                     <input
@@ -102,13 +102,13 @@ export default function SignUp() {
                         id="confirmPassword"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="border border-gray-200 rounded-xl w-full py-3 px-4 text-cast-iron leading-tight focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
+                        className="border border-spruce/15 rounded-xl w-full py-3 px-4 text-spruce leading-tight focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                         required
                     />
                 </div>
                 <button
                     type="submit"
-                    className="w-full bg-light-green text-white py-3 px-4 rounded-xl font-semibold hover:bg-green transition-colors"
+                    className="w-full bg-garden text-white py-3 px-4 rounded-xl font-semibold hover:bg-spruce transition-colors"
                 >
                     Create Account
                 </button>
@@ -117,16 +117,16 @@ export default function SignUp() {
             <div className="mt-6">
                 <div className="relative">
                     <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-gray-200"></div>
+                        <div className="w-full border-t border-spruce/15"></div>
                     </div>
                     <div className="relative flex justify-center text-sm">
-                        <span className="px-3 bg-white text-steel">Or continue with</span>
+                        <span className="px-3 bg-white text-moss">Or continue with</span>
                     </div>
                 </div>
                 <div className="mt-6">
                     <button
                         onClick={handleGoogleSignUp}
-                        className="w-full flex items-center justify-center bg-white border border-gray-200 text-cast-iron py-3 px-4 rounded-xl focus:outline-none hover:bg-gray-50 transition-all"
+                        className="w-full flex items-center justify-center bg-white border border-spruce/15 text-spruce py-3 px-4 rounded-xl focus:outline-none hover:bg-mint transition-all"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" className="mr-2">
                             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

@@ -28,7 +28,7 @@ export default function LoginPage() {
                 >
                     <AuthHeading title="Welcome back." lede="Sign in to get to your cookbook." />
                     <SignIn />
-                    <p className="mt-8 text-sm text-steel">
+                    <p className="mt-8 text-sm text-moss">
                         New to Syft? <TextLink href="/signup">Create an account</TextLink>
                     </p>
                 </motion.div>

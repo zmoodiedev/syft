@@ -37,8 +37,8 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
         toastOptions={{
           style: {
             background: '#FFFFFF',
-            color: '#2C1A0E',
-            boxShadow: '0 8px 24px rgba(44, 26, 14, 0.12)',
+            color: 'var(--color-spruce)',
+            boxShadow: '0 8px 24px rgba(13,63,47, 0.12)',
             padding: '12px 16px',
             borderRadius: '14px',
             fontSize: '14px',
@@ -46,22 +46,22 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
           },
           success: {
             style: {
-              background: '#6B9E78',
+              background: 'var(--color-garden)',
               color: 'white',
             },
             iconTheme: {
               primary: 'white',
-              secondary: '#6B9E78',
+              secondary: 'var(--color-garden)',
             },
           },
           error: {
             style: {
-              background: '#D4883A',
+              background: 'var(--color-paprika-deep)',
               color: 'white',
             },
             iconTheme: {
               primary: 'white',
-              secondary: '#D4883A',
+              secondary: 'var(--color-paprika-deep)',
             },
           },
           duration: 4000,

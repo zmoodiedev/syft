@@ -28,7 +28,7 @@ const reveal = {
 
 export default function WhoWeAre() {
   return (
-    <div className="paper-grain bg-eggshell">
+    <div className="paper-grain bg-mint">
 
       {/* Header */}
       <div className="container mx-auto max-w-7xl px-6 pt-20 lg:pt-28 pb-20 lg:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
@@ -36,7 +36,7 @@ export default function WhoWeAre() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="lg:col-span-7 font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-[-0.035em]"
+          className="lg:col-span-7 font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-[-0.035em]"
         >
           Built out of
           <br />
@@ -46,25 +46,25 @@ export default function WhoWeAre() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="lg:col-span-4 lg:col-start-9 text-lg text-steel leading-relaxed"
+          className="lg:col-span-4 lg:col-start-9 text-lg text-moss leading-relaxed"
         >
           Syft started as a personal project. The question was simple: why is saving a recipe so annoying?
         </motion.p>
       </div>
 
       {/* The story */}
-      <section className="bg-cream border-y border-cast-iron/10">
+      <section className="bg-pistachio-soft border-y border-spruce/10">
         <div className="container mx-auto max-w-7xl px-6 py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           <motion.h2
             {...reveal}
-            className="lg:col-span-4 lg:sticky lg:top-28 font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
+            className="lg:col-span-4 lg:sticky lg:top-28 font-display font-semibold text-spruce text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
           >
             You know the drill.
           </motion.h2>
           <motion.div
             {...reveal}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-7 lg:col-start-6 space-y-6 text-lg lg:text-xl text-steel leading-relaxed"
+            className="lg:col-span-7 lg:col-start-6 space-y-6 text-lg lg:text-xl text-moss leading-relaxed"
           >
             <p>
               You find a recipe, click the link, scroll past 800 words about someone&apos;s trip to Tuscany,
@@ -75,7 +75,7 @@ export default function WhoWeAre() {
               There are other recipe apps. Most are cluttered, slow, or gated behind prices that don&apos;t
               feel worth it. None of them felt right.
             </p>
-            <p className="text-cast-iron">
+            <p className="text-spruce">
               So we built Syft. One developer, one side project that got a bit out of hand, and a goal to
               make cooking from recipes actually pleasant.
             </p>
@@ -87,11 +87,11 @@ export default function WhoWeAre() {
       <section className="container mx-auto max-w-7xl px-6 py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         <motion.h2
           {...reveal}
-          className="lg:col-span-4 font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
+          className="lg:col-span-4 font-display font-semibold text-spruce text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
         >
           What we stand for
         </motion.h2>
-        <ul className="lg:col-span-7 lg:col-start-6 border-t-2 border-cast-iron">
+        <ul className="lg:col-span-7 lg:col-start-6 border-t-2 border-spruce">
           {principles.map((p, i) => (
             <motion.li
               key={p.title}
@@ -99,10 +99,10 @@ export default function WhoWeAre() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.6, delay: i * 0.1 }}
-              className="border-b border-cast-iron/15 py-8 grid grid-cols-1 sm:grid-cols-[13rem_1fr] gap-3 sm:gap-8"
+              className="border-b border-spruce/15 py-8 grid grid-cols-1 sm:grid-cols-[13rem_1fr] gap-3 sm:gap-8"
             >
-              <h3 className="font-display text-2xl font-semibold text-cast-iron leading-tight">{p.title}</h3>
-              <p className="text-steel leading-relaxed">{p.body}</p>
+              <h3 className="font-display text-2xl font-semibold text-spruce leading-tight">{p.title}</h3>
+              <p className="text-moss leading-relaxed">{p.body}</p>
             </motion.li>
           ))}
         </ul>
@@ -112,7 +112,7 @@ export default function WhoWeAre() {
       <section className="container mx-auto max-w-7xl px-6 pb-24 lg:pb-32">
         <motion.div
           {...reveal}
-          className="flex flex-col sm:flex-row items-center sm:items-end gap-8 sm:gap-12 border-t border-cast-iron/15 pt-12"
+          className="flex flex-col sm:flex-row items-center sm:items-end gap-8 sm:gap-12 border-t border-spruce/15 pt-12"
         >
           <Image
             src="/images/branding/chef_ollie.png"
@@ -120,13 +120,13 @@ export default function WhoWeAre() {
             width={776}
             height={903}
             sizes="160px"
-            className="w-32 sm:w-40 h-auto shrink-0 drop-shadow-[0_14px_16px_rgba(44,26,14,0.2)]"
+            className="w-32 sm:w-40 h-auto shrink-0 drop-shadow-[0_14px_16px_rgba(13,63,47,0.2)]"
           />
           <div className="text-center sm:text-left pb-2">
-            <p className="font-display text-2xl lg:text-3xl font-semibold text-cast-iron leading-snug mb-4 max-w-xl text-balance">
+            <p className="font-display text-2xl lg:text-3xl font-semibold text-spruce leading-snug mb-4 max-w-xl text-balance">
               Ideas, bugs, or a recipe Syft couldn&apos;t read?
             </p>
-            <Link href="/contact" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-[6px] hover:decoration-[3px]">
+            <Link href="/contact" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-[6px] hover:decoration-[3px]">
               Tell us
             </Link>
           </div>

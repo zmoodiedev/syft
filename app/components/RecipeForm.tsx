@@ -130,12 +130,12 @@ const autoSize = (el: HTMLTextAreaElement | null) => {
 };
 
 const fieldClass =
-  'w-full bg-white border border-cast-iron/15 rounded-xl py-2.5 px-3.5 text-cast-iron placeholder:text-steel/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors';
+  'w-full bg-white border border-spruce/15 rounded-xl py-2.5 px-3.5 text-spruce placeholder:text-moss/50 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
 
 const rowInputClass =
-  'flex-1 min-w-0 bg-transparent rounded-lg px-2 text-cast-iron placeholder:text-steel/45 ' +
-  'focus:outline-none focus:bg-white focus:ring-2 focus:ring-light-green/25 transition-colors';
+  'flex-1 min-w-0 bg-transparent rounded-lg px-2 text-spruce placeholder:text-moss/45 ' +
+  'focus:outline-none focus:bg-white focus:ring-2 focus:ring-garden/25 transition-colors';
 
 const showOnRowHover =
   'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-70';
@@ -560,7 +560,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
   const dropLine = (key: string) => (
     <li key={key} aria-hidden="true" className="relative h-0 list-none">
-      <span className="absolute inset-x-0 -top-px h-[3px] rounded-full bg-tomato" />
+      <span className="absolute inset-x-0 -top-px h-[3px] rounded-full bg-garden" />
     </li>
   );
 
@@ -579,7 +579,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
         <button
           type="button"
           aria-label="Drag to reorder, or use the arrow keys"
-          className={`shrink-0 w-7 h-9 flex items-center justify-center text-steel/60 hover:text-cast-iron cursor-grab active:cursor-grabbing touch-none rounded-md transition-opacity ${showOnRowHover}`}
+          className={`shrink-0 w-7 h-9 flex items-center justify-center text-moss/60 hover:text-spruce cursor-grab active:cursor-grabbing touch-none rounded-md transition-opacity ${showOnRowHover}`}
           onPointerDown={e => onDragStart(e, listType, idx)}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
@@ -598,7 +598,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
           type="button"
           aria-label={label}
           onClick={() => removeAt(listType, idx)}
-          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-steel hover:text-tomato hover:bg-tomato/10 transition-all ${showOnRowHover}`}
+          className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-moss hover:text-garden hover:bg-pistachio/50 transition-all ${showOnRowHover}`}
         >
           <FiX className="w-4 h-4" />
         </button>
@@ -606,7 +606,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
       if (block.type === 'section') {
         rows.push(
-          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 pt-6 pb-1 border-b-2 border-cast-iron/20 ${isSource ? 'opacity-40' : ''}`}>
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 pt-6 pb-1 border-b-2 border-spruce/20 ${isSource ? 'opacity-40' : ''}`}>
             {handle}
             <input
               data-focus-id={block.id}
@@ -626,7 +626,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
       if (listType === 'ingredients') {
         const value = ingredientText[block.id] ?? formatIngredient(block as ItemIngredient);
         rows.push(
-          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 border-b border-cast-iron/10 ${isSource ? 'opacity-40' : ''}`}>
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 border-b border-spruce/10 ${isSource ? 'opacity-40' : ''}`}>
             {handle}
             <input
               data-focus-id={block.id}
@@ -647,9 +647,9 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
       step += 1;
       const text = (block as ItemStep).text;
       rows.push(
-        <li key={block.id} data-block-row className={`group/row flex items-start gap-1 border-b border-cast-iron/10 ${isSource ? 'opacity-40' : ''}`}>
+        <li key={block.id} data-block-row className={`group/row flex items-start gap-1 border-b border-spruce/10 ${isSource ? 'opacity-40' : ''}`}>
           <span className="mt-1.5">{handle}</span>
-          <span className="shrink-0 w-7 pt-2.5 text-right font-display text-xl font-semibold text-tomato tabular-nums select-none" aria-hidden="true">
+          <span className="shrink-0 w-7 pt-2.5 text-right font-display text-xl font-semibold text-garden tabular-nums select-none" aria-hidden="true">
             {step}
           </span>
           <textarea
@@ -671,24 +671,24 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
     if (isTarget(blocks.length)) rows.push(dropLine('drop-last'));
 
-    return <ul data-block-list className="border-t-2 border-cast-iron">{rows}</ul>;
+    return <ul data-block-list className="border-t-2 border-spruce">{rows}</ul>;
   };
 
   const listFooter = (listType: ListType) => (
     <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-      <button type="button" onClick={() => addAt(listType, 'item')} className="inline-flex items-center gap-1.5 font-bold text-cast-iron hover:text-green transition-colors">
+      <button type="button" onClick={() => addAt(listType, 'item')} className="inline-flex items-center gap-1.5 font-bold text-spruce hover:text-spruce transition-colors">
         <FiPlus className="w-4 h-4" aria-hidden="true" />
         {listType === 'ingredients' ? 'Add ingredient' : 'Add step'}
       </button>
-      <button type="button" onClick={() => addAt(listType, 'section')} className="inline-flex items-center gap-1.5 font-bold text-steel hover:text-cast-iron transition-colors">
+      <button type="button" onClick={() => addAt(listType, 'section')} className="inline-flex items-center gap-1.5 font-bold text-moss hover:text-spruce transition-colors">
         <FiPlus className="w-4 h-4" aria-hidden="true" />
         Add a section
       </button>
     </div>
   );
 
-  const sectionTitle = 'font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em]';
-  const asideTitle = 'font-display font-semibold text-cast-iron text-xl tracking-[-0.01em] mb-3';
+  const sectionTitle = 'font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em]';
+  const asideTitle = 'font-display font-semibold text-spruce text-xl tracking-[-0.01em] mb-3';
   const label = isSubmitting ? 'Saving...' : submitButtonText || (isEditMode ? 'Save changes' : 'Save recipe');
   const nameError = !!errors.name;
   const nameField = register('name', { required: true, validate: v => !!v.trim() });
@@ -715,8 +715,8 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 autoComplete="off"
                 placeholder="Name this recipe"
                 aria-invalid={nameError}
-                className={`block w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-cast-iron text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-cast-iron/25 focus:outline-none transition-colors resize-none overflow-hidden ${
-                  nameError ? 'border-tomato' : 'border-cast-iron/15 focus:border-tomato'
+                className={`block w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-spruce text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-spruce/25 focus:outline-none transition-colors resize-none overflow-hidden ${
+                  nameError ? 'border-paprika' : 'border-spruce/15 focus:border-garden'
                 }`}
                 {...nameField}
                 ref={el => { nameField.ref(el); nameRef.current = el; }}
@@ -728,19 +728,19 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 }}
                 onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
               />
-              {nameError && <p className="mt-2 text-sm font-bold text-tomato">Give it a name.</p>}
+              {nameError && <p className="mt-2 text-sm font-bold text-paprika-deep">Give it a name.</p>}
 
               <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5 max-w-xl">
                 <div>
-                  <label htmlFor="prepTime" className="block text-sm font-bold text-cast-iron mb-1.5">Prep</label>
+                  <label htmlFor="prepTime" className="block text-sm font-bold text-spruce mb-1.5">Prep</label>
                   <input id="prepTime" type="text" placeholder="15 min" className={fieldClass} {...register('prepTime')} />
                 </div>
                 <div>
-                  <label htmlFor="cookTime" className="block text-sm font-bold text-cast-iron mb-1.5">Cook</label>
+                  <label htmlFor="cookTime" className="block text-sm font-bold text-spruce mb-1.5">Cook</label>
                   <input id="cookTime" type="text" placeholder="30 min" className={fieldClass} {...register('cookTime')} />
                 </div>
                 <div>
-                  <label htmlFor="servings" className="block text-sm font-bold text-cast-iron mb-1.5">Serves</label>
+                  <label htmlFor="servings" className="block text-sm font-bold text-spruce mb-1.5">Serves</label>
                   <input id="servings" type="text" inputMode="text" placeholder="4" className={fieldClass} {...register('servings')} />
                 </div>
               </div>
@@ -749,20 +749,20 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
             <section id="ingredients-section" aria-labelledby="ingredients-h" className="scroll-mt-28">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 mb-4">
                 <h2 id="ingredients-h" className={sectionTitle}>Ingredients</h2>
-                <p className="text-sm text-steel">Type them how you&apos;d write them. Paste a list to add them all.</p>
+                <p className="text-sm text-moss">Type them how you&apos;d write them. Paste a list to add them all.</p>
               </div>
               {renderList('ingredients')}
-              {showIngredientsError && <p role="alert" className="mt-3 text-sm font-bold text-tomato">Add at least one ingredient.</p>}
+              {showIngredientsError && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one ingredient.</p>}
               {listFooter('ingredients')}
             </section>
 
             <section id="method-section" aria-labelledby="method-h" className="scroll-mt-28">
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 mb-4">
                 <h2 id="method-h" className={sectionTitle}>Method</h2>
-                <p className="text-sm text-steel">Enter starts the next step. Shift + Enter for a new line.</p>
+                <p className="text-sm text-moss">Enter starts the next step. Shift + Enter for a new line.</p>
               </div>
               {renderList('instructions')}
-              {showStepsError && <p role="alert" className="mt-3 text-sm font-bold text-tomato">Add at least one step.</p>}
+              {showStepsError && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one step.</p>}
               {listFooter('instructions')}
             </section>
           </div>
@@ -780,7 +780,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 className="relative"
               >
                 {imageUrl && !imageBroken ? (
-                  <div className={`relative aspect-[4/3] rounded-2xl overflow-hidden bg-cream border transition-colors ${photoDragOver ? 'border-tomato' : 'border-cast-iron/10'}`}>
+                  <div className={`relative aspect-[4/3] rounded-2xl overflow-hidden bg-pistachio-soft border transition-colors ${photoDragOver ? 'border-garden' : 'border-spruce/10'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={imageUrl} alt="Recipe photo" className="w-full h-full object-cover" onError={() => setImageBroken(true)} />
                   </div>
@@ -790,19 +790,19 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
                     className={`w-full aspect-[4/3] rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 px-6 text-center transition-colors ${
-                      photoDragOver ? 'border-tomato bg-tomato/5' : 'border-cast-iron/20 bg-white/60 hover:border-cast-iron/40 hover:bg-white'
+                      photoDragOver ? 'border-garden bg-pistachio/30' : 'border-spruce/20 bg-white/60 hover:border-spruce/40 hover:bg-white'
                     }`}
                   >
-                    <span className="w-12 h-12 rounded-full bg-tomato/15 text-tomato flex items-center justify-center mb-1">
+                    <span className="w-12 h-12 rounded-full bg-pistachio/70 text-garden flex items-center justify-center mb-1">
                       <FiCamera className="w-5 h-5" aria-hidden="true" />
                     </span>
-                    <span className="font-bold text-cast-iron">{imageBroken ? 'That image didn’t load' : 'Add a photo'}</span>
-                    <span className="text-sm text-steel">{imageBroken ? 'Try another one.' : 'Drop one here, or tap to choose.'}</span>
+                    <span className="font-bold text-spruce">{imageBroken ? 'That image didn’t load' : 'Add a photo'}</span>
+                    <span className="text-sm text-moss">{imageBroken ? 'Try another one.' : 'Drop one here, or tap to choose.'}</span>
                   </button>
                 )}
                 {isUploading && (
-                  <div className="absolute inset-0 rounded-2xl bg-eggshell/80 flex items-center justify-center gap-2 text-sm font-bold text-cast-iron">
-                    <span className="inline-block w-4 h-4 border-2 border-cast-iron border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                  <div className="absolute inset-0 rounded-2xl bg-mint/80 flex items-center justify-center gap-2 text-sm font-bold text-spruce">
+                    <span className="inline-block w-4 h-4 border-2 border-spruce border-t-transparent rounded-full animate-spin" aria-hidden="true" />
                     Uploading...
                   </div>
                 )}
@@ -810,12 +810,12 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                 {imageUrl && !imageBroken && (
                   <>
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="font-bold text-cast-iron hover:text-green transition-colors">Replace</button>
-                    <button type="button" onClick={() => { setImageUrl(''); setImageBroken(false); edited(); }} className="font-bold text-steel hover:text-tomato transition-colors">Remove</button>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="font-bold text-spruce hover:text-spruce transition-colors">Replace</button>
+                    <button type="button" onClick={() => { setImageUrl(''); setImageBroken(false); edited(); }} className="font-bold text-moss hover:text-garden transition-colors">Remove</button>
                   </>
                 )}
                 {!showImageLink && (
-                  <button type="button" onClick={() => setShowImageLink(true)} className="font-bold text-steel hover:text-cast-iron transition-colors">Use an image link</button>
+                  <button type="button" onClick={() => setShowImageLink(true)} className="font-bold text-moss hover:text-spruce transition-colors">Use an image link</button>
                 )}
               </div>
               {showImageLink && (
@@ -831,7 +831,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     placeholder="https://..."
                     className={`${fieldClass} flex-1 min-w-0`}
                   />
-                  <button type="button" onClick={applyPhotoLink} className="shrink-0 rounded-xl border-2 border-cast-iron/15 px-4 font-bold text-cast-iron hover:border-cast-iron/40 transition-colors">Use</button>
+                  <button type="button" onClick={applyPhotoLink} className="shrink-0 rounded-xl border-2 border-spruce/15 px-4 font-bold text-spruce hover:border-spruce/40 transition-colors">Use</button>
                 </div>
               )}
             </section>
@@ -840,7 +840,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               <h2 id="categories-h" className={asideTitle}>Categories</h2>
               {isLoadingCategories ? (
                 <div className="flex flex-wrap gap-2" aria-hidden="true">
-                  {[64, 52, 60, 56, 70].map((w, i) => <span key={i} className="h-9 rounded-full bg-cast-iron/10 animate-pulse" style={{ width: w }} />)}
+                  {[64, 52, 60, 56, 70].map((w, i) => <span key={i} className="h-9 rounded-full bg-spruce/10 animate-pulse" style={{ width: w }} />)}
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -853,7 +853,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                         onClick={() => toggleCategory(category)}
                         aria-pressed={on}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold border transition-colors ${
-                          on ? 'bg-cast-iron text-cream border-cast-iron' : 'bg-white text-cast-iron border-cast-iron/15 hover:border-cast-iron/40'
+                          on ? 'bg-garden text-white border-spruce' : 'bg-white text-spruce border-spruce/15 hover:border-spruce/40'
                         }`}
                       >
                         {on && <FiCheck className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -862,7 +862,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     );
                   })}
                   {showNewCategory ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-light-green pl-3.5 pr-1 py-0.5 focus-within:ring-2 focus-within:ring-light-green/25">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-garden pl-3.5 pr-1 py-0.5 focus-within:ring-2 focus-within:ring-garden/25">
                       <label htmlFor="newCategory" className="sr-only">New category</label>
                       <input
                         id="newCategory"
@@ -875,9 +875,9 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                         }}
                         onBlur={() => { if (!newCategory.trim()) setShowNewCategory(false); }}
                         placeholder="New category"
-                        className="w-32 bg-transparent text-sm font-bold text-cast-iron placeholder:text-steel/50 focus:outline-none"
+                        className="w-32 bg-transparent text-sm font-bold text-spruce placeholder:text-moss/50 focus:outline-none"
                       />
-                      <button type="button" onClick={handleAddNewCategory} aria-label="Add category" className="w-7 h-7 rounded-full flex items-center justify-center bg-cast-iron text-cream">
+                      <button type="button" onClick={handleAddNewCategory} aria-label="Add category" className="w-7 h-7 rounded-full flex items-center justify-center bg-garden text-white">
                         <FiPlus className="w-3.5 h-3.5" />
                       </button>
                     </span>
@@ -885,7 +885,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     <button
                       type="button"
                       onClick={() => setShowNewCategory(true)}
-                      className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-bold text-steel border border-dashed border-cast-iron/25 hover:text-cast-iron hover:border-cast-iron/50 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-bold text-moss border border-dashed border-spruce/25 hover:text-spruce hover:border-spruce/50 transition-colors"
                     >
                       <FiPlus className="w-3.5 h-3.5" aria-hidden="true" /> New
                     </button>
@@ -896,12 +896,12 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
             <fieldset>
               <legend className={asideTitle}>Who can see it</legend>
-              <div className="border-t border-cast-iron/15">
+              <div className="border-t border-spruce/15">
                 {([
                   { id: 'friends', title: 'Friends', note: 'Your friends can see it on your profile.' },
                   { id: 'private', title: 'Just me', note: 'Only you can see it.' },
                 ]).map(opt => (
-                  <label key={opt.id} className="flex items-start gap-3 py-3 border-b border-cast-iron/15 cursor-pointer">
+                  <label key={opt.id} className="flex items-start gap-3 py-3 border-b border-spruce/15 cursor-pointer">
                     <input
                       type="radio"
                       name="visibility"
@@ -912,15 +912,15 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     />
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tomato ${
-                        visibility === opt.id ? 'border-cast-iron' : 'border-cast-iron/30'
+                      className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-garden ${
+                        visibility === opt.id ? 'border-spruce' : 'border-spruce/30'
                       }`}
                     >
-                      {visibility === opt.id && <span className="w-2.5 h-2.5 rounded-full bg-tomato" />}
+                      {visibility === opt.id && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
                     </span>
                     <span>
-                      <span className="block font-bold text-cast-iron leading-tight">{opt.title}</span>
-                      <span className="block text-sm text-steel">{opt.note}</span>
+                      <span className="block font-bold text-spruce leading-tight">{opt.title}</span>
+                      <span className="block text-sm text-moss">{opt.note}</span>
                     </span>
                   </label>
                 ))}
@@ -952,28 +952,28 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
                 transition={{ duration: 0.2 }}
-                className="inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 px-3.5 py-1.5 text-sm whitespace-nowrap shadow-[0_10px_24px_-14px_rgba(44,26,14,0.4)]"
+                className="inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur border border-spruce/10 px-3.5 py-1.5 text-sm whitespace-nowrap shadow-[0_10px_24px_-14px_rgba(13,63,47,0.4)]"
               >
                 {submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? (
-                  <><span className="w-2 h-2 rounded-full bg-tomato" aria-hidden="true" /><span className="font-bold text-tomato">A few things are missing.</span></>
+                  <><span className="w-2 h-2 rounded-full bg-paprika" aria-hidden="true" /><span className="font-bold text-paprika-deep">A few things are missing.</span></>
                 ) : (
-                  <><span className="w-2 h-2 rounded-full bg-tomato" aria-hidden="true" /><span className="text-steel">Not saved yet</span></>
+                  <><span className="w-2 h-2 rounded-full bg-garden" aria-hidden="true" /><span className="text-moss">Not saved yet</span></>
                 )}
               </motion.p>
             ) : null}
           </AnimatePresence>
-          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] pl-5 pr-2 py-2">
+          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] pl-5 pr-2 py-2">
             {onCancel && (
-              <button type="button" onClick={onCancel} className="px-2 font-bold text-steel hover:text-cast-iron transition-colors">
+              <button type="button" onClick={onCancel} className="px-2 font-bold text-moss hover:text-spruce transition-colors">
                 Cancel
               </button>
             )}
             <button
               type="submit"
               disabled={isSubmitting || isUploading}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold whitespace-nowrap transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold whitespace-nowrap transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
             >
-              {isSubmitting && <span className="inline-block w-4 h-4 border-2 border-cream border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+              {isSubmitting && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
               {label}
             </button>
           </div>

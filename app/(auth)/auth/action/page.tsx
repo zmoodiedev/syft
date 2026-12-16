@@ -26,7 +26,7 @@ function badLinkReason(err: unknown): 'expired' | 'used' | 'unknown' {
 }
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream py-3.5 px-8 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white py-3.5 px-8 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
 function Action() {
   const params = useSearchParams();
@@ -85,7 +85,7 @@ function Action() {
 
   if (state.kind === 'loading') {
     return (
-      <div className="flex items-center gap-3 text-steel" role="status">
+      <div className="flex items-center gap-3 text-moss" role="status">
         <Spinner light={false} /> Checking your link...
       </div>
     );
@@ -96,7 +96,7 @@ function Action() {
       <>
         <AuthHeading
           title="Pick a new password."
-          lede={<>For <span className="font-bold text-cast-iron">{state.email}</span>.</>}
+          lede={<>For <span className="font-bold text-spruce">{state.email}</span>.</>}
         />
         {error && <Notice>{error}</Notice>}
         <form onSubmit={savePassword} className="space-y-5">
@@ -142,7 +142,7 @@ function Action() {
       {isReset ? (
         <Link href="/forgot-password" className={pillInk}>Send a new link</Link>
       ) : (
-        <p className="text-steel">
+        <p className="text-moss">
           Sign in and we&apos;ll send you a fresh one. Already confirmed? You can just <TextLink href="/login">sign in</TextLink>.
         </p>
       )}

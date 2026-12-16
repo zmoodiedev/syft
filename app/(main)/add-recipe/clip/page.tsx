@@ -19,26 +19,26 @@ function Scaffold({ title, children }: { title: string; children: React.ReactNod
     <div role="status" aria-live="polite">
       <div className="flex items-center gap-3">
         <Spinner light={false} />
-        <h1 className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.25rem)] leading-tight tracking-[-0.02em]">{title}</h1>
+        <h1 className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.25rem)] leading-tight tracking-[-0.02em]">{title}</h1>
       </div>
-      <p className="mt-2 text-steel">{children}</p>
+      <p className="mt-2 text-moss">{children}</p>
       <div className="mt-10 space-y-8 animate-pulse" aria-hidden="true">
-        <div className="h-12 rounded-xl bg-cast-iron/[0.07]" />
+        <div className="h-12 rounded-xl bg-spruce/[0.07]" />
         <div className="grid grid-cols-3 gap-4">
-          <div className="h-12 rounded-xl bg-cast-iron/[0.07]" />
-          <div className="h-12 rounded-xl bg-cast-iron/[0.07]" />
-          <div className="h-12 rounded-xl bg-cast-iron/[0.07]" />
+          <div className="h-12 rounded-xl bg-spruce/[0.07]" />
+          <div className="h-12 rounded-xl bg-spruce/[0.07]" />
+          <div className="h-12 rounded-xl bg-spruce/[0.07]" />
         </div>
         <div className="space-y-3">
-          <div className="h-4 w-32 rounded-full bg-cast-iron/[0.07]" />
-          <div className="h-10 rounded-xl bg-cast-iron/[0.07]" />
-          <div className="h-10 rounded-xl bg-cast-iron/[0.07]" />
-          <div className="h-10 w-4/5 rounded-xl bg-cast-iron/[0.07]" />
+          <div className="h-4 w-32 rounded-full bg-spruce/[0.07]" />
+          <div className="h-10 rounded-xl bg-spruce/[0.07]" />
+          <div className="h-10 rounded-xl bg-spruce/[0.07]" />
+          <div className="h-10 w-4/5 rounded-xl bg-spruce/[0.07]" />
         </div>
         <div className="space-y-3">
-          <div className="h-4 w-28 rounded-full bg-cast-iron/[0.07]" />
-          <div className="h-20 rounded-xl bg-cast-iron/[0.07]" />
-          <div className="h-20 rounded-xl bg-cast-iron/[0.07]" />
+          <div className="h-4 w-28 rounded-full bg-spruce/[0.07]" />
+          <div className="h-20 rounded-xl bg-spruce/[0.07]" />
+          <div className="h-20 rounded-xl bg-spruce/[0.07]" />
         </div>
       </div>
     </div>
@@ -133,15 +133,15 @@ export default function ClipPage() {
   } else if (clip === undefined || reading) {
     content = (
       <Scaffold title="Reading the recipe.">
-        {host ? <>Pulling it from <span className="font-bold text-cast-iron break-all">{host}</span>. </> : null}
+        {host ? <>Pulling it from <span className="font-bold text-spruce break-all">{host}</span>. </> : null}
         This takes a few seconds.
       </Scaffold>
     );
   } else if (recipe) {
     content = (
       <div>
-        <p className="mb-8 text-steel">
-          {host && <>Saved from <span className="font-bold text-cast-iron break-all">{host}</span>. </>}
+        <p className="mb-8 text-moss">
+          {host && <>Saved from <span className="font-bold text-spruce break-all">{host}</span>. </>}
           Tidy anything up, then save.
         </p>
         <RecipeForm initialData={recipe} />
@@ -154,7 +154,7 @@ export default function ClipPage() {
           failure={importFailed}
           onRecipe={setRecipe}
           secondary={
-            <Link href="/add-recipe" className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+            <Link href="/add-recipe" className="text-sm font-bold text-moss hover:text-spruce transition-colors">
               Or add it another way
             </Link>
           }
@@ -183,15 +183,15 @@ export default function ClipPage() {
           This page fills itself in when you use the Save to Syft button on a recipe page.
         </PanelIntro>
         <div className="flex flex-wrap gap-x-6 gap-y-3 font-bold">
-          <Link href="/add-recipe" className="text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Add a recipe</Link>
-          <Link href="/save-to-syft" className="text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Get the button</Link>
+          <Link href="/add-recipe" className="text-spruce underline decoration-garden decoration-2 underline-offset-4">Add a recipe</Link>
+          <Link href="/save-to-syft" className="text-spruce underline decoration-garden decoration-2 underline-offset-4">Get the button</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-eggshell min-h-screen">
+    <div className="bg-mint min-h-screen">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
