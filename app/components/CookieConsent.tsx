@@ -32,7 +32,7 @@ export default function CookieConsent() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed z-50 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-pistachio-soft border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-4 sm:p-5"
+          className="fixed z-50 left-3 right-3 bottom-[calc(var(--app-bottom,0px)+max(0.75rem,env(safe-area-inset-bottom)))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-pistachio-soft border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-4 sm:p-5"
         >
           <p className="text-sm text-spruce leading-relaxed">
             <span className="font-bold">Cookies keep you signed in.</span> With your OK, Google Analytics also shows us how Syft gets used. No ads, ever.{' '}

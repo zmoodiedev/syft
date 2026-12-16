@@ -204,3 +204,22 @@
   0%, 100% { transform: translateY(-2.5rem); }
   50% { transform: translateY(12rem); }
 }
+
+/* Tap feedback on touch screens: anything tappable dips slightly while it's pressed, so a tap
+   always registers even when the next page takes a moment. :where() keeps this at zero
+   specificity, so any component's own active styles win. */
+:where(a, button, [role="button"], summary, label[for]) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: none) {
+  :where(a, button, [role="button"], summary, label[for]) {
+    transition-property: scale, opacity, color, background-color, border-color, box-shadow, translate;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  :where(a, button, [role="button"], summary, label[for]):active:not(:disabled, [aria-disabled="true"]) {
+    scale: 0.97;
+    opacity: 0.8;
+    transition-duration: 60ms;
+  }
+}
