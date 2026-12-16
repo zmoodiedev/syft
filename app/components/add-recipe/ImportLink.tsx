@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FiLink } from 'react-icons/fi';
+import { FiLink, FiExternalLink } from 'react-icons/fi';
+import Link from 'next/link';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeForm, { Recipe } from '@/app/components/RecipeForm';
 import { BackLink, PanelIntro, ProblemNotice, MethodId } from './shared';
+import ReadPastedText from './ReadPastedText';
 
 interface ScrapedRecipe {
   name: string;
@@ -38,6 +40,8 @@ export default function ImportLink({
   const [error, setError] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<ScrapedRecipe | null>(null);
   const [canPaste, setCanPaste] = useState(false);
+  // The site refused our server. The user can still copy the recipe from their own browser.
+  const [blocked, setBlocked] = useState<{ host: string; url: string; message: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setCanPaste(typeof navigator !== 'undefined' && !!navigator.clipboard?.readText); }, []);
@@ -51,6 +55,7 @@ export default function ImportLink({
     }
     setLoading(true);
     setError(null);
+    setBlocked(null);
     try {
       const token = await user.getIdToken();
       const res = await fetch('/api/scrape-recipe', {
@@ -59,6 +64,10 @@ export default function ImportLink({
         body: JSON.stringify({ url: target }),
       });
       const data = await res.json();
+      if (!res.ok && data.blocked) {
+        setBlocked({ host: data.host || hostOf(target), url: target, message: data.error });
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'We couldn’t import that page.');
       setRecipe(data);
     } catch (err) {
@@ -91,7 +100,7 @@ export default function ImportLink({
   if (recipe) {
     return (
       <div>
-        <BackLink onClick={() => { setRecipe(null); onDirtyChange?.(false); }}>Import a different link</BackLink>
+        <BackLink onClick={() => { setRecipe(null); setBlocked(null); onDirtyChange?.(false); }}>Import a different link</BackLink>
         <p className="mb-8 text-steel">
           Imported from <span className="font-bold text-cast-iron break-all">{hostOf(recipe.sourceUrl || url)}</span>.
           Tidy anything up, then save.
@@ -101,8 +110,6 @@ export default function ImportLink({
     );
   }
 
-  const blocked = !!error && /could not connect|blocked automated|known to block|requires a login/i.test(error);
-
   return (
     <div className="max-w-3xl">
       <PanelIntro title="Import a link.">
@@ -110,12 +117,8 @@ export default function ImportLink({
       </PanelIntro>
 
       {error && (
-        <ProblemNotice
-          title={blocked ? 'That site won’t let us in' : 'That didn’t work'}
-          onSwitchMethod={onSwitchMethod}
-          suggest={['photo', 'paste']}
-        >
-          {blocked ? `${error} Screenshot the recipe and scan it, or copy the text and paste it.` : error}
+        <ProblemNotice title="That didn’t work" onSwitchMethod={onSwitchMethod} suggest={['photo', 'paste']}>
+          {error}
         </ProblemNotice>
       )}
 
@@ -133,7 +136,7 @@ export default function ImportLink({
             inputMode="url"
             autoComplete="off"
             value={url}
-            onChange={e => { setUrl(e.target.value); if (error) setError(null); }}
+            onChange={e => { setUrl(e.target.value); if (error) setError(null); if (blocked) setBlocked(null); }}
             placeholder="https://"
             disabled={loading}
             className={`w-full bg-white border border-cast-iron/15 rounded-full py-4 pl-13 ${canPaste ? 'pr-24' : 'pr-5'} text-lg text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors disabled:opacity-60`}
@@ -158,11 +161,53 @@ export default function ImportLink({
         </button>
       </form>
 
-      <p className="mt-5 text-sm text-steel" aria-live="polite">
-        {loading
-          ? 'Reading the page. This usually takes a few seconds.'
-          : 'Works with most recipe sites and TikTok. You can tidy anything up before saving.'}
-      </p>
+      {blocked ? (
+        <section role="alert" aria-labelledby="blocked-title" className="mt-8 rounded-2xl bg-cream border-2 border-cast-iron/10 p-5 sm:p-7">
+          <h3 id="blocked-title" className="font-display font-semibold text-cast-iron text-2xl leading-tight tracking-[-0.02em]">
+            {blocked.host} won&rsquo;t let us in.
+          </h3>
+          <p className="mt-2 text-steel leading-relaxed max-w-xl">
+            Your browser can still open it. Copy the recipe from the page and paste it below, and we&rsquo;ll sort out the
+            ingredients and steps. Copying the whole page is fine, we skip the ads and comments.
+          </p>
+          <a
+            href={blocked.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-1.5 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-cast-iron"
+          >
+            Open the page <FiExternalLink className="w-4 h-4" aria-hidden="true" />
+          </a>
+
+          <div className="mt-5">
+            <ReadPastedText
+              sourceUrl={blocked.url}
+              onRecipe={r => setRecipe(r as unknown as ScrapedRecipe)}
+              secondary={
+                <button
+                  type="button"
+                  onClick={() => onSwitchMethod('photo')}
+                  className="text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+                >
+                  Or scan a screenshot
+                </button>
+              }
+            />
+          </div>
+          <p className="mt-6 hidden sm:block text-sm text-steel">
+            On a computer? The <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
+          </p>
+        </section>
+      ) : (
+        <p className="mt-5 text-sm text-steel" aria-live="polite">
+          {loading ? 'Reading the page. This usually takes a few seconds.' : (
+            <>
+              Works with most recipe sites and TikTok. You can tidy anything up before saving.
+              <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

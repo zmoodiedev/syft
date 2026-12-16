@@ -1,0 +1,78 @@
+'use client';
+
+import { useState } from 'react';
+import { useAuth } from '@/app/context/AuthContext';
+import type { Recipe } from '@/app/components/RecipeForm';
+
+/**
+ * A box for recipe text copied from a page Syft can't fetch. Claude sorts it into
+ * ingredients and steps; the original link is kept as the recipe's source.
+ */
+export default function ReadPastedText({
+  sourceUrl,
+  initialText = '',
+  onRecipe,
+  secondary,
+}: {
+  sourceUrl: string;
+  initialText?: string;
+  onRecipe: (recipe: Recipe) => void;
+  /** An extra action shown beside the button, e.g. "Or scan a screenshot". */
+  secondary?: React.ReactNode;
+}) {
+  const { user } = useAuth();
+  const [text, setText] = useState(initialText);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const read = async () => {
+    if (!user || !text.trim()) return;
+    setReading(true);
+    setError(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/scrape-recipe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text, sourceUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'We couldn’t find a recipe in that text.');
+      onRecipe(data);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'We couldn’t find a recipe in that text.');
+    } finally {
+      setReading(false);
+    }
+  };
+
+  return (
+    <div>
+      <label htmlFor="pasted-recipe-text" className="block font-bold text-cast-iron">The recipe</label>
+      <textarea
+        id="pasted-recipe-text"
+        value={text}
+        onChange={e => { setText(e.target.value); if (error) setError(null); }}
+        disabled={reading}
+        rows={8}
+        placeholder="Paste it here"
+        className="mt-2 w-full min-h-[12rem] bg-white border border-cast-iron/15 rounded-2xl py-4 px-5 text-cast-iron leading-relaxed placeholder:text-steel/45 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors resize-y disabled:opacity-60"
+      />
+      {error && <p role="alert" className="mt-3 text-sm font-bold text-tomato">{error}</p>}
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          type="button"
+          onClick={read}
+          disabled={reading || !text.trim()}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+        >
+          {reading && <span className="inline-block w-4 h-4 border-2 border-cream border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+          {reading ? 'Reading...' : 'Pull out the recipe'}
+        </button>
+        {secondary}
+      </div>
+    </div>
+  );
+}

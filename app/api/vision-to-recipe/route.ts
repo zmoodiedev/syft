@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ recipe: toolUse.input });
   } catch (error) {
     console.error('Error in vision-to-recipe:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json({ error: `Failed to process image: ${message}` }, { status: 500 });
+    // Don't show the provider's raw error (keys, request ids) to the user.
+    return NextResponse.json({ error: 'We couldn\'t read that photo right now. Try again in a minute.' }, { status: 500 });
   }
 }
