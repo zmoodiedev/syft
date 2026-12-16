@@ -3,24 +3,17 @@
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { FiLink, FiCamera, FiClipboard, FiEdit3 } from 'react-icons/fi';
 import RecipeForm from '@/app/components/RecipeForm';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ImportLink from '@/app/components/add-recipe/ImportLink';
 import ScanRecipe from '@/app/components/add-recipe/ScanRecipe';
 import PasteText from '@/app/components/add-recipe/PasteText';
 import { MethodId } from '@/app/components/add-recipe/shared';
+import MethodPicker from '@/app/components/add-recipe/MethodPicker';
 import { useAuth } from '@/app/context/AuthContext';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { splitRecipeSections } from '@/app/lib/recipeText';
-
-const METHODS: { id: MethodId; icon: React.ElementType; title: string; note: string }[] = [
-  { id: 'link',   icon: FiLink,      title: 'Import a link',  note: 'From any recipe site' },
-  { id: 'photo',  icon: FiCamera,    title: 'Scan a photo',   note: 'A card, page or screenshot' },
-  { id: 'paste',  icon: FiClipboard, title: 'Paste the text', note: 'From a note or caption' },
-  { id: 'manual', icon: FiEdit3,     title: 'Type it in',     note: 'Start from a blank page' },
-];
 
 interface ShareData {
   title: string;
@@ -122,35 +115,7 @@ function AddRecipeContent() {
             </div>
           )}
 
-          <div role="tablist" aria-label="How do you want to add it?" className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
-            {METHODS.map(m => {
-              const active = method === m.id;
-              const Icon = m.icon;
-              return (
-                <button
-                  key={m.id}
-                  role="tab"
-                  id={`method-${m.id}`}
-                  aria-selected={active}
-                  aria-controls="method-panel"
-                  onClick={() => choose(m.id)}
-                  className={`group text-left rounded-2xl border-2 p-3.5 sm:p-5 flex items-center gap-3 sm:block transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato ${
-                    active
-                      ? 'bg-white border-cast-iron shadow-[0_18px_40px_-24px_rgba(44,26,14,0.5)]'
-                      : 'border-cast-iron/10 hover:border-cast-iron/30 hover:bg-white/60'
-                  }`}
-                >
-                  <span className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full flex items-center justify-center sm:mb-3 transition-colors ${
-                    active ? 'bg-tomato text-white' : 'bg-tomato/15 text-tomato'
-                  }`}>
-                    <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
-                  </span>
-                  <span className="block font-bold text-cast-iron leading-tight text-[0.95rem] sm:text-base">{m.title}</span>
-                  <span className="hidden sm:block mt-0.5 text-sm text-steel">{m.note}</span>
-                </button>
-              );
-            })}
-          </div>
+          <MethodPicker method={method} onChoose={choose} />
 
           <motion.div
             key={method}

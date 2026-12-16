@@ -1,5 +1,7 @@
 'use client';
 
+import { useInApp } from '@/app/hooks/useInApp';
+import NotInApp from '@/app/components/NotInApp';
 import { useAuth } from '@/app/context/AuthContext';
 import { useState } from 'react';
 import { useDetectedCurrency, Currency } from '@/app/hooks/useDetectedCurrency';
@@ -85,7 +87,7 @@ function Check({ value }: { value: boolean | string }) {
   return <span className="text-steel/50" role="img" aria-label="Not included">–</span>;
 }
 
-export default function PricingPage() {
+function PricingPageContent() {
   const { user } = useAuth();
   const [currency, setCurrency] = useDetectedCurrency();
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -307,4 +309,10 @@ export default function PricingPage() {
       </section>
     </div>
   );
+}
+
+export default function PricingPage() {
+  // Inside the Android app there's no checkout (Google Play billing rules).
+  const inApp = useInApp();
+  return inApp ? <NotInApp /> : <PricingPageContent />;
 }

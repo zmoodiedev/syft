@@ -7,6 +7,7 @@ import { markNotificationAsRead, deleteNotification } from '@/app/lib/notificati
 import { useFriends } from '@/app/context/FriendsContext';
 import { useAuth } from '@/app/context/AuthContext';
 import UpgradeModal from '@/app/components/UpgradeModal';
+import { useInApp } from '@/app/hooks/useInApp';
 
 interface NotificationItemProps {
   notification: Notification;
@@ -16,6 +17,7 @@ interface NotificationItemProps {
 export default function NotificationItem({ notification, onDelete }: NotificationItemProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const inApp = useInApp();
   const { acceptFriendRequest, rejectFriendRequest, acceptSharedRecipe, rejectSharedRecipe } = useFriends();
   const { user } = useAuth();
 
@@ -225,7 +227,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
             <Link href={`/profile/${notification.fromUserId}`} className="font-bold hover:underline decoration-tomato decoration-2 underline-offset-4">
               {userName}
             </Link>{' '}
-            wants to be your friend on Syft. Upgrade to Pro to connect and share recipes together.
+            wants to be your friend on Syft.{inApp ? ' Friends are part of Syft Pro.' : ' Upgrade to Pro to connect and share recipes together.'}
           </p>
         );
       case 'friend_request_pending':
@@ -273,6 +275,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
     }
 
     if (notification.type === 'friend_request_gated') {
+      if (inApp) return null;
       return (
         <div className="mt-3">
           <button

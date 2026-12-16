@@ -10,6 +10,7 @@ import { toast } from 'react-hot-toast';
 import { logEvent } from '@/app/lib/analytics';
 import { useDetectedCurrency, Currency } from '@/app/hooks/useDetectedCurrency';
 import { Spinner } from '@/app/components/editorial/forms';
+import { useInApp } from '@/app/hooks/useInApp';
 
 export type UpgradeReason = 'recipe_limit' | 'social_features' | 'recipe_sharing' | 'reactivate' | 'upgrade';
 
@@ -42,6 +43,31 @@ const COPY: Record<UpgradeReason, { title: string; body: string }> = {
   },
 };
 
+// Inside the Android app there's no checkout (Play only allows Play billing), so say what the
+// limit is and leave it there.
+const APP_COPY: Record<UpgradeReason, { title: string; body: string }> = {
+  recipe_limit: {
+    title: 'Your cookbook is full.',
+    body: 'A free account holds 15 recipes. Delete one to make room for a new one.',
+  },
+  social_features: {
+    title: 'Friends are on Pro.',
+    body: 'Friends and their cookbooks are part of Syft Pro, which isn’t available in the app.',
+  },
+  recipe_sharing: {
+    title: 'Sharing is on Pro.',
+    body: 'Sending recipes and share links are part of Syft Pro, which isn’t available in the app.',
+  },
+  reactivate: {
+    title: 'Pro has ended.',
+    body: 'Recipes past the first 15 are read-only for now. Everything is still there.',
+  },
+  upgrade: {
+    title: 'Syft Pro.',
+    body: 'Syft Pro isn’t available in the app.',
+  },
+};
+
 const FEATURES = ['Unlimited recipes', 'Friends and their cookbooks', 'Send recipes and share links'];
 
 type Cycle = 'yearly' | 'monthly';
@@ -57,7 +83,8 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
   const [loading, setLoading] = useState(false);
   const [cycle, setCycle] = useState<Cycle>('yearly');
   const [currency, setCurrency] = useDetectedCurrency();
-  const copy = COPY[reason];
+  const inApp = useInApp();
+  const copy = (inApp ? APP_COPY : COPY)[reason];
 
   useEffect(() => {
     if (isOpen && user) logEvent(user, 'upgrade_modal_opened', { reason });
@@ -116,6 +143,14 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
           </div>
           <p className="mt-2 text-steel leading-relaxed">{copy.body}</p>
 
+          {inApp ? (
+            <button
+              onClick={onClose}
+              className="mt-6 w-full inline-flex items-center justify-center rounded-full bg-cast-iron text-cream py-3.5 font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+            >
+              Got it
+            </button>
+          ) : (<>
           <ul className="mt-5 space-y-2">
             {FEATURES.map(f => (
               <li key={f} className="flex items-center gap-2.5 text-cast-iron">
@@ -179,6 +214,7 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
               ))}
             </div>
           </div>
+          </>)}
         </Dialog.Panel>
       </div>
     </Dialog>

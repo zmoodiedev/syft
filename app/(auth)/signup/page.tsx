@@ -14,6 +14,7 @@ import AuthShell from '@/app/components/editorial/AuthShell';
 import {
     AuthHeading, Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, TextLink,
 } from '@/app/components/editorial/forms';
+import { useInApp } from '@/app/hooks/useInApp';
 
 type PlanId = 'free' | 'monthly' | 'yearly';
 type Step = 1 | 2 | 3 | 4;
@@ -65,6 +66,7 @@ export default function SignUpPage() {
     const { user, signUp, signInWithGoogle, resendVerificationEmail } = useAuth();
     const router = useRouter();
     const isIOS = useIsIOS();
+    const inApp = useInApp();
 
     const [step, setStep]                       = useState<Step>(1);
     const [selectedPlan, setSelectedPlan]       = useState<PlanId>('monthly');
@@ -81,6 +83,14 @@ export default function SignUpPage() {
     const [verifyError, setVerifyError]         = useState('');
     const [resending, setResending]             = useState(false);
     const [resendSent, setResendSent]           = useState(false);
+
+    // The Android app can't sell Pro (Play billing rules), so it starts on the free plan.
+    useEffect(() => {
+        if (inApp && step === 1) {
+            setSelectedPlan('free');
+            setStep(2);
+        }
+    }, [inApp, step]);
 
     useEffect(() => {
         if (step === 4 && user?.emailVerified) {
@@ -295,7 +305,7 @@ export default function SignUpPage() {
                         initial="enter" animate="center" exit="exit"
                         transition={{ duration: 0.2 }}
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-8 text-sm">
+                        {!inApp && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-8 text-sm">
                             <button
                                 onClick={() => { setStep(1); setError(''); }}
                                 className="inline-flex items-center gap-1.5 font-bold text-steel hover:text-cast-iron transition-colors"
@@ -304,7 +314,7 @@ export default function SignUpPage() {
                                 Change plan
                             </button>
                             <span className="text-steel">{planLabel()}</span>
-                        </div>
+                        </div>}
 
                         <AuthHeading
                             title="Create your account."

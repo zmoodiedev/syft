@@ -8,6 +8,8 @@ const config: CapacitorConfig = {
   appId: 'syft.cooking.app',
   appName: 'Syft',
   webDir: 'www',
+  // Lets the site tell it's inside the app (see app/hooks/useInApp.ts).
+  appendUserAgent: 'SyftApp/1',
   server: {
     url,
     cleartext: url.startsWith('http://'),

@@ -16,6 +16,7 @@ import SignInMethods from '@/app/components/account/SignInMethods';
 import { uploadImage, deleteImage } from '@/lib/cloudinary';
 import { auth } from '@/app/lib/firebase';
 import { Spinner } from '@/app/components/editorial/forms';
+import { useInApp } from '@/app/hooks/useInApp';
 
 const BIO_MAX = 160;
 const PHOTO_MAX_MB = 15;
@@ -96,6 +97,8 @@ export default function EditProfilePage() {
   const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
+  // No Stripe links inside the Android app (Play billing rules).
+  const inApp = useInApp();
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
@@ -427,10 +430,10 @@ export default function EditProfilePage() {
               <p className="mt-1 text-steel">
                 {profile.tier === 'Beta Tester'
                   ? 'Everything in Pro, on the house. Thanks for testing.'
-                  : isPro ? 'Unlimited recipes, friends and sharing.' : 'Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.'}
+                  : isPro ? 'Unlimited recipes, friends and sharing.' : inApp ? 'Up to 15 recipes.' : 'Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.'}
               </p>
             </div>
-            {profile.tier === 'Pro' ? (
+            {inApp ? null : profile.tier === 'Pro' ? (
               <button type="button" onClick={handleManageSubscription} disabled={portalLoading} className={`${pillOutline} shrink-0 self-start sm:self-auto`}>
                 {portalLoading ? <><Spinner light={false} /> Opening...</> : <>Manage billing <FiArrowUpRight className="w-4 h-4" aria-hidden="true" /></>}
               </button>

@@ -11,6 +11,7 @@ import { getUnreadNotificationCount } from '../lib/notification';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import UpgradeModal from './UpgradeModal';
+import { useInApp } from '@/app/hooks/useInApp';
 
 /** Text link with an amber underline that grows on hover and stays when active. */
 function NavLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
@@ -66,6 +67,7 @@ function CountBadge({ count, className = '' }: { count: number; className?: stri
 
 export default function Navbar() {
     const { user, userProfile, logout } = useAuth();
+    const inApp = useInApp();
     const { sharedRecipes } = useFriends();
     const router = useRouter();
     const pathname = usePathname();
@@ -212,7 +214,7 @@ export default function Navbar() {
                     </li>
                 ) : (
                     <>
-                        <li><NavLink href="/pricing" active={pathname === '/pricing'}>Pricing</NavLink></li>
+                        {!inApp && <li><NavLink href="/pricing" active={pathname === '/pricing'}>Pricing</NavLink></li>}
                         <li><NavLink href="/about" active={pathname === '/about'}>About</NavLink></li>
                     </>
                 )}

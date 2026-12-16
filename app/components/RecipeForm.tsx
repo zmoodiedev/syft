@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
 import { db } from '@/app/lib/firebase';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
@@ -940,14 +941,28 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
           </aside>
         </div>
 
-        {/* Save bar */}
-        <div className="sticky bottom-4 z-30 mt-16 flex justify-end pointer-events-none">
-          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 gap-y-2 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] pl-5 pr-2 py-2">
-            {submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? (
-              <p role="status" className="mr-auto sm:mr-0 text-sm font-bold text-tomato">A few things are missing.</p>
-            ) : dirty ? (
-              <p className="mr-auto sm:mr-0 text-sm text-steel">Not saved yet</p>
+        {/* Save bar. The status sits above the buttons so it never gets squeezed beside them. */}
+        <div className="sticky bottom-4 z-30 mt-16 flex flex-col items-end gap-2 pointer-events-none">
+          <AnimatePresence>
+            {(submitAttempted && (nameError || ingredientsMissing || stepsMissing)) || dirty ? (
+              <motion.p
+                key={submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? 'missing' : 'dirty'}
+                role="status"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.2 }}
+                className="inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 px-3.5 py-1.5 text-sm whitespace-nowrap shadow-[0_10px_24px_-14px_rgba(44,26,14,0.4)]"
+              >
+                {submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? (
+                  <><span className="w-2 h-2 rounded-full bg-tomato" aria-hidden="true" /><span className="font-bold text-tomato">A few things are missing.</span></>
+                ) : (
+                  <><span className="w-2 h-2 rounded-full bg-tomato" aria-hidden="true" /><span className="text-steel">Not saved yet</span></>
+                )}
+              </motion.p>
             ) : null}
+          </AnimatePresence>
+          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] pl-5 pr-2 py-2">
             {onCancel && (
               <button type="button" onClick={onCancel} className="px-2 font-bold text-steel hover:text-cast-iron transition-colors">
                 Cancel
