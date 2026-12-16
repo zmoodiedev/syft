@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Syft</string>
+    <string name="title_activity_main">Syft</string>
+    <string name="package_name">syft.cooking.app</string>
+    <string name="custom_url_scheme">syft.cooking.app</string>
+</resources>

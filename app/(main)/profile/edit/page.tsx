@@ -12,6 +12,7 @@ import { getUserProfile, updateUserProfile } from '@/app/lib/user';
 import { UserProfile } from '@/app/models/User';
 import { usePushNotification } from '@/app/hooks/usePushNotification';
 import DeleteAccountModal from '@/app/components/DeleteAccountModal';
+import SignInMethods from '@/app/components/account/SignInMethods';
 import { uploadImage, deleteImage } from '@/lib/cloudinary';
 import { auth } from '@/app/lib/firebase';
 import { Spinner } from '@/app/components/editorial/forms';
@@ -411,6 +412,12 @@ export default function EditProfilePage() {
         </form>
 
         {/* These apply right away, so they live outside the form. */}
+        {user && (
+          <Section title="Sign in" note="Ways into this account. Set up both and either one works.">
+            <SignInMethods user={user} />
+          </Section>
+        )}
+
         <Section title="Plan">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-cream border border-cast-iron/10 p-5">
             <div>
