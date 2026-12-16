@@ -942,7 +942,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
         </div>
 
         {/* Save bar. The status sits above the buttons so it never gets squeezed beside them. */}
-        <div className="sticky bottom-4 z-30 mt-16 flex flex-col items-end gap-2 pointer-events-none">
+        <div className="sticky bottom-[calc(var(--app-bottom,0px)+1rem)] z-30 mt-16 flex flex-col items-end gap-2 pointer-events-none">
           <AnimatePresence>
             {(submitAttempted && (nameError || ingredientsMissing || stepsMissing)) || dirty ? (
               <motion.p

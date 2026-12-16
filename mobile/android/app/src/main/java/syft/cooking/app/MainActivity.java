@@ -56,13 +56,15 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
 
-        // Back goes back a page, like a browser. Only on the first page does it leave the app.
+        // Back goes back a page, like a browser. On the first page, or on a home screen (the
+        // start screen, or the cookbook once signed in), it leaves the app, so it never steps
+        // back into the login screens or the pages from before signing out.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (overlay != null) return; // reading a shared recipe; let it finish
                 WebView web = getBridge().getWebView();
-                if (web.canGoBack()) {
+                if (web.canGoBack() && !isHomeScreen(web.getUrl())) {
                     web.goBack();
                 } else {
                     setEnabled(false);
@@ -273,5 +275,13 @@ public class MainActivity extends BridgeActivity {
 
     private static String orEmpty(String s) {
         return s == null ? "" : s;
+    }
+
+    private static boolean isHomeScreen(String url) {
+        if (url == null) return false;
+        String path = Uri.parse(url).getPath();
+        if (path == null || path.isEmpty()) path = "/";
+        if (path.length() > 1 && path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        return path.equals("/") || path.equals("/welcome") || path.equals("/recipes");
     }
 }

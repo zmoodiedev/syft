@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from "../context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
 import { useFriends } from '@/app/context/FriendsContext';
-import { getUnreadNotificationCount } from '../lib/notification';
+import { useUnreadNotifications } from '@/app/hooks/useUnreadNotifications';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import UpgradeModal from './UpgradeModal';
@@ -74,7 +74,7 @@ export default function Navbar() {
     const [showDropdown, setShowDropdown] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
-    const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+    const unreadNotificationCount = useUnreadNotifications(user);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -83,32 +83,6 @@ export default function Navbar() {
         return () => setMounted(false);
     }, []);
 
-    useEffect(() => {
-        if (!user) return;
-
-        const fetchNotificationCount = async () => {
-            try {
-                const count = await getUnreadNotificationCount(user.uid);
-                setUnreadNotificationCount(count);
-            } catch (error) {
-                console.error('Error fetching notification count:', error);
-            }
-        };
-
-        fetchNotificationCount();
-        const interval = setInterval(fetchNotificationCount, 60000);
-
-        const handleNotificationsRead = (e: Event) => {
-            const count = (e as CustomEvent<{ count: number }>).detail.count;
-            setUnreadNotificationCount(count);
-        };
-        window.addEventListener('syft:notifications-read', handleNotificationsRead);
-
-        return () => {
-            clearInterval(interval);
-            window.removeEventListener('syft:notifications-read', handleNotificationsRead);
-        };
-    }, [user]);
 
     useEffect(() => {
         if (!mounted) return;

@@ -1,17 +1,11 @@
 import "@/app/globals.css";
 
-import Header from "@/app/components/Header";
-import Footer from "@/app/components/Footer";
+import MainChrome from "@/app/components/app/MainChrome";
+
 export default function MainLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return (
-    <>
-      <Header />
-      {children}
-      <Footer />
-    </>
-  );
+  return <MainChrome>{children}</MainChrome>;
 }

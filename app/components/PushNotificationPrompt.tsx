@@ -58,7 +58,7 @@ export default function PushNotificationPrompt() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 40, opacity: 0 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="fixed z-50 left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:bottom-5 sm:w-[23rem] rounded-2xl bg-mint border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-4 sm:p-5"
+          className="fixed z-50 left-3 right-3 bottom-[calc(var(--app-bottom,0px)+max(0.75rem,env(safe-area-inset-bottom)))] sm:left-auto sm:right-5 sm:bottom-5 sm:w-[23rem] rounded-2xl bg-mint border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-4 sm:p-5"
         >
           <div className="flex gap-3.5">
             <Image

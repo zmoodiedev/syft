@@ -158,6 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUserProfile(null);
                 if (pathname !== '/login' &&
                     pathname !== '/' &&
+                    pathname !== '/welcome' &&
                     pathname !== '/pricing' &&
                     pathname !== '/about' &&
                     pathname !== '/contact' &&

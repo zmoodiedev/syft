@@ -1,5 +1,6 @@
 'use client';
 
+import NavProgress from './NavProgress';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../context/AuthContext';
 import { FriendsProvider } from '../context/FriendsContext';
@@ -32,6 +33,7 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
       <TitleNotifications />
       <CookieConsent />
       <PushNotificationPrompt />
+      <NavProgress />
       <Toaster
         position="top-center"
         toastOptions={{

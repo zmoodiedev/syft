@@ -86,7 +86,7 @@ function Switch({ on, onToggle, disabled, label }: { on: boolean; onToggle: () =
 }
 
 export default function EditProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const { isSupported, isSubscribed, subscribe, unsubscribe } = usePushNotification();
   const [pushLoading, setPushLoading] = useState(false);
@@ -256,7 +256,10 @@ export default function EditProfilePage() {
     });
     if (!res.ok) throw new Error('Failed to delete account');
     savedRef.current = true;
-    router.push('/');
+    // The account is gone, so drop the session too, then load the home page fresh (in the
+    // app, middleware.ts makes that the start screen).
+    try { await logout(); } catch {}
+    window.location.replace('/');
   };
 
   if (loading) {
@@ -486,7 +489,7 @@ export default function EditProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-x-0 bottom-4 z-40 px-4 pointer-events-none"
+            className="fixed inset-x-0 bottom-[calc(var(--app-bottom,0px)+1rem)] z-40 px-4 pointer-events-none"
           >
             <div className="pointer-events-auto mx-auto w-full sm:w-fit flex items-center justify-end gap-x-4 rounded-full bg-white border border-spruce/10 shadow-[0_20px_50px_-20px_rgba(13,63,47,0.5)] pl-6 pr-2 py-2">
               <p className="mr-auto sm:mr-0 text-sm text-moss">Unsaved changes</p>

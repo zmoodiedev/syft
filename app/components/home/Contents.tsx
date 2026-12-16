@@ -6,7 +6,7 @@ const chapters = [
   {
     no: '01',
     title: 'Save',
-    body: "Paste a link from almost any recipe site. Snap a photo of a cookbook page. Or type in Grandma's card from the drawer.",
+    body: "Share directly from almost any recipe site. Snap a photo of a cookbook page. Or type in Grandma's card from the drawer.",
   },
   {
     no: '02',
@@ -44,7 +44,7 @@ export default function Contents() {
             </h2>
           </div>
           <p className="lg:col-span-4 lg:col-start-9 text-lg text-moss leading-relaxed">
-            Four things, done properly. That&apos;s the whole app.
+            Four things, done properly. That&apos;s the whole&nbsp;app.
           </p>
         </motion.div>
 
