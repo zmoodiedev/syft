@@ -82,16 +82,29 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
         );
     }
 
-    const response = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
-        tools: [RECIPE_TOOL],
-        tool_choice: { type: 'tool', name: 'extract_recipe' },
-        messages: [{
-            role: 'user',
-            content: `Extract the recipe from this webpage text using the extract_recipe tool.\n\nSource URL: ${sourceUrl}\n\n${pageText}`,
-        }],
-    });
+    return extractFromText(pageText, sourceUrl, 'webpage text');
+}
+
+/** Pulls a recipe out of plain text (a page's text, or whatever the user pasted). */
+async function extractFromText(text: string, sourceUrl: string, kind: 'webpage text' | 'text the user copied from a recipe page'): Promise<Recipe> {
+    const pageText = text;
+    let response: Anthropic.Message;
+    try {
+        response = await anthropic.messages.create({
+            model: 'claude-haiku-4-5-20251001',
+            max_tokens: 1024,
+            tools: [RECIPE_TOOL],
+            tool_choice: { type: 'tool', name: 'extract_recipe' },
+            messages: [{
+                role: 'user',
+                content: `Extract the recipe from this ${kind} using the extract_recipe tool. Ignore anything that isn't part of the recipe, like ads, comments and other recipes.\n\n${sourceUrl ? `Source URL: ${sourceUrl}\n\n` : ''}${pageText}`,
+            }],
+        });
+    } catch (err) {
+        // Don't show the provider's raw error (keys, request ids) to the user.
+        console.error('Recipe extraction failed:', err);
+        throw new Error('We couldn\'t read that recipe right now. Try again in a minute, or scan a screenshot instead.');
+    }
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
     if (!toolUse) {
@@ -122,6 +135,12 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
 }
 
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/** The site refused to serve the page to our server. The user's own browser can still open it. */
+class SiteBlockedError extends Error {
+    constructor(public host: string, message: string) { super(message); this.name = 'SiteBlockedError'; }
+}
+const BLOCKING_STATUSES = new Set([401, 402, 403, 406, 429, 451, 503]);
 
 // Addresses the server must never be sent to: loopback, private networks, link-local
 // (cloud metadata), carrier-grade NAT, multicast and reserved ranges, IPv4 and IPv6.
@@ -358,7 +377,26 @@ export async function POST(request: Request) {
     if (rateLimitRes) return rateLimitRes;
 
     try {
-        const { url: rawUrl } = await request.json();
+        const body = await request.json();
+
+        // Text mode: the user copied the recipe from a page we couldn't fetch. Nothing is fetched;
+        // the link only travels along as the recipe's source.
+        if (typeof body.text === 'string') {
+            const text = body.text.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+            if (text.length < 40) throw new Error('That\'s not much to go on. Copy the whole recipe, ingredients and steps, and paste it again.');
+            if (text.length > 60000) throw new Error('That\'s a lot of text. Copy just the recipe part of the page and try again.');
+            let sourceUrl = '';
+            if (typeof body.sourceUrl === 'string') {
+                try {
+                    const u = new URL(body.sourceUrl);
+                    if (u.protocol === 'http:' || u.protocol === 'https:') sourceUrl = u.href;
+                } catch { /* no source then */ }
+            }
+            const recipe = await extractFromText(text.slice(0, 20000), sourceUrl, 'text the user copied from a recipe page');
+            return NextResponse.json(recipe);
+        }
+
+        const rawUrl = body.url;
 
         // Validate URL and block SSRF
         const url = await validateRecipeUrl(rawUrl);
@@ -369,10 +407,8 @@ export async function POST(request: Request) {
         );
 
         if (isBlockedWebsite) {
-            throw new Error(
-                `This website (${new URL(url).hostname}) is known to block automated recipe scraping. ` +
-                'Please copy the recipe manually or try a different recipe website.'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `${host} doesn't let Syft fetch its recipes.`);
         }
 
         // TikTok pages are JS-rendered — use oEmbed to get the caption instead
@@ -402,10 +438,8 @@ export async function POST(request: Request) {
             }));
         } catch (err) {
             if (err instanceof Error && err.message === 'This URL cannot be accessed.') throw err;
-            throw new Error(
-                `Could not connect to ${new URL(url).hostname}. The site may be blocking automated access. ` +
-                'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `Syft couldn't reach ${host}. The site may be blocking us.`);
         }
 
         const contentLength = Number(response.headers.get('content-length') ?? 0);
@@ -414,10 +448,11 @@ export async function POST(request: Request) {
         }
 
         if (!response.ok) {
-            throw new Error(
-                `${new URL(url).hostname} returned an error (${response.status}). ` +
-                'The page may require a login or be blocking automated access.'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            if (BLOCKING_STATUSES.has(response.status)) {
+                throw new SiteBlockedError(host, `${host} won't let Syft fetch this page.`);
+            }
+            throw new Error(`${host} returned an error (${response.status}). Check the link and try again.`);
         }
 
         const html = await response.text();
@@ -428,10 +463,8 @@ export async function POST(request: Request) {
             html.includes('bot detection') ||
             html.includes('security check') ||
             html.includes('redirect count exceeded')) {
-            throw new Error(
-                `${new URL(url).hostname} blocked automated access. ` +
-                'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `${host} won't let Syft fetch this page.`);
         }
 
         // Load the HTML into cheerio
@@ -953,9 +986,14 @@ export async function POST(request: Request) {
     } catch (error) {
         console.error('Error scraping recipe:', error);
         
+        // The site refused us: tell the page, so it can offer the paste fallback.
+        if (error instanceof SiteBlockedError) {
+            return NextResponse.json({ error: error.message, blocked: true, host: error.host }, { status: 422 });
+        }
+
         // Format the error message for consistent frontend handling
         const errorMessage = error instanceof Error ? error.message : 'Failed to scrape recipe';
-        
+
         return NextResponse.json(
             { error: errorMessage },
             { status: 500 }
