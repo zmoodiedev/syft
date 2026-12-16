@@ -1,4 +1,5 @@
 'use client';
+import { useInApp } from '@/app/hooks/useInApp';
 
 interface RecipeLimitBannerProps {
   count: number;
@@ -8,6 +9,7 @@ interface RecipeLimitBannerProps {
 
 /** Nudge for Free users close to the recipe cap. Quiet at 10, firmer from 13. */
 export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: RecipeLimitBannerProps) {
+  const inApp = useInApp();
   if (count < 10 || count >= limit) return null;
 
   const remaining = limit - count;
@@ -33,9 +35,9 @@ export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: Reci
             style={{ width: `${fillPct}%` }}
           />
         </div>
-        <p className="mt-1.5 text-sm text-steel">Pro has no limit.</p>
+        {!inApp && <p className="mt-1.5 text-sm text-steel">Pro has no limit.</p>}
       </div>
-      <button
+      {!inApp && <button
         onClick={onUpgradeClick}
         className={`shrink-0 self-start sm:self-auto rounded-full px-5 py-2.5 font-bold transition-all duration-300 hover:-translate-y-0.5 ${
           isUrgent
@@ -44,7 +46,7 @@ export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: Reci
         }`}
       >
         Go Pro
-      </button>
+      </button>}
     </div>
   );
 }

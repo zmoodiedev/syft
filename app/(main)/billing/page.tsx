@@ -1,5 +1,7 @@
 'use client';
 
+import { useInApp } from '@/app/hooks/useInApp';
+import NotInApp from '@/app/components/NotInApp';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -86,7 +88,7 @@ function Notice({ title, children, action, tone = 'warn' }: { title: string; chi
   );
 }
 
-export default function BillingPage() {
+function BillingPageContent() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<BillingProfile | null>(null);
   const [recipeCount, setRecipeCount] = useState<number | null>(null);
@@ -392,4 +394,10 @@ export default function BillingPage() {
       </div>
     </ProtectedRoute>
   );
+}
+
+export default function BillingPage() {
+  // Inside the Android app there's no checkout (Google Play billing rules).
+  const inApp = useInApp();
+  return inApp ? <NotInApp /> : <BillingPageContent />;
 }

@@ -40,7 +40,7 @@ export default function EditRecipe() {
           }
 
           if (recipeData.locked) {
-            setError('This recipe is read-only. Upgrade to Pro to edit it.');
+            setError(/\bSyftApp\//.test(navigator.userAgent) ? 'This recipe is read-only for now.' : 'This recipe is read-only. Upgrade to Pro to edit it.');
             setLoading(false);
             return;
           }

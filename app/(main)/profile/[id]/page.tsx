@@ -21,6 +21,7 @@ import NotificationItem from '@/app/components/NotificationItem';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { toast } from 'react-hot-toast';
+import { useInApp } from '@/app/hooks/useInApp';
 
 const pillInk =
   'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
@@ -136,6 +137,7 @@ function EmptyState({ title, children }: { title: string; children?: React.React
 }
 
 export default function ProfilePage() {
+  const inApp = useInApp();
   const { id } = useParams();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
@@ -639,7 +641,9 @@ export default function ProfilePage() {
                 </li>
               )}
               {isOwnProfile && (
-                profile.tier === 'Free' ? (
+                profile.tier === 'Free' && inApp ? (
+                  <li className={statChip}>Free plan</li>
+                ) : profile.tier === 'Free' ? (
                   <li>
                     <Link href="/billing" className={`${statChip} hover:border-cast-iron/30 transition-colors`}>
                       Free plan <span className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Go Pro</span>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Logo from "./Logo";
 import { useAuth } from "@/app/context/AuthContext";
+import { useInApp } from '@/app/hooks/useInApp';
 
 // Torn paper edge: the page above "tears" into the dark footer.
 const DECKLE =
@@ -30,6 +31,7 @@ const columns = [
 
 export default function Footer() {
   const { user } = useAuth();
+  const inApp = useInApp();
 
   return (
     <footer className="relative bg-cast-iron text-cream overflow-hidden">
@@ -74,7 +76,7 @@ export default function Footer() {
             <nav key={col.label} aria-label={col.label} className="lg:col-span-2 self-start pb-0 lg:pb-10">
               <p className="mb-4 text-sm font-bold text-cream/45">{col.label}</p>
               <ul className="space-y-3">
-                {col.links.map((l) => (
+                {col.links.filter((l) => !(inApp && l.href === '/pricing')).map((l) => (
                   <li key={l.href}>
                     <Link
                       href={l.href}

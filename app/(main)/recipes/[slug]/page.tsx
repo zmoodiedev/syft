@@ -19,6 +19,7 @@ import { getUserRecipeCount, createRecipeViaApi, RecipeLimitError } from '@/app/
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { displayAmount, scaleServings } from '@/app/lib/recipeText';
 import { InkButton } from '@/app/components/editorial/ui';
+import { useInApp } from '@/app/hooks/useInApp';
 
 interface FriendItem {
   id: string;
@@ -142,6 +143,7 @@ export default function RecipeDetail() {
   const [makingLink, setMakingLink] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>('recipe_sharing');
+  const inApp = useInApp();
   const openUpgrade = (reason: UpgradeReason) => { setUpgradeReason(reason); setShowUpgradeModal(true); };
   // The photo URL that failed to load, so a broken image shows a placeholder instead.
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -339,7 +341,7 @@ export default function RecipeDetail() {
       const limit = TIER_FEATURES[tier as keyof typeof TIER_FEATURES]?.maxRecipes ?? 15;
       const count = await getUserRecipeCount(user.uid);
       if (count >= limit) {
-        toast.error(`You've reached the ${limit}-recipe limit on the ${tier} plan. Upgrade to Pro for unlimited recipes.`);
+        toast.error(`You've reached the ${limit}-recipe limit on the ${tier} plan.${inApp ? '' : ' Upgrade to Pro for unlimited recipes.'}`);
         setIsSaving(false);
         return;
       }
@@ -683,10 +685,10 @@ export default function RecipeDetail() {
                 <div className="flex-1">
                   <p className="font-bold text-cast-iron">This recipe is read-only.</p>
                   <p className="mt-0.5 text-sm text-cast-iron/80">
-                    You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended. Upgrade to edit, delete or add recipes again.
+                    You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended.{inApp ? ' Everything is still here, just read-only for now.' : ' Upgrade to edit, delete or add recipes again.'}
                   </p>
                 </div>
-                <button onClick={() => openUpgrade('reactivate')} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>
+                {!inApp && <button onClick={() => openUpgrade('reactivate')} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>}
               </div>
             </div>
           )}
