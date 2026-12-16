@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useIsIOS } from '../hooks/useIsIOS';
 import { Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner } from './editorial/forms';
 
@@ -75,6 +76,11 @@ export default function SignIn() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                 />
+                <p className="!mt-2 text-right">
+                    <Link href="/forgot-password" className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+                        Forgot password?
+                    </Link>
+                </p>
                 <InkSubmit type="submit" disabled={submitting} className="!mt-7">
                     {submitting ? <><Spinner />Signing in...</> : 'Sign in'}
                 </InkSubmit>

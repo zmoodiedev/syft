@@ -18,6 +18,19 @@ import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
 
+/** Sends our own styled verification email. Falls back to Firebase's plain one if that fails. */
+async function sendVerification(user: User) {
+    try {
+        const token = await user.getIdToken();
+        const res = await fetch('/api/auth/send-verification', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok || res.status === 429) return;
+    } catch {}
+    await sendEmailVerification(user);
+}
+
 interface AuthContextType {
     user: User | null;
     userProfile: UserProfile | null;
@@ -148,6 +161,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     pathname !== '/terms-of-service' &&
                     pathname !== '/privacy-policy' &&
                     pathname !== '/cookie-preferences' &&
+                    pathname !== '/forgot-password' &&
+                    pathname !== '/auth/action' &&
                     !pathname.includes('/signup') &&
                     !pathname.includes('/recipes/') &&
                     !pathname.includes('/profile/')) {
@@ -191,7 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (displayName) {
                 await updateProfile(result.user, { displayName });
             }
-            await sendEmailVerification(result.user);
+            await sendVerification(result.user);
             await createUserProfile(result.user, displayName, tier, billingCycle);
             const profile = await fetchUserProfile(result.user.uid);
             if (profile) {
@@ -201,7 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn: async (email: string, password: string) => {
             const result = await signInWithEmailAndPassword(auth, email, password);
             if (!result.user.emailVerified) {
-                try { await sendEmailVerification(result.user); } catch {}
+                try { await sendVerification(result.user); } catch {}
                 await signOut(auth);
                 throw new Error('email-not-verified');
             }
@@ -218,7 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         resendVerificationEmail: async () => {
             if (auth.currentUser) {
-                await sendEmailVerification(auth.currentUser);
+                await sendVerification(auth.currentUser);
             }
         },
     };

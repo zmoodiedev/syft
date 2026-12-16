@@ -28,6 +28,9 @@ export const notifyLimit    = makeRatelimit('notify', 30, '1 m');  // notificati
 export const shareLimit     = makeRatelimit('share',  20, '1 m');  // share links / min / user
 export const contactLimit   = makeRatelimit('contact', 3, '10 m'); // contact messages / 10 min / IP
 export const signupLimit    = makeRatelimit('signup', 2, '1 d');   // signup emails / day / user
+export const resetIpLimit   = makeRatelimit('reset-ip', 5, '10 m');   // password reset emails / 10 min / IP
+export const resetToLimit   = makeRatelimit('reset-to', 3, '1 h');    // password reset emails / hour / address
+export const verifyLimit    = makeRatelimit('verify', 3, '1 h');      // verification emails / hour / user
 
 /** The caller's IP, as Vercel reports it. */
 export function clientIp(request: Request): string {
