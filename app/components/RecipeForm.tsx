@@ -247,6 +247,16 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
     document.querySelectorAll<HTMLTextAreaElement>('textarea[data-autosize]').forEach(autoSize);
   }, [instructionBlocks]);
 
+  // The name is a one-line textarea so long names wrap. Keep its height right as the text
+  // arrives (imports fill it in after mount) and as the screen width changes.
+  const nameRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => { autoSize(nameRef.current); });
+  useEffect(() => {
+    const onResize = () => autoSize(nameRef.current);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   /* ---------- list editing ---------- */
 
   const setBlocks = (listType: ListType, fn: (prev: (IngredientBlock | InstructionBlock)[]) => (IngredientBlock | InstructionBlock)[]) => {
@@ -680,6 +690,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
   const asideTitle = 'font-display font-semibold text-cast-iron text-xl tracking-[-0.01em] mb-3';
   const label = isSubmitting ? 'Saving...' : submitButtonText || (isEditMode ? 'Save changes' : 'Save recipe');
   const nameError = !!errors.name;
+  const nameField = register('name', { required: true, validate: v => !!v.trim() });
 
   return (
     <>
@@ -697,16 +708,24 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
             <div>
               <label htmlFor="name" className="sr-only">Recipe name</label>
-              <input
+              <textarea
                 id="name"
-                type="text"
+                rows={1}
                 autoComplete="off"
                 placeholder="Name this recipe"
                 aria-invalid={nameError}
-                className={`w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-cast-iron text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-cast-iron/25 focus:outline-none transition-colors ${
+                className={`block w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-cast-iron text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-cast-iron/25 focus:outline-none transition-colors resize-none overflow-hidden ${
                   nameError ? 'border-tomato' : 'border-cast-iron/15 focus:border-tomato'
                 }`}
-                {...register('name', { required: true, validate: v => !!v.trim() })}
+                {...nameField}
+                ref={el => { nameField.ref(el); nameRef.current = el; }}
+                onChange={e => {
+                  // It's still one line of text: no line breaks, even pasted ones.
+                  if (/[\r\n]/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*[\r\n]+\s*/g, ' ');
+                  nameField.onChange(e);
+                  autoSize(e.target);
+                }}
+                onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
               />
               {nameError && <p className="mt-2 text-sm font-bold text-tomato">Give it a name.</p>}
 

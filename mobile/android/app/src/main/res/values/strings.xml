@@ -4,4 +4,5 @@
     <string name="title_activity_main">Syft</string>
     <string name="package_name">syft.cooking.app</string>
     <string name="custom_url_scheme">syft.cooking.app</string>
+    <string name="share_label">Save to Syft</string>
 </resources>

@@ -1,8 +1,22 @@
 'use client';
 
 import { useState } from 'react';
+import type { User } from 'firebase/auth';
 import { useAuth } from '@/app/context/AuthContext';
 import type { Recipe } from '@/app/components/RecipeForm';
+
+/** Sends recipe text to the server, which has Claude sort it into a recipe. */
+export async function readRecipeText(user: User, text: string, sourceUrl: string): Promise<Recipe> {
+  const token = await user.getIdToken();
+  const res = await fetch('/api/scrape-recipe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text, sourceUrl }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'We couldn’t find a recipe in that text.');
+  return data;
+}
 
 /**
  * A box for recipe text copied from a page Syft can't fetch. Claude sorts it into
@@ -13,32 +27,27 @@ export default function ReadPastedText({
   initialText = '',
   onRecipe,
   secondary,
+  initialError = null,
 }: {
   sourceUrl: string;
   initialText?: string;
   onRecipe: (recipe: Recipe) => void;
   /** An extra action shown beside the button, e.g. "Or scan a screenshot". */
   secondary?: React.ReactNode;
+  /** Shown straight away, e.g. when an automatic read already failed. */
+  initialError?: string | null;
 }) {
   const { user } = useAuth();
   const [text, setText] = useState(initialText);
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const read = async () => {
     if (!user || !text.trim()) return;
     setReading(true);
     setError(null);
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/scrape-recipe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ text, sourceUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'We couldn’t find a recipe in that text.');
-      onRecipe(data);
+      onRecipe(await readRecipeText(user, text, sourceUrl));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'We couldn’t find a recipe in that text.');

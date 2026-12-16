@@ -91,8 +91,8 @@ async function extractFromText(text: string, sourceUrl: string, kind: 'webpage t
     let response: Anthropic.Message;
     try {
         response = await anthropic.messages.create({
-            model: 'claude-haiku-4-5-20251001',
-            max_tokens: 1024,
+            model: 'claude-haiku-5-5',
+            max_tokens: 4096,
             tools: [RECIPE_TOOL],
             tool_choice: { type: 'tool', name: 'extract_recipe' },
             messages: [{
@@ -282,8 +282,8 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
     }
 
     const response = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
+        model: 'claude-haiku-5-5',
+        max_tokens: 4096,
         tools: [RECIPE_TOOL],
         tool_choice: { type: 'tool', name: 'extract_recipe' },
         messages: [{
