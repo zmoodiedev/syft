@@ -41,6 +41,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(GoogleSignInPlugin.class);
         super.onCreate(savedInstanceState);
         // Syft is always light: dark status and navigation bar icons, even in the phone's dark mode.
         EdgeToEdge.enable(this,

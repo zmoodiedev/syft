@@ -12,7 +12,7 @@ import { useDetectedCurrency, Currency } from '@/app/hooks/useDetectedCurrency';
 import { useIsIOS } from '@/app/hooks/useIsIOS';
 import AuthShell from '@/app/components/editorial/AuthShell';
 import {
-    AuthHeading, Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, TextLink,
+    AuthHeading, Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, SigningIn, TextLink,
 } from '@/app/components/editorial/forms';
 import { useInApp } from '@/app/hooks/useInApp';
 
@@ -77,6 +77,7 @@ export default function SignUpPage() {
     const [password, setPassword]               = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError]                     = useState('');
+    const [signingIn, setSigningIn]             = useState(false);
     const [submitting, setSubmitting]           = useState(false);
     const [checkoutLoading, setCheckoutLoading] = useState(false);
     const [verifying, setVerifying]             = useState(false);
@@ -149,15 +150,18 @@ export default function SignUpPage() {
 
     const handleGoogleSignUp = async () => {
         try {
-            await signInWithGoogle();
+            await signInWithGoogle(() => setSigningIn(true));
             if (selectedPlan !== 'free') {
+                setSigningIn(false);
                 setStep(3);
             } else {
                 router.push('/recipes');
             }
         } catch (err) {
+            setSigningIn(false);
             const code = (err as { code?: string }).code;
             if (code === 'auth/cancelled-popup-request') return;
+            if (code === 'app/native-google') { setError((err as Error).message); return; }
             if (code === 'auth/popup-blocked') {
                 setError('Pop-up blocked. Allow pop-ups for this site in your browser settings, then try again.');
                 return;
@@ -214,6 +218,7 @@ export default function SignUpPage() {
 
     return (
         <AuthShell note={SHELL_NOTE} wide={step === 1}>
+            {signingIn && <SigningIn />}
             <AnimatePresence mode="wait">
 
                 {step === 1 && (

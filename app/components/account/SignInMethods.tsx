@@ -7,12 +7,33 @@ import {
   GoogleAuthProvider,
   linkWithCredential,
   linkWithPopup,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
   sendPasswordResetEmail,
   type User,
 } from 'firebase/auth';
 import { FiCheck } from 'react-icons/fi';
 import { auth } from '@/app/lib/firebase';
+import { hasNativeGoogle, nativeGoogleCredential } from '@/app/lib/nativeGoogle';
+
+// Firebase's own error for a closed popup, so the app's account picker reads the same way.
+const cancelled = () => Object.assign(new Error('Cancelled.'), { code: 'auth/popup-closed-by-user' });
+
+/** Confirm it's you with Google: Android's account picker in the app, a popup on the web. */
+async function reauthWithGoogle(user: User) {
+  if (!hasNativeGoogle()) return reauthenticateWithPopup(user, new GoogleAuthProvider());
+  const credential = await nativeGoogleCredential();
+  if (!credential) throw cancelled();
+  return reauthenticateWithCredential(user, credential);
+}
+
+/** Add Google as a way in: Android's account picker in the app, a popup on the web. */
+async function linkGoogle(user: User) {
+  if (!hasNativeGoogle()) return linkWithPopup(user, new GoogleAuthProvider());
+  const credential = await nativeGoogleCredential();
+  if (!credential) throw cancelled();
+  return linkWithCredential(user, credential);
+}
 import { PasswordField, Spinner } from '@/app/components/editorial/forms';
 
 const pillOutline =
@@ -73,7 +94,7 @@ export default function SignInMethods({ user }: { user: User }) {
       } catch (err) {
         // Firebase wants a fresh sign-in before adding a way in. Confirm with Google, then retry.
         if (codeOf(err) !== 'auth/requires-recent-login') throw err;
-        await reauthenticateWithPopup(user, new GoogleAuthProvider());
+        await reauthWithGoogle(user);
         await linkWithCredential(user, credential);
       }
       await refresh();
@@ -97,7 +118,7 @@ export default function SignInMethods({ user }: { user: User }) {
     setNote('');
     setBusy('google');
     try {
-      await linkWithPopup(user, new GoogleAuthProvider());
+      await linkGoogle(user);
       await refresh();
       setNote('Google is connected. Use either one to sign in.');
     } catch (err) {

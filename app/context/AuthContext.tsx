@@ -6,6 +6,7 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signInWithPopup,
+    signInWithCredential,
     getRedirectResult,
     GoogleAuthProvider,
     signOut,
@@ -14,6 +15,7 @@ import {
     sendEmailVerification
 } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
+import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GOOGLE_ERROR } from '../lib/nativeGoogle';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
@@ -37,7 +39,8 @@ interface AuthContextType {
     loading: boolean;
     signUp: (email: string, password: string, displayName?: string, tier?: 'Free' | 'Pro', billingCycle?: 'monthly' | 'yearly') => Promise<void>;
     signIn: (email: string, password: string) => Promise<void>;
-    signInWithGoogle: () => Promise<void>;
+    /** onSigningIn fires once Google has handed back an account, while Syft finishes signing in. */
+    signInWithGoogle: (onSigningIn?: () => void) => Promise<void>;
     logout: () => Promise<void>;
     resendVerificationEmail: () => Promise<void>;
 }
@@ -178,17 +181,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, [router, pathname]);
 
-    const signInWithGoogle = async () => {
+    // Backing out of Google always surfaces as this code, which the sign-in screens ignore.
+    const cancelled = () => Object.assign(new Error('Cancelled.'), { code: 'auth/cancelled-popup-request' });
+
+    const signInWithGoogle = async (onSigningIn?: () => void) => {
         const provider = new GoogleAuthProvider();
 
         try {
-            const result = await signInWithPopup(auth, provider);
+            let result;
+            if (hasNativeGoogle()) {
+                // Inside the Android app: Google blocks its page in WebViews, so use Android's account picker.
+                const credential = await nativeGoogleCredential();
+                if (!credential) throw cancelled();
+                onSigningIn?.();
+                result = await signInWithCredential(auth, credential);
+            } else {
+                result = await signInWithPopup(auth, provider);
+                onSigningIn?.();
+            }
             await createUserProfile(result.user);
             const profile = await fetchUserProfile(result.user.uid);
             if (profile) setUserProfile(profile);
         } catch (error) {
             const code = (error as { code?: string }).code;
-            if (code === 'auth/cancelled-popup-request') return;
+            if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') throw cancelled();
+            if (code === NATIVE_GOOGLE_ERROR) throw error;
             if (code === 'auth/account-exists-with-different-credential') {
                 throw new Error('An account with this email already exists. Please sign in with your email and password instead.');
             }
@@ -229,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         logout: async () => {
             await signOut(auth);
+            await nativeGoogleSignOut();
             setUserProfile(null);
         },
         resendVerificationEmail: async () => {

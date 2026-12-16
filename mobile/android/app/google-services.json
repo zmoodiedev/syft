@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "575979325733",
+    "project_id": "syft-c0ebf",
+    "storage_bucket": "syft-c0ebf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575979325733:android:f2ee64f33550276d1072cc",
+        "android_client_info": {
+          "package_name": "syft.cooking.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "575979325733-t1akvi3kf24256j4pvdfik07l5skptee.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "syft.cooking.app",
+            "certificate_hash": "5d1c6d106e8de29db51aa81ca20787ee9fb12d53"
+          }
+        },
+        {
+          "client_id": "575979325733-vraqq4fk9sg7cqsia06vsf0ligj55q0m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6Bnn_VZGo8Y0zyIMoAd5mHaRqQKFK-vI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "575979325733-vraqq4fk9sg7cqsia06vsf0ligj55q0m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -2,6 +2,8 @@
 
 import { useState, forwardRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { motion } from 'framer-motion';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const inputClass =
@@ -71,6 +73,30 @@ export function OrDivider() {
       or
       <span className="h-px flex-1 bg-cast-iron/15" />
     </div>
+  );
+}
+
+/**
+ * Covers the screen once Google has handed back an account, until the app has signed in
+ * and moved on. Stays up through the page change, so there's no blank moment in between.
+ */
+export function SigningIn() {
+  return (
+    <motion.div
+      role="status"
+      aria-live="polite"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-[100] bg-eggshell flex flex-col items-center justify-center px-6 text-center"
+    >
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }}>
+        <Image src="/images/branding/chef_ollie.png" alt="" width={160} height={160} priority className="w-36 h-auto mx-auto" />
+      </motion.div>
+      <h2 className="mt-6 font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">Signing you in.</h2>
+      <p className="mt-2 text-steel">Getting your cookbook ready.</p>
+      <span className="mt-6 inline-block animate-spin h-6 w-6 border-[3px] rounded-full border-tomato border-t-transparent" aria-hidden="true" />
+    </motion.div>
   );
 }
 
