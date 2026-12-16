@@ -27,6 +27,9 @@ import java.nio.charset.StandardCharsets;
  * block Syft's server still work, because the request comes from the user's own phone.
  */
 class ShareReader {
+    /** Vercel's bypass secret for a protected staging build, set by MainActivity. Null otherwise. */
+    static volatile String bypassSecret;
+
     interface Callback {
         /** The extractor's payload, as JSON. */
         void onResult(String payloadJson);
@@ -188,6 +191,7 @@ class ShareReader {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(address).openConnection();
+            if (bypassSecret != null) conn.setRequestProperty("x-vercel-protection-bypass", bypassSecret);
             conn.setConnectTimeout(8_000);
             conn.setReadTimeout(8_000);
             if (conn.getResponseCode() != 200) return null;

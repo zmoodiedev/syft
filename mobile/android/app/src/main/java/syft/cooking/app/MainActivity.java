@@ -23,6 +23,8 @@ import com.getcapacitor.WebViewListener;
 
 import org.json.JSONObject;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -35,6 +37,8 @@ public class MainActivity extends BridgeActivity {
         Pattern.CASE_INSENSITIVE);
 
     private ShareReader reader;
+    /** Vercel's bypass secret for a protected staging build (see capacitor.config.ts), or null. */
+    private String bypass;
     private View overlay;
     // The loading screen stays up until the page we sent the user to has loaded.
     private String hideOverlayOnLoad;
@@ -43,6 +47,9 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleSignInPlugin.class);
         super.onCreate(savedInstanceState);
+        bypass = getBridge().getConfig().getPluginConfiguration("SyftApp").getString("vercelBypass", null);
+        if (bypass != null && bypass.isEmpty()) bypass = null;
+        ShareReader.bypassSecret = bypass;
         // Syft is always light: dark status and navigation bar icons, even in the phone's dark mode.
         EdgeToEdge.enable(this,
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -214,7 +221,15 @@ public class MainActivity extends BridgeActivity {
 
     private void go(String address) {
         WebView web = getBridge().getWebView();
-        web.post(() -> web.loadUrl(address));
+        if (bypass != null && address.startsWith(origin())) {
+            // Pages we open ourselves carry the secret too, in case Vercel's cookie isn't set yet.
+            Map<String, String> headers = new HashMap<>();
+            headers.put("x-vercel-protection-bypass", bypass);
+            headers.put("x-vercel-set-bypass-cookie", "true");
+            web.post(() -> web.loadUrl(address, headers));
+        } else {
+            web.post(() -> web.loadUrl(address));
+        }
     }
 
     private String origin() {
