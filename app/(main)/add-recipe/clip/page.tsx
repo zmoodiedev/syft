@@ -8,7 +8,8 @@ import ReadPastedText, { readRecipeText } from '@/app/components/add-recipe/Read
 import { PanelIntro } from '@/app/components/add-recipe/shared';
 import { readClip, clipToRecipe, ClipPayload } from '@/app/lib/clip';
 import { useAuth } from '@/app/context/AuthContext';
-import { Spinner } from '@/app/components/editorial/forms';
+import { Spinner, ReadingRecipe } from '@/app/components/editorial/forms';
+import { importFromServer, isImportFailure, ImportHelp, type ImportFailure } from '@/app/components/add-recipe/importFromLink';
 
 const hostOf = (s: string) => { try { return new URL(s).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
@@ -47,6 +48,7 @@ function Scaffold({ title, children }: { title: string; children: React.ReactNod
 // Where "Save to Syft" lands, from the bookmarklet or the Android app's share sheet. The recipe
 // arrives in the URL fragment, which the browser never sends to a server. The app opens this
 // page with ?reading=<url> first, while it reads the shared page, then hands over the recipe.
+// With ?import=<url> (social posts, and links the phone couldn't read) our server reads it here.
 export default function ClipPage() {
   const { user } = useAuth();
   const [clip, setClip] = useState<ClipPayload | null | undefined>(undefined);
@@ -56,12 +58,24 @@ export default function ClipPage() {
   const [autoRead, setAutoRead] = useState<'running' | 'failed' | null>(null);
   const [autoError, setAutoError] = useState<string | null>(null);
   const clipLoaded = useRef(false);
+  // ?import=<url>: our server is reading it (running), or couldn't (the failure).
+  const [importing, setImporting] = useState<string | null>(null);
+  const [importFailed, setImportFailed] = useState<ImportFailure | null>(null);
 
   useEffect(() => {
     const load = () => {
       // A later clip into an open tab only changes the fragment. Keep the current one if it's empty.
       const c = readClip(window.location.hash);
-      const readingFrom = new URLSearchParams(window.location.search).get('reading');
+      const params = new URLSearchParams(window.location.search);
+      const readingFrom = params.get('reading');
+      const importUrl = params.get('import');
+      if (!c && importUrl && !clipLoaded.current) {
+        clipLoaded.current = true;
+        setImporting(importUrl);
+        setClip(null);
+        history.replaceState(null, '', window.location.pathname);
+        return;
+      }
       if (!c && readingFrom && !clipLoaded.current) {
         setReading(readingFrom);
         setClip(null);
@@ -70,6 +84,8 @@ export default function ClipPage() {
       if (!c && window.location.hash === '' && clipLoaded.current) return;
       clipLoaded.current = true;
       setReading(null);
+      setImporting(null);
+      setImportFailed(null);
       setClip(c);
       setRecipe(c?.kind === 'recipe' ? clipToRecipe(c) : null);
       setAutoRead(c?.kind === 'text' ? 'running' : null);
@@ -95,10 +111,26 @@ export default function ClipPage() {
     return () => { cancelled = true; };
   }, [autoRead, clip, user]);
 
-  const host = hostOf(reading ?? clip?.url ?? '');
+  useEffect(() => {
+    if (!importing || !user) return;
+    let cancelled = false;
+    importFromServer(user, importing)
+      .then(r => { if (!cancelled) { setRecipe(r); setImporting(null); } })
+      .catch(err => {
+        if (cancelled) return;
+        setImportFailed(isImportFailure(err) ? err : { host: hostOf(importing), url: importing, refused: false });
+        setImporting(null);
+      });
+    return () => { cancelled = true; };
+  }, [importing, user]);
+
+  const host = hostOf(reading ?? importFailed?.url ?? recipe?.sourceUrl ?? clip?.url ?? '');
 
   let content: React.ReactNode;
-  if (clip === undefined || reading) {
+  if (importing) {
+    // Same as the app's own reading screen, which it hands over to.
+    content = <ReadingRecipe host={hostOf(importing) || undefined} />;
+  } else if (clip === undefined || reading) {
     content = (
       <Scaffold title="Reading the recipe.">
         {host ? <>Pulling it from <span className="font-bold text-cast-iron break-all">{host}</span>. </> : null}
@@ -113,6 +145,20 @@ export default function ClipPage() {
           Tidy anything up, then save.
         </p>
         <RecipeForm initialData={recipe} />
+      </div>
+    );
+  } else if (importFailed) {
+    content = (
+      <div className="max-w-3xl">
+        <ImportHelp
+          failure={importFailed}
+          onRecipe={setRecipe}
+          secondary={
+            <Link href="/add-recipe" className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+              Or add it another way
+            </Link>
+          }
+        />
       </div>
     );
   } else if (clip?.kind === 'text' && autoRead === 'running') {

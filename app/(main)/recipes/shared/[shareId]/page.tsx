@@ -109,6 +109,8 @@ export default function SharedRecipePage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           ...fields,
+          // Their categories aren't yours. The copy starts unfiled; add your own.
+          categories: [],
           originalRecipeId: recipe.id,
           originalCreator: recipe.userId,
           originalCreatorName: view?.senderName || 'Unknown',

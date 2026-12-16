@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(RecipeReaderPlugin.class);
         super.onCreate(savedInstanceState);
         bypass = getBridge().getConfig().getPluginConfiguration("SyftApp").getString("vercelBypass", null);
         if (bypass != null && bypass.isEmpty()) bypass = null;
@@ -113,11 +114,25 @@ public class MainActivity extends BridgeActivity {
         String url = m.group().replaceAll("[.,;!?)\\]]+$", "");
 
         if (SERVER_HANDLED.matcher(url).find()) {
-            go(origin + "/add-recipe?url=" + Uri.encode(url));
+            // The server reads these (from the post's caption). Cover the hand-off: the add page
+            // shows the same reading screen as soon as it draws, and keeps it up until it's done.
+            if (reader != null) return;
+            showOverlay(Uri.parse(url).getHost());
+            importOnClipPage(origin, url);
             return;
         }
 
-        if (reader != null) return; // one at a time
+        readRecipe(url);
+    }
+
+    /**
+     * Reads the recipe at a link on the phone (a hidden WebView, so sites see a normal visit),
+     * then opens it in the add form. Used for shares and by "Import a link" in the app
+     * (RecipeReaderPlugin). False if a read is already running.
+     */
+    boolean readRecipe(String url) {
+        if (reader != null) return false; // one at a time
+        String origin = origin();
         showOverlay(Uri.parse(url).getHost());
         reader = new ShareReader(this);
         reader.read(origin, url, new ShareReader.Callback() {
@@ -145,11 +160,27 @@ public class MainActivity extends BridgeActivity {
             public void onFail() {
                 reader = null;
                 // Fall back to the server import. It explains what to do if the site blocks it.
-                String target = origin + "/add-recipe";
-                hideOverlayOnLoad = target;
-                go(target + "?url=" + Uri.encode(url));
+                importOnClipPage(origin, url);
             }
         });
+        return true;
+    }
+
+    /**
+     * Has the clip page import a link through our server. The overlay stays up until the page
+     * says its own reading screen is showing (handOff), not just until it loads: its code can
+     * take a moment to start, and uncovering it early shows a blank page.
+     */
+    private void importOnClipPage(String origin, String url) {
+        View cover = overlay;
+        if (cover != null) cover.postDelayed(() -> { if (overlay == cover) hideOverlay(); }, 15_000);
+        go(origin + "/add-recipe/clip?import=" + Uri.encode(url));
+    }
+
+    /** The page is showing its own reading screen: uncover it. Called by RecipeReaderPlugin. */
+    void handOff() {
+        View cover = overlay;
+        if (cover != null) cover.postDelayed(() -> { if (overlay == cover) hideOverlay(); }, 150);
     }
 
     private int dp(float v) {

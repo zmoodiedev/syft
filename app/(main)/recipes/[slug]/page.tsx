@@ -346,11 +346,13 @@ export default function RecipeDetail() {
         return;
       }
 
-      // The copy is yours: drop the original's id, who it was sent to and its lock.
+      // The copy is yours: drop the original's id, who it was sent to, its lock and its
+      // categories (theirs aren't yours; the copy starts unfiled).
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { id, sharedWith, locked, ...recipeWithoutId } = recipe as typeof recipe & { sharedWith?: string[] };
       const newId = await createRecipeViaApi(user, {
         ...recipeWithoutId,
+        categories: [],
         originalRecipeId: id,
         originalCreator: recipe.userId,
         originalCreatorName: recipeOwnerInfo?.displayName || 'Unknown user',
