@@ -31,14 +31,14 @@ export default function RecipeSpecimen() {
         initial={{ opacity: 0, rotate: 0 }}
         animate={{ opacity: 1, rotate: -4 }}
         transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute inset-0 bg-cream rounded-[6px] border border-cast-iron/10 shadow-sm"
+        className="absolute inset-0 bg-lemon rounded-[6px] border border-spruce/10 shadow-sm"
         aria-hidden="true"
       />
       <motion.div
         initial={{ opacity: 0, rotate: 0 }}
         animate={{ opacity: 1, rotate: 2.5 }}
         transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute inset-0 bg-[#F6EBD5] rounded-[6px] border border-cast-iron/10"
+        className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-garden)_30%,var(--color-pistachio))] rounded-[6px] border border-spruce/10"
         aria-hidden="true"
       />
 
@@ -47,40 +47,40 @@ export default function RecipeSpecimen() {
         initial={{ opacity: 0, y: 30, rotate: 0 }}
         animate={{ opacity: 1, y: 0, rotate: -0.75 }}
         transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        className="relative bg-white rounded-[6px] border border-cast-iron/10 shadow-[0_30px_60px_-25px_rgba(44,26,14,0.35)] px-7 py-8 sm:px-10 sm:py-10"
+        className="relative bg-white rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-25px_rgba(13,63,47,0.35)] px-7 py-8 sm:px-10 sm:py-10"
         aria-label="Example of a recipe saved in Syft"
       >
-        <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-cast-iron mb-5">
+        <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-spruce mb-5">
           Brown Butter<br />Banana Bread
         </h3>
 
-        <dl className="grid grid-cols-3 border-y border-cast-iron/10 divide-x divide-cast-iron/10 mb-7 text-center">
+        <dl className="grid grid-cols-3 border-y border-spruce/10 divide-x divide-spruce/10 mb-7 text-center">
           {[['Prep', '15 min'], ['Bake', '1 hr'], ['Serves', '8']].map(([k, v]) => (
             <div key={k} className="py-3">
-              <dt className="text-xs font-semibold text-steel/80">{k}</dt>
-              <dd className="font-display text-lg text-cast-iron">{v}</dd>
+              <dt className="text-xs font-semibold text-moss/80">{k}</dt>
+              <dd className="font-display text-lg text-spruce">{v}</dd>
             </div>
           ))}
         </dl>
 
         <div className="grid sm:grid-cols-[0.9fr_1.1fr] gap-7 sm:gap-8">
           <div>
-            <h4 className="font-display text-lg font-semibold text-cast-iron mb-2">Ingredients</h4>
-            <ul className="space-y-1.5 text-sm text-cast-iron">
+            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Ingredients</h4>
+            <ul className="space-y-1.5 text-sm text-spruce">
               {ingredients.map(([qty, item]) => (
-                <li key={item} className="flex gap-2 border-b border-dotted border-cast-iron/15 pb-1.5">
+                <li key={item} className="flex gap-2 border-b border-dotted border-spruce/15 pb-1.5">
                   <span className="w-12 shrink-0 font-bold tabular-nums">{qty}</span>
-                  <span className="text-steel">{item}</span>
+                  <span className="text-moss">{item}</span>
                 </li>
               ))}
             </ul>
           </div>
           <div className="hidden sm:block">
-            <h4 className="font-display text-lg font-semibold text-cast-iron mb-2">Method</h4>
-            <ol className="space-y-3 text-sm text-steel leading-snug">
+            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Method</h4>
+            <ol className="space-y-3 text-sm text-moss leading-snug">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="font-display italic text-xl leading-none text-cast-iron/40 w-4 shrink-0">{i + 1}</span>
+                  <span className="font-display italic text-xl leading-none text-spruce/40 w-4 shrink-0">{i + 1}</span>
                   <span>{step}</span>
                 </li>
               ))}
@@ -89,7 +89,7 @@ export default function RecipeSpecimen() {
         </div>
 
         <div className="mt-8 flex justify-start sm:justify-end pr-20 sm:pr-0">
-          <span className="inline-flex items-center gap-2 rounded-full border border-light-green/30 bg-light-green/10 px-3.5 py-1.5 text-xs font-bold text-green">
+          <span className="inline-flex items-center gap-2 rounded-full border border-garden/15 bg-pistachio/70 px-3.5 py-1.5 text-xs font-bold text-spruce">
             <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true">
               <circle cx="10" cy="10" r="3.5" />
               <path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2 16 16M4 16l1.8-1.8M14.2 5.8 16 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -113,7 +113,7 @@ export default function RecipeSpecimen() {
           height={903}
           priority
           sizes="(min-width: 1024px) 210px, 180px"
-          className="w-full h-auto drop-shadow-[0_18px_20px_rgba(44,26,14,0.25)]"
+          className="w-full h-auto drop-shadow-[0_18px_20px_rgba(13,63,47,0.25)]"
         />
       </motion.div>
     </div>

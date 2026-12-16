@@ -70,7 +70,7 @@ export default function FriendsList() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[200px]">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-red-500"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-paprika"></div>
             </div>
         );
     }
@@ -81,8 +81,8 @@ export default function FriendsList() {
                 <button
                     className={`pb-2 px-1 ${
                         activeTab === 'friends'
-                            ? 'border-b-2 border-red-500 text-red-500'
-                            : 'text-gray-500'
+                            ? 'border-b-2 border-paprika text-paprika-deep'
+                            : 'text-moss'
                     }`}
                     onClick={() => setActiveTab('friends')}
                 >
@@ -91,8 +91,8 @@ export default function FriendsList() {
                 <button
                     className={`pb-2 px-1 ${
                         activeTab === 'requests'
-                            ? 'border-b-2 border-red-500 text-red-500'
-                            : 'text-gray-500'
+                            ? 'border-b-2 border-paprika text-paprika-deep'
+                            : 'text-moss'
                     }`}
                     onClick={() => setActiveTab('requests')}
                 >
@@ -103,14 +103,14 @@ export default function FriendsList() {
             {activeTab === 'friends' && (
                 <div className="space-y-4">
                     {friends.length === 0 ? (
-                        <p className="text-gray-500 text-center py-4">
+                        <p className="text-moss text-center py-4">
                             You haven&apos;t added any friends yet.
                         </p>
                     ) : (
                         friends.map((friend) => (
                             <div
                                 key={friend.id}
-                                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg flex-wrap gap-2"
+                                className="flex items-center justify-between p-3 bg-mint rounded-lg flex-wrap gap-2"
                             >
                                 <div className="flex items-center space-x-3 flex-wrap lrg:basis-2/3">
                                     {friend.photoURL ? (
@@ -122,8 +122,8 @@ export default function FriendsList() {
                                             className="rounded-full"
                                         />
                                     ) : (
-                                        <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
-                                            <span className="text-gray-500 text-lg">
+                                        <div className="w-10 h-10 bg-spruce/10 rounded-full flex items-center justify-center">
+                                            <span className="text-moss text-lg">
                                                 {(friend.displayName || friend.email || '?')[0].toUpperCase()}
                                             </span>
                                         </div>
@@ -150,27 +150,27 @@ export default function FriendsList() {
             {activeTab === 'requests' && (
                 <div className="space-y-6">
                     <div>
-                        <h3 className="font-medium text-gray-700 mb-3">
+                        <h3 className="font-medium text-moss mb-3">
                             Incoming Requests
                         </h3>
                         {incomingRequests.length === 0 ? (
-                            <p className="text-gray-500 text-sm">
+                            <p className="text-moss text-sm">
                                 No pending friend requests.
                             </p>
                         ) : (
                             <div className="space-y-4">
-                                <h3 className="text-lg font-semibold text-gray-900">Incoming Requests</h3>
+                                <h3 className="text-lg font-semibold text-spruce">Incoming Requests</h3>
                                 {incomingRequests.map((request) => (
                                     <div
                                         key={request.id}
-                                        className="flex items-center justify-between p-4 bg-white rounded-lg shadow-sm border border-gray-200"
+                                        className="flex items-center justify-between p-4 bg-white rounded-lg shadow-sm border border-spruce/15"
                                     >
                                         <div className="flex items-center space-x-3">
-                                            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                            <div className="w-10 h-10 rounded-full bg-spruce/10 flex items-center justify-center">
                                                 {request.senderName?.charAt(0) || 'U'}
                                             </div>
                                             <div>
-                                                <p className="text-sm font-medium text-gray-900">{request.senderName}</p>
+                                                <p className="text-sm font-medium text-spruce">{request.senderName}</p>
                                             </div>
                                         </div>
                                         <div className="flex space-x-2">
@@ -196,11 +196,11 @@ export default function FriendsList() {
                     </div>
 
                     <div>
-                        <h3 className="font-medium text-gray-700 mb-3">
+                        <h3 className="font-medium text-moss mb-3">
                             Sent Requests
                         </h3>
                         {outgoingRequests.length === 0 ? (
-                            <p className="text-gray-500 text-sm">
+                            <p className="text-moss text-sm">
                                 No pending sent requests.
                             </p>
                         ) : (
@@ -211,7 +211,7 @@ export default function FriendsList() {
                                             key={request.id}
                                             initial={{ opacity: 0, y: 20 }}
                                             animate={{ opacity: 1, y: 0 }}
-                                            className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 flex items-center justify-between flex-wrap gap-4"
+                                            className="bg-white rounded-lg shadow-sm border border-spruce/15 p-4 flex items-center justify-between flex-wrap gap-4"
                                         >
                                             <div className="flex items-center space-x-4">
                                                 {request.receiverPhotoURL ? (
@@ -223,17 +223,17 @@ export default function FriendsList() {
                                                         className="w-10 h-10 rounded-full"
                                                     />
                                                 ) : (
-                                                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-                                                        <span className="text-gray-500 font-medium">
+                                                    <div className="w-10 h-10 rounded-full bg-spruce/5 flex items-center justify-center">
+                                                        <span className="text-moss font-medium">
                                                             {request.receiverName?.charAt(0) || request.receiverEmail?.charAt(0) || '?'}
                                                         </span>
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <p className="font-medium text-gray-900">
+                                                    <p className="font-medium text-spruce">
                                                         {request.receiverName || 'Unknown User'}
                                                     </p>
-                                                    <span className="inline-flex items-center text-sm text-light-green">
+                                                    <span className="inline-flex items-center text-sm text-garden">
                                                         <FiClock className="mr-1" />
                                                         Pending response
                                                     </span>
@@ -268,10 +268,10 @@ export default function FriendsList() {
                 <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
                 <div className="fixed inset-0 flex items-center justify-center p-4">
                     <div className="mx-auto max-w-sm rounded-xl bg-white p-6 shadow-lg">
-                        <h3 className="text-lg font-medium text-gray-900">
+                        <h3 className="text-lg font-medium text-spruce">
                             Cancel Friend Request
                         </h3>
-                        <p className="mt-2 text-sm text-gray-500">
+                        <p className="mt-2 text-sm text-moss">
                             Are you sure you want to cancel this friend request? This action cannot be undone.
                         </p>
 

@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import { OLLIE_PNG_BASE64, OLLIE_WIDTH, OLLIE_HEIGHT } from './email-ollie';
+import { LOGO_PNG_BASE64, LOGO_WIDTH, LOGO_HEIGHT } from './email-logo';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -7,11 +8,11 @@ const FROM = 'Syft <noreply@syft.cooking>';
 
 // Email clients ignore CSS variables and web fonts, so the palette is spelled out here.
 const C = {
-  castIron: '#2C1A0E',
-  steel: '#7A6860',
-  tomato: '#D4883A',
-  cream: '#FEF6E4',
-  eggshell: '#FAF6EE',
+  spruce: '#0D3F2F',
+  moss: '#435D52',
+  garden: '#0F6B48',
+  mint: '#F4FAEE',
+  line: '#D9E3D0',
 };
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "'Nunito', 'Segoe UI', Helvetica, Arial, sans-serif";
@@ -43,7 +44,7 @@ type Layout = {
 
 function render({ preview, heading, paragraphs, button, footnote }: Layout): string {
   const body = paragraphs
-    .map((p) => `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:1.6;color:${C.steel};">${escape(p)}</p>`)
+    .map((p) => `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:1.6;color:${C.moss};">${escape(p)}</p>`)
     .join('');
   const href = escape(button.href);
 
@@ -56,29 +57,29 @@ function render({ preview, heading, paragraphs, button, footnote }: Layout): str
 <meta name="supported-color-schemes" content="light">
 <title>${escape(heading)}</title>
 </head>
-<body style="margin:0;padding:0;background:${C.eggshell};">
+<body style="margin:0;padding:0;background:${C.mint};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escape(preview)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.eggshell};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.mint};">
   <tr>
     <td align="center" style="padding:40px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
         <tr>
-          <td style="padding:0 8px 24px;font-family:${SERIF};font-size:30px;font-weight:bold;letter-spacing:-0.5px;color:${C.castIron};">Syft</td>
+          <td style="padding:0 8px 24px;"><img src="cid:logo" width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" alt="Syft" style="display:block;border:0;font-family:${SERIF};font-size:28px;font-weight:bold;color:${C.garden};"></td>
         </tr>
         <tr>
-          <td style="background:#ffffff;border:1px solid #EDE6DA;border-radius:20px;padding:36px 32px 32px;">
-            <h1 style="margin:0 0 16px;font-family:${SERIF};font-size:28px;line-height:1.15;font-weight:bold;letter-spacing:-0.5px;color:${C.castIron};">${escape(heading)}</h1>
+          <td style="background:#ffffff;border:1px solid ${C.line};border-radius:20px;padding:36px 32px 32px;">
+            <h1 style="margin:0 0 16px;font-family:${SERIF};font-size:28px;line-height:1.15;font-weight:bold;letter-spacing:-0.5px;color:${C.spruce};">${escape(heading)}</h1>
             ${body}
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px;">
               <tr>
-                <td style="border-radius:999px;background:${C.castIron};">
-                  <a href="${href}" style="display:inline-block;padding:14px 30px;font-family:${SANS};font-size:16px;font-weight:bold;color:${C.cream};text-decoration:none;border-radius:999px;">${escape(button.label)}</a>
+                <td style="border-radius:999px;background:${C.garden};">
+                  <a href="${href}" style="display:inline-block;padding:14px 30px;font-family:${SANS};font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${escape(button.label)}</a>
                 </td>
               </tr>
             </table>
-            <p style="margin:24px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.steel};">
+            <p style="margin:24px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.moss};">
               Button not working? Paste this into your browser:<br>
-              <a href="${href}" style="color:${C.castIron};word-break:break-all;">${href}</a>
+              <a href="${href}" style="color:${C.spruce};word-break:break-all;">${href}</a>
             </p>
           </td>
         </tr>
@@ -86,9 +87,9 @@ function render({ preview, heading, paragraphs, button, footnote }: Layout): str
           <td style="padding:24px 8px 0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="vertical-align:bottom;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.steel};padding-right:16px;">
+                <td style="vertical-align:bottom;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.moss};padding-right:16px;">
                   ${escape(footnote)}<br>
-                  <a href="${escape(appOrigin())}" style="color:${C.steel};">syft.cooking</a>
+                  <a href="${escape(appOrigin())}" style="color:${C.moss};">syft.cooking</a>
                 </td>
                 <td width="${OLLIE_WIDTH}" style="vertical-align:bottom;">
                   <img src="cid:ollie" width="${OLLIE_WIDTH}" height="${OLLIE_HEIGHT}" alt="" style="display:block;border:0;">
@@ -116,7 +117,10 @@ async function send(to: string, subject: string, layout: Layout) {
     subject,
     html: render(layout),
     text: plain(layout),
-    attachments: [{ filename: 'ollie.png', content: OLLIE_PNG_BASE64, contentType: 'image/png', contentId: 'ollie' }],
+    attachments: [
+      { filename: 'syft.png', content: LOGO_PNG_BASE64, contentType: 'image/png', contentId: 'logo' },
+      { filename: 'ollie.png', content: OLLIE_PNG_BASE64, contentType: 'image/png', contentId: 'ollie' },
+    ],
   });
   if (error) throw new Error(`Resend: ${error.message}`);
 }

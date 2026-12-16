@@ -54,33 +54,33 @@ export default function DeleteAccountModal({
 
   return (
     <ModalShell isOpen={isOpen} onClose={handleClose} title="Delete your account?" size="md" busy={loading}>
-      <p className="mt-2 text-steel leading-relaxed">
+      <p className="mt-2 text-moss leading-relaxed">
         This can&rsquo;t be undone. All of this goes, straight away:
       </p>
 
       <ul className="mt-4 space-y-2">
         {DELETED_ITEMS.map(item => (
-          <li key={item} className="flex gap-3 text-cast-iron leading-snug">
-            <span className="mt-[0.45rem] w-1.5 h-1.5 shrink-0 rounded-full bg-tomato" aria-hidden="true" />
+          <li key={item} className="flex gap-3 text-spruce leading-snug">
+            <span className="mt-[0.45rem] w-1.5 h-1.5 shrink-0 rounded-full bg-paprika" aria-hidden="true" />
             {item}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-steel leading-relaxed">
+      <p className="mt-3 text-sm text-moss leading-relaxed">
         Recipes friends already saved to their own cookbooks stay with them.
       </p>
 
       {hasActiveSub && (
-        <div className="mt-5 rounded-2xl bg-cream border-l-4 border-tomato px-4 py-3.5">
-          <p className="font-bold text-cast-iron">Your Pro plan ends now</p>
-          <p className="mt-0.5 text-sm text-steel leading-relaxed">
+        <div className="mt-5 rounded-2xl bg-pistachio-soft border-l-4 border-garden px-4 py-3.5">
+          <p className="font-bold text-spruce">Your Pro plan ends now</p>
+          <p className="mt-0.5 text-sm text-moss leading-relaxed">
             We cancel it as part of deleting your account. You won&rsquo;t be charged again, and the time left on it isn&rsquo;t refunded.
           </p>
         </div>
       )}
 
       <label className="mt-6 block">
-        <span className="block font-bold text-cast-iron">
+        <span className="block font-bold text-spruce">
           Type <span className="font-mono">DELETE</span> to confirm
         </span>
         <input
@@ -91,12 +91,12 @@ export default function DeleteAccountModal({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          className="mt-2 w-full rounded-xl border-2 border-cast-iron/15 bg-white px-4 py-3 font-mono text-cast-iron transition-colors focus:outline-none focus:border-tomato disabled:opacity-50"
+          className="mt-2 w-full rounded-xl border-2 border-spruce/15 bg-white px-4 py-3 font-mono text-spruce transition-colors focus:outline-none focus:border-garden disabled:opacity-50"
         />
       </label>
 
       {failed && (
-        <p role="alert" className="mt-3 text-sm font-bold text-tomato">
+        <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">
           Something went wrong. Try again, or get in touch through the contact page.
         </p>
       )}

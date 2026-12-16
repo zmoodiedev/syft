@@ -14,10 +14,10 @@ export const METHOD_NAMES: Record<MethodId, string> = {
 export function PanelIntro({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-8">
-      <h2 className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.05] tracking-[-0.025em] mb-2">
+      <h2 className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.05] tracking-[-0.025em] mb-2">
         {title}
       </h2>
-      <p className="text-steel leading-relaxed max-w-xl text-pretty">{children}</p>
+      <p className="text-moss leading-relaxed max-w-xl text-pretty">{children}</p>
     </div>
   );
 }
@@ -27,7 +27,7 @@ export function BackLink({ onClick, children }: { onClick: () => void; children:
     <button
       type="button"
       onClick={onClick}
-      className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+      className="mb-6 inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors"
     >
       <FiArrowLeft className="w-4 h-4" aria-hidden="true" />
       {children}
@@ -48,17 +48,17 @@ export function ProblemNotice({
   onSwitchMethod: (id: MethodId) => void;
 }) {
   return (
-    <div role="alert" className="mb-8 rounded-xl border-l-4 border-tomato bg-tomato/10 px-5 py-4">
-      <p className="font-bold text-cast-iron">{title}</p>
-      <p className="mt-1 text-sm text-cast-iron/80 leading-relaxed">{children}</p>
+    <div role="alert" className="mb-8 rounded-xl border-l-4 border-paprika bg-paprika/10 px-5 py-4">
+      <p className="font-bold text-spruce">{title}</p>
+      <p className="mt-1 text-sm text-spruce/80 leading-relaxed">{children}</p>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <span className="text-steel">Try instead:</span>
+        <span className="text-moss">Try instead:</span>
         {suggest.map(id => (
           <button
             key={id}
             type="button"
             onClick={() => onSwitchMethod(id)}
-            className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4"
+            className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
           >
             {METHOD_NAMES[id]}
           </button>

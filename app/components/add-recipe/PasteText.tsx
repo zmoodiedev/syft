@@ -6,8 +6,8 @@ import { parseIngredientText, parseInstructionText, splitRecipeSections } from '
 import { BackLink, PanelIntro } from './shared';
 
 const boxClass =
-  'w-full min-h-[16rem] bg-white border border-cast-iron/15 rounded-2xl py-4 px-5 text-cast-iron leading-relaxed placeholder:text-steel/45 ' +
-  'focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors resize-y';
+  'w-full min-h-[16rem] bg-white border border-spruce/15 rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/45 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors resize-y';
 
 export default function PasteText({
   initialTitle = '',
@@ -60,7 +60,7 @@ export default function PasteText({
     return (
       <div>
         <BackLink onClick={() => setRecipe(null)}>Back to the pasted text</BackLink>
-        <p className="mb-8 text-steel">We split it into lines. Fix anything that landed in the wrong place, then save.</p>
+        <p className="mb-8 text-moss">We split it into lines. Fix anything that landed in the wrong place, then save.</p>
         <RecipeForm initialData={recipe} onDirtyChange={onDirtyChange} />
       </div>
     );
@@ -70,18 +70,18 @@ export default function PasteText({
     <div>
       <PanelIntro title="Paste the text.">
         Copy a recipe from anywhere: a note, an email, a caption. One ingredient or step per line.
-        Lines ending in a colon, like <span className="font-bold text-cast-iron">For the sauce:</span>, become sections.
+        Lines ending in a colon, like <span className="font-bold text-spruce">For the sauce:</span>, become sections.
       </PanelIntro>
 
       {splitNote && (
-        <p role="status" className="mb-6 rounded-xl border-l-4 border-light-green bg-light-green/10 px-5 py-3 text-sm text-cast-iron">
+        <p role="status" className="mb-6 rounded-xl border-l-4 border-garden bg-garden/10 px-5 py-3 text-sm text-spruce">
           We found the ingredients and the method in what you pasted and split them up for you.
         </p>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
-          <label htmlFor="paste-ingredients" className="block font-display text-xl font-semibold text-cast-iron mb-2">Ingredients</label>
+          <label htmlFor="paste-ingredients" className="block font-display text-xl font-semibold text-spruce mb-2">Ingredients</label>
           <textarea
             id="paste-ingredients"
             value={ingredients}
@@ -92,7 +92,7 @@ export default function PasteText({
           />
         </div>
         <div>
-          <label htmlFor="paste-method" className="block font-display text-xl font-semibold text-cast-iron mb-2">Method</label>
+          <label htmlFor="paste-method" className="block font-display text-xl font-semibold text-spruce mb-2">Method</label>
           <textarea
             id="paste-method"
             value={instructions}
@@ -109,7 +109,7 @@ export default function PasteText({
           type="button"
           onClick={build}
           disabled={!hasText}
-          className="inline-flex items-center gap-2 rounded-full bg-cast-iron text-cream px-7 py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="inline-flex items-center gap-2 rounded-full bg-garden text-white px-7 py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
           Turn it into a recipe
         </button>
@@ -117,7 +117,7 @@ export default function PasteText({
           <button
             type="button"
             onClick={() => { setIngredients(''); setInstructions(''); setSplitNote(false); }}
-            className="font-bold text-steel hover:text-tomato transition-colors"
+            className="font-bold text-moss hover:text-garden transition-colors"
           >
             Clear
           </button>

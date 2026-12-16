@@ -23,6 +23,8 @@ const config: CapacitorConfig = {
   appId: 'syft.cooking.app',
   appName: 'Syft',
   webDir: 'www',
+  // Mint, so there's no white flash between the launch screen and the first page.
+  backgroundColor: '#F4FAEE',
   // Lets the site tell it's inside the app (see app/hooks/useInApp.ts).
   appendUserAgent: 'SyftApp/1',
   server: {

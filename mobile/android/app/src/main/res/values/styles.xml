@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <color name="syft_eggshell">#FAF6EE</color>
-    <color name="syft_cream">#FEF6E4</color>
+    <!-- Syft brand (2026 refresh). Same values as app/globals.css. -->
+    <color name="syft_mint">#F4FAEE</color>
+    <color name="syft_garden">#0F6B48</color>
+    <color name="syft_spruce">#0D3F2F</color>
+    <color name="colorPrimary">#0F6B48</color>
+    <color name="colorPrimaryDark">#0D3F2F</color>
+    <color name="colorAccent">#FFD84A</color>
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
@@ -12,21 +17,21 @@
     </style>
 
     <!-- The app itself. Syft is always light, so this doesn't follow the phone's dark mode:
-         eggshell behind the status and navigation bars, with dark icons on them. -->
+         mint behind the status and navigation bars, with dark icons on them. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <item name="android:windowBackground">@color/syft_eggshell</item>
-        <item name="android:statusBarColor">@color/syft_eggshell</item>
-        <item name="android:navigationBarColor">@color/syft_eggshell</item>
+        <item name="android:windowBackground">@color/syft_mint</item>
+        <item name="android:statusBarColor">@color/syft_mint</item>
+        <item name="android:navigationBarColor">@color/syft_mint</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <!-- Launch screen: Ollie on eggshell, then the app theme above. -->
+    <!-- Launch screen: the S mark on Garden, then the app theme above. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/syft_eggshell</item>
+        <item name="windowSplashScreenBackground">@color/syft_garden</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>

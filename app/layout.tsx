@@ -95,7 +95,7 @@ export default function RootLayout({
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content="#F4FAEE" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <Script
           src="https://kit.fontawesome.com/843ef57212.js"

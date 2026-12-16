@@ -10,7 +10,7 @@ export function ArrowIcon({ className = '' }: { className?: string }) {
   );
 }
 
-/** Pill button with a rotating amber arrow "stamp". */
+/** Pill button with a rotating Lemon arrow "stamp". */
 export function InkButton({
   href,
   children,
@@ -24,14 +24,14 @@ export function InkButton({
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-4 rounded-full pl-7 pr-2 py-2 text-base font-bold transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato ${
+      className={`group inline-flex items-center justify-between gap-4 rounded-full pl-7 pr-2 py-2 text-base font-bold transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden ${
         isInk
-          ? 'bg-cast-iron text-cream shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] hover:shadow-[0_18px_36px_-12px_rgba(44,26,14,0.6)]'
-          : 'bg-cream text-cast-iron shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)]'
+          ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] hover:bg-spruce hover:shadow-[0_18px_36px_-12px_rgba(13,63,47,0.6)]'
+          : 'bg-white text-spruce shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)]'
       }`}
     >
       {children}
-      <span className="w-10 h-10 rounded-full bg-tomato text-white flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
+      <span className="w-10 h-10 rounded-full bg-lemon text-spruce flex items-center justify-center transition-transform duration-300 group-hover:-rotate-45">
         <ArrowIcon className="w-5 h-5" />
       </span>
     </Link>

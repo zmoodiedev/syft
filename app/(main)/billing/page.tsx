@@ -50,9 +50,9 @@ function formatDate(raw: DateLike): string | null {
 }
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-5 py-2.5 font-bold transition-colors hover:border-cast-iron/50 disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2.5 font-bold transition-colors hover:border-spruce/50 disabled:opacity-50';
 
 function Section({ title, note, children, delay = 0 }: { title: string; note?: string; children: React.ReactNode; delay?: number }) {
   return (
@@ -60,11 +60,11 @@ function Section({ title, note, children, delay = 0 }: { title: string; note?: s
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay }}
-      className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t-2 border-cast-iron py-10"
+      className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t-2 border-spruce py-10"
     >
       <div className="lg:col-span-4">
-        <h2 className="font-display font-semibold text-cast-iron text-[1.75rem] leading-tight tracking-[-0.02em]">{title}</h2>
-        {note && <p className="mt-2 text-steel leading-relaxed max-w-xs">{note}</p>}
+        <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-tight tracking-[-0.02em]">{title}</h2>
+        {note && <p className="mt-2 text-moss leading-relaxed max-w-xs">{note}</p>}
       </div>
       <div className="lg:col-span-8 min-w-0">{children}</div>
     </motion.section>
@@ -76,12 +76,12 @@ function Notice({ title, children, action, tone = 'warn' }: { title: string; chi
     <div
       role="status"
       className={`mb-8 flex flex-col sm:flex-row sm:items-center gap-4 rounded-r-xl border-l-4 px-5 py-4 ${
-        tone === 'good' ? 'border-light-green bg-light-green/10' : 'border-tomato bg-tomato/10'
+        tone === 'good' ? 'border-garden bg-garden/10' : 'border-garden bg-pistachio/50'
       }`}
     >
       <div className="flex-1">
-        <p className="font-bold text-cast-iron">{title}</p>
-        <p className="mt-0.5 text-steel leading-relaxed">{children}</p>
+        <p className="font-bold text-spruce">{title}</p>
+        <p className="mt-0.5 text-moss leading-relaxed">{children}</p>
       </div>
       {action}
     </div>
@@ -212,13 +212,13 @@ function BillingPageContent() {
 
   return (
     <ProtectedRoute>
-      <div className="bg-eggshell min-h-screen">
+      <div className="bg-mint min-h-screen">
         <div className="container mx-auto max-w-6xl px-6 pt-10 sm:pt-12 pb-24">
           <motion.header initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-10">
-            <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.04em]">
+            <h1 className="font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.04em]">
               Billing.
             </h1>
-            {lede && <p className="mt-4 text-lg text-steel max-w-xl">{lede}</p>}
+            {lede && <p className="mt-4 text-lg text-moss max-w-xl">{lede}</p>}
           </motion.header>
 
           {showSuccess && !upgradePolling && (
@@ -243,31 +243,31 @@ function BillingPageContent() {
           )}
 
           {loading ? (
-            <div className="border-t-2 border-cast-iron py-16 flex items-center gap-3 text-steel" aria-busy="true">
+            <div className="border-t-2 border-spruce py-16 flex items-center gap-3 text-moss" aria-busy="true">
               <Spinner light={false} />
               {upgradePolling ? 'Switching on Pro...' : 'Loading your plan...'}
             </div>
           ) : (
             <>
               <Section title="Your plan">
-                <div className="rounded-xl bg-cream border border-cast-iron/10 p-6 sm:p-8">
+                <div className="rounded-xl bg-pistachio-soft border border-spruce/10 p-6 sm:p-8">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
                     <div>
-                      <p className="font-display font-semibold text-cast-iron text-[clamp(2rem,4vw,2.75rem)] leading-none tracking-[-0.03em]">
+                      <p className="font-display font-semibold text-spruce text-[clamp(2rem,4vw,2.75rem)] leading-none tracking-[-0.03em]">
                         {isBeta ? 'Beta tester' : isPro ? 'Syft Pro' : 'Free'}
                       </p>
 
                       {isPro && (
-                        <p className="mt-3 text-steel">
+                        <p className="mt-3 text-moss">
                           {profile?.billingCycle === 'yearly' ? 'Billed yearly.' : profile?.billingCycle === 'monthly' ? 'Billed monthly.' : null}
                           {periodEnd && (profile?.cancelAtPeriodEnd
-                            ? <> Ends <span className="font-bold text-cast-iron">{periodEnd}</span>. You keep Pro until then.</>
-                            : <> Renews <span className="font-bold text-cast-iron">{periodEnd}</span>.</>)}
+                            ? <> Ends <span className="font-bold text-spruce">{periodEnd}</span>. You keep Pro until then.</>
+                            : <> Renews <span className="font-bold text-spruce">{periodEnd}</span>.</>)}
                         </p>
                       )}
-                      {isBeta && <p className="mt-3 text-steel">Everything in Pro, free while you help test.</p>}
+                      {isBeta && <p className="mt-3 text-moss">Everything in Pro, free while you help test.</p>}
                       {!isPro && !isBeta && (
-                        <p className="mt-3 text-steel">
+                        <p className="mt-3 text-moss">
                           {isLapsed && lapsedOn ? `Pro ended ${lapsedOn}. ` : ''}Up to {FREE_LIMIT} recipes.
                         </p>
                       )}
@@ -283,12 +283,12 @@ function BillingPageContent() {
                   {!isPro && !isBeta && recipeCount !== null && (
                     <div className="mt-6">
                       <div className="flex items-baseline justify-between text-sm">
-                        <span className="font-bold text-cast-iron">{Math.min(recipeCount, FREE_LIMIT)} of {FREE_LIMIT} recipes used</span>
-                        {recipeCount > FREE_LIMIT && <span className="text-tomato font-bold">{recipeCount - FREE_LIMIT} read only</span>}
+                        <span className="font-bold text-spruce">{Math.min(recipeCount, FREE_LIMIT)} of {FREE_LIMIT} recipes used</span>
+                        {recipeCount > FREE_LIMIT && <span className="text-garden font-bold">{recipeCount - FREE_LIMIT} read only</span>}
                       </div>
-                      <div className="mt-2 h-2 rounded-full bg-cast-iron/10 overflow-hidden" aria-hidden="true">
+                      <div className="mt-2 h-2 rounded-full bg-spruce/10 overflow-hidden" aria-hidden="true">
                         <div
-                          className={`h-full rounded-full ${recipeCount >= FREE_LIMIT - 2 ? 'bg-tomato' : 'bg-light-green'}`}
+                          className={`h-full rounded-full ${recipeCount >= FREE_LIMIT - 2 ? 'bg-garden' : 'bg-garden'}`}
                           style={{ width: `${Math.min(100, (recipeCount / FREE_LIMIT) * 100)}%` }}
                         />
                       </div>
@@ -296,7 +296,7 @@ function BillingPageContent() {
                   )}
 
                   {isPro && profile?.stripeCustomerId && (
-                    <p className="mt-6 pt-5 border-t border-cast-iron/10 text-sm text-steel">
+                    <p className="mt-6 pt-5 border-t border-spruce/10 text-sm text-moss">
                       Update your card, switch between monthly and yearly, get receipts or cancel. It all happens on Stripe.
                     </p>
                   )}
@@ -310,15 +310,15 @@ function BillingPageContent() {
                   delay={0.1}
                 >
                   {profile?.pendingTier && (
-                    <p className="mb-5 text-steel">
-                      You picked <span className="font-bold text-cast-iron">Pro {profile.pendingBillingCycle === 'yearly' ? 'yearly' : 'monthly'}</span> when you signed up. It’s ready when you are.
+                    <p className="mb-5 text-moss">
+                      You picked <span className="font-bold text-spruce">Pro {profile.pendingBillingCycle === 'yearly' ? 'yearly' : 'monthly'}</span> when you signed up. It’s ready when you are.
                     </p>
                   )}
 
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mb-8">
                     {PRO_FEATURES.map(f => (
-                      <li key={f} className="flex items-center gap-2.5 text-cast-iron">
-                        <FiCheck className="w-4 h-4 text-light-green shrink-0" aria-hidden="true" />
+                      <li key={f} className="flex items-center gap-2.5 text-spruce">
+                        <FiCheck className="w-4 h-4 text-garden shrink-0" aria-hidden="true" />
                         {f}
                       </li>
                     ))}
@@ -332,22 +332,22 @@ function BillingPageContent() {
                         return (
                           <label
                             key={plan.id}
-                            className={`relative flex flex-col rounded-xl border-2 p-5 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tomato ${
-                              on ? 'border-cast-iron bg-white' : 'border-cast-iron/10 bg-white/60 hover:border-cast-iron/30'
+                            className={`relative flex flex-col rounded-xl border-2 p-5 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-garden ${
+                              on ? 'border-spruce bg-white' : 'border-spruce/10 bg-white/60 hover:border-spruce/30'
                             }`}
                           >
                             <input type="radio" name="cycle" value={plan.id} checked={on} onChange={() => setCycle(plan.id)} className="sr-only" />
                             <span className="flex items-center justify-between gap-3">
-                              <span className="font-bold text-cast-iron">{plan.name}</span>
-                              <span aria-hidden="true" className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-cast-iron' : 'border-cast-iron/30'}`}>
-                                {on && <span className="w-2.5 h-2.5 rounded-full bg-tomato" />}
+                              <span className="font-bold text-spruce">{plan.name}</span>
+                              <span aria-hidden="true" className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-spruce' : 'border-spruce/30'}`}>
+                                {on && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
                               </span>
                             </span>
                             <span className="mt-3 flex items-baseline gap-1.5">
-                              <span className="font-display font-semibold text-cast-iron text-4xl tracking-[-0.03em] tabular-nums">{plan.price[currency]}</span>
-                              <span className="text-steel">{plan.per}</span>
+                              <span className="font-display font-semibold text-spruce text-4xl tracking-[-0.03em] tabular-nums">{plan.price[currency]}</span>
+                              <span className="text-moss">{plan.per}</span>
                             </span>
-                            <span className="mt-1 text-sm text-steel">{plan.note}</span>
+                            <span className="mt-1 text-sm text-moss">{plan.note}</span>
                           </label>
                         );
                       })}
@@ -365,14 +365,14 @@ function BillingPageContent() {
                           type="button"
                           onClick={() => setCurrency(c)}
                           aria-pressed={currency === c}
-                          className={`rounded-full px-3 py-1 font-bold transition-colors ${currency === c ? 'bg-cast-iron text-cream' : 'text-steel hover:text-cast-iron'}`}
+                          className={`rounded-full px-3 py-1 font-bold transition-colors ${currency === c ? 'bg-garden text-white' : 'text-moss hover:text-spruce'}`}
                         >
                           {c}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <p className="mt-4 text-sm text-steel">Payments run through Stripe. Cancel any time from this page.</p>
+                  <p className="mt-4 text-sm text-moss">Payments run through Stripe. Cancel any time from this page.</p>
                 </Section>
               )}
 
@@ -380,10 +380,10 @@ function BillingPageContent() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
-                className="border-t-2 border-cast-iron pt-8 text-steel"
+                className="border-t-2 border-spruce pt-8 text-moss"
               >
                 Something off with a charge?{' '}
-                <Link href="/contact" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                <Link href="/contact" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
                   Tell us
                 </Link>{' '}
                 and we’ll sort it out.

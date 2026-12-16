@@ -76,15 +76,15 @@ const faqs: Faq[] = [
 ];
 
 function Check({ value }: { value: boolean | string }) {
-  if (typeof value === 'string') return <span className="font-semibold text-cast-iron">{value}</span>;
+  if (typeof value === 'string') return <span className="font-semibold text-spruce">{value}</span>;
   if (value) {
     return (
-      <svg viewBox="0 0 20 20" className="w-5 h-5 text-green inline-block" fill="none" role="img" aria-label="Included">
+      <svg viewBox="0 0 20 20" className="w-5 h-5 text-spruce inline-block" fill="none" role="img" aria-label="Included">
         <path d="M4.5 10.5l3.5 3.5 7.5-8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
-  return <span className="text-steel/50" role="img" aria-label="Not included">–</span>;
+  return <span className="text-moss/50" role="img" aria-label="Not included">–</span>;
 }
 
 function PricingPageContent() {
@@ -143,7 +143,7 @@ function PricingPageContent() {
   };
 
   return (
-    <div className="paper-grain bg-eggshell min-h-screen">
+    <div className="paper-grain bg-mint min-h-screen">
 
       {/* Header */}
       <div className="container mx-auto max-w-7xl px-6 pt-20 lg:pt-28 pb-12 lg:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
@@ -151,7 +151,7 @@ function PricingPageContent() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="lg:col-span-7 font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-[-0.035em]"
+          className="lg:col-span-7 font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,5.25rem)] leading-[0.95] tracking-[-0.035em]"
         >
           Free to start.
           <br />
@@ -163,11 +163,11 @@ function PricingPageContent() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="lg:col-span-4 lg:col-start-9"
         >
-          <p className="text-lg text-steel leading-relaxed mb-6">
+          <p className="text-lg text-moss leading-relaxed mb-6">
             Save your first 15 recipes for free. Go Pro when you want more room and your friends in the mix.
           </p>
           <div className="flex items-center gap-1 text-sm" role="group" aria-label="Currency">
-            <span className="text-steel mr-2">Prices in</span>
+            <span className="text-moss mr-2">Prices in</span>
             {(['USD', 'CAD'] as Currency[]).map((c) => (
               <button
                 key={c}
@@ -175,8 +175,8 @@ function PricingPageContent() {
                 aria-pressed={currency === c}
                 className={`px-2 py-1 font-bold underline-offset-[6px] decoration-2 transition-colors ${
                   currency === c
-                    ? 'text-cast-iron underline decoration-tomato'
-                    : 'text-steel hover:text-cast-iron'
+                    ? 'text-spruce underline decoration-garden'
+                    : 'text-moss hover:text-spruce'
                 }`}
               >
                 {c}
@@ -188,7 +188,7 @@ function PricingPageContent() {
 
       {/* The menu */}
       <div className="container mx-auto max-w-7xl px-6">
-        <ul className="border-t-2 border-cast-iron">
+        <ul className="border-t-2 border-spruce">
           {plans.map((plan, i) => {
             const featured = plan.id === 'yearly';
             return (
@@ -197,26 +197,26 @@ function PricingPageContent() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.15 + i * 0.08 }}
-                className="border-b border-cast-iron/15 py-8 lg:py-10 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 md:gap-12 items-center"
+                className="border-b border-spruce/15 py-8 lg:py-10 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 md:gap-12 items-center"
               >
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-4">
-                    <h2 className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] shrink-0">
+                    <h2 className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] shrink-0">
                       {plan.name}
                     </h2>
                     {plan.note && (
-                      <span className="hidden sm:inline text-sm font-bold text-tomato shrink-0">{plan.note}</span>
+                      <span className="hidden sm:inline text-sm font-bold text-garden shrink-0">{plan.note}</span>
                     )}
-                    <span className="flex-1 min-w-6 border-b-2 border-dotted border-cast-iron/25 -translate-y-1.5" aria-hidden="true" />
+                    <span className="flex-1 min-w-6 border-b-2 border-dotted border-spruce/25 -translate-y-1.5" aria-hidden="true" />
                     <span className="shrink-0 text-right">
-                      <span className="font-display font-semibold text-cast-iron text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] tabular-nums">
+                      <span className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] tabular-nums">
                         {formatPrice(plan)}
                       </span>
-                      {plan.unit && <span className="block sm:inline text-steel text-sm sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}
+                      {plan.unit && <span className="block sm:inline text-moss text-sm sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}
                     </span>
                   </div>
-                  <p className="mt-3 text-steel leading-relaxed max-w-xl">
-                    {plan.note && <span className="sm:hidden font-bold text-tomato">{plan.note}. </span>}
+                  <p className="mt-3 text-moss leading-relaxed max-w-xl">
+                    {plan.note && <span className="sm:hidden font-bold text-garden">{plan.note}. </span>}
                     {plan.description}
                   </p>
                 </div>
@@ -224,10 +224,10 @@ function PricingPageContent() {
                 <button
                   onClick={() => handleUpgrade(plan.id)}
                   disabled={isButtonDisabled(plan.id)}
-                  className={`justify-self-start md:justify-self-end md:w-44 rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato ${
+                  className={`justify-self-start md:justify-self-end md:w-44 rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden ${
                     featured
-                      ? 'bg-cast-iron text-cream shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)]'
-                      : 'border-2 border-cast-iron/20 text-cast-iron enabled:hover:border-cast-iron'
+                      ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)]'
+                      : 'border-2 border-spruce/20 text-spruce enabled:hover:border-spruce'
                   }`}
                 >
                   {getButtonText(plan.id)}
@@ -245,7 +245,7 @@ function PricingPageContent() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="lg:col-span-4 font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
+          className="lg:col-span-4 font-display font-semibold text-spruce text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance"
         >
           What&apos;s included
         </motion.h2>
@@ -258,16 +258,16 @@ function PricingPageContent() {
         >
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b-2 border-cast-iron">
+              <tr className="border-b-2 border-spruce">
                 <th scope="col" className="py-3 font-normal"><span className="sr-only">Feature</span></th>
-                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-cast-iron">Free</th>
-                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-cast-iron">Pro</th>
+                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-spruce">Free</th>
+                <th scope="col" className="py-3 w-[4.5rem] sm:w-32 text-center font-display text-lg font-semibold text-spruce">Pro</th>
               </tr>
             </thead>
             <tbody>
               {comparison.map((row) => (
-                <tr key={row.label} className="border-b border-cast-iron/15">
-                  <th scope="row" className="py-4 pr-4 font-normal text-steel leading-snug">{row.label}</th>
+                <tr key={row.label} className="border-b border-spruce/15">
+                  <th scope="row" className="py-4 pr-4 font-normal text-moss leading-snug">{row.label}</th>
                   <td className="py-4 text-center text-sm"><Check value={row.free} /></td>
                   <td className="py-4 text-center text-sm"><Check value={row.pro} /></td>
                 </tr>
@@ -286,13 +286,13 @@ function PricingPageContent() {
           transition={{ duration: 0.6 }}
           className="lg:col-span-4"
         >
-          <h2 className="font-display font-semibold text-cast-iron text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance mb-6">
+          <h2 className="font-display font-semibold text-spruce text-[clamp(2.2rem,4vw,3.25rem)] leading-[1] tracking-[-0.03em] text-balance mb-6">
             Billing questions
           </h2>
-          <p className="text-steel text-lg leading-relaxed mb-6">Anything else on your mind?</p>
+          <p className="text-moss text-lg leading-relaxed mb-6">Anything else on your mind?</p>
           <Link
             href="/contact"
-            className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-[6px] hover:decoration-[3px]"
+            className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-[6px] hover:decoration-[3px]"
           >
             Get in touch
           </Link>

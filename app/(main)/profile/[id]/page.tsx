@@ -24,34 +24,34 @@ import { toast } from 'react-hot-toast';
 import { useInApp } from '@/app/hooks/useInApp';
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-5 py-2.5 font-bold transition-colors hover:border-cast-iron/50 disabled:opacity-60 disabled:hover:border-cast-iron/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2.5 font-bold transition-colors hover:border-spruce/50 disabled:opacity-60 disabled:hover:border-spruce/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const RECIPES_PAGE = 12;
 /** Category chips shown before "+N more". */
 const CATEGORY_CHIPS = 10;
 
 const catChip = (active: boolean) =>
   `shrink-0 inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-sm font-bold transition-colors ${
-    active ? 'bg-cast-iron border-cast-iron text-cream' : 'bg-eggshell border-cast-iron/15 text-cast-iron hover:border-cast-iron/40'
+    active ? 'bg-spruce border-spruce text-white' : 'bg-mint border-spruce/15 text-spruce hover:border-spruce/40'
   }`;
 
 const statChip =
-  'inline-flex items-center gap-1.5 rounded-full bg-white border border-cast-iron/10 px-3.5 py-1.5 text-steel';
+  'inline-flex items-center gap-1.5 rounded-full bg-white border border-spruce/10 px-3.5 py-1.5 text-moss';
 const pillSmall =
-  'inline-flex items-center gap-1.5 rounded-full border-2 border-cast-iron/15 text-cast-iron px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-cast-iron/40 disabled:opacity-60 disabled:hover:border-cast-iron/15';
+  'inline-flex items-center gap-1.5 rounded-full border-2 border-spruce/15 text-spruce px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-spruce/40 disabled:opacity-60 disabled:hover:border-spruce/15';
 
 function Avatar({ src, name, size }: { src?: string | null; name: string; size: number }) {
   return (
     <span
-      className="block rounded-full overflow-hidden bg-tomato/15 shrink-0"
+      className="block rounded-full overflow-hidden bg-pistachio/70 shrink-0"
       style={{ width: size, height: size }}
     >
       {src ? (
         <Image src={src} alt="" width={size} height={size} className="h-full w-full object-cover" />
       ) : (
         <span
-          className="h-full w-full flex items-center justify-center font-display font-semibold text-tomato"
+          className="h-full w-full flex items-center justify-center font-display font-semibold text-garden"
           style={{ fontSize: size * 0.42 }}
           aria-hidden="true"
         >
@@ -70,11 +70,11 @@ function sortFriends<T extends { displayName: string | null }>(list: T[]): T[] {
 /** The big profile portrait: a print taped to the page. */
 function Portrait({ src, name }: { src?: string | null; name: string }) {
   return (
-    <div className="relative shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-cream ring-[6px] ring-eggshell shadow-[0_18px_40px_-20px_rgba(44,26,14,0.6)]">
+    <div className="relative shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-pistachio-soft ring-[6px] ring-mint shadow-[0_18px_40px_-20px_rgba(13,63,47,0.6)]">
       {src ? (
         <Image src={src} alt={name} fill sizes="144px" className="object-cover" priority />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center bg-tomato/15 font-display font-semibold text-tomato text-6xl" aria-hidden="true">
+        <span className="absolute inset-0 flex items-center justify-center bg-pistachio/70 font-display font-semibold text-garden text-6xl" aria-hidden="true">
           {name.charAt(0).toUpperCase()}
         </span>
       )}
@@ -103,16 +103,16 @@ function CoverTile({ src, index }: { src: string; index: number }) {
   );
 }
 
-/** A strip of the cook's latest food photos. Falls back to Ollie and Arthur on cream. */
+/** A strip of the cook's latest food photos. Falls back to Ollie and Arthur on soft green. */
 function Cover({ photos }: { photos: string[] }) {
   return (
-    <div className="relative h-36 sm:h-52 lg:h-60 rounded-2xl overflow-hidden bg-cream border border-cast-iron/10">
+    <div className="relative h-36 sm:h-52 lg:h-60 rounded-2xl overflow-hidden bg-pistachio-soft border border-spruce/10">
       {photos.length > 0 ? (
         <>
           <div className="absolute inset-0 flex gap-[3px]">
             {photos.map((src, i) => <CoverTile key={src} src={src} index={i} />)}
           </div>
-          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-cast-iron/40 to-transparent" aria-hidden="true" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-spruce/40 to-transparent" aria-hidden="true" />
         </>
       ) : (
         <Image
@@ -130,7 +130,7 @@ function Cover({ photos }: { photos: string[] }) {
 function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="py-14 max-w-md">
-      <h2 className="font-display font-semibold text-cast-iron text-3xl leading-[1.05] tracking-[-0.02em] mb-3 text-balance">{title}</h2>
+      <h2 className="font-display font-semibold text-spruce text-3xl leading-[1.05] tracking-[-0.02em] mb-3 text-balance">{title}</h2>
       {children}
     </div>
   );
@@ -476,14 +476,14 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-eggshell" aria-busy="true">
+      <div className="min-h-screen bg-mint" aria-busy="true">
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 pt-6 sm:pt-8 animate-pulse">
-          <div className="h-36 sm:h-52 lg:h-60 rounded-2xl bg-cast-iron/10" />
+          <div className="h-36 sm:h-52 lg:h-60 rounded-2xl bg-spruce/10" />
           <div className="px-2 sm:px-6 flex flex-col sm:flex-row sm:items-end gap-5 sm:gap-8 -mt-14 sm:-mt-16">
-            <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-cast-iron/15 ring-[6px] ring-eggshell" />
-            <div className="h-12 w-64 max-w-full bg-cast-iron/10 rounded-lg sm:mb-3" />
+            <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-spruce/15 ring-[6px] ring-mint" />
+            <div className="h-12 w-64 max-w-full bg-spruce/10 rounded-lg sm:mb-3" />
           </div>
-          <div className="mt-10 h-12 w-80 max-w-full rounded-full bg-cast-iron/10" />
+          <div className="mt-10 h-12 w-80 max-w-full rounded-full bg-spruce/10" />
         </div>
       </div>
     );
@@ -491,10 +491,10 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="min-h-[70vh] bg-eggshell">
+      <div className="min-h-[70vh] bg-mint">
         <div className="container mx-auto max-w-6xl px-6 pt-16">
           <EmptyState title="We couldn't find that cook.">
-            <p className="text-steel mb-6">This profile doesn&apos;t exist, or it was deleted.</p>
+            <p className="text-moss mb-6">This profile doesn&apos;t exist, or it was deleted.</p>
             <InkButton href="/">Back to Syft</InkButton>
           </EmptyState>
         </div>
@@ -504,14 +504,14 @@ export default function ProfilePage() {
 
   if (profileAccessDenied) {
     return (
-      <div className="min-h-[70vh] bg-eggshell">
+      <div className="min-h-[70vh] bg-mint">
         <div className="container mx-auto max-w-6xl px-6 pt-16 pb-20 flex flex-col sm:flex-row sm:items-center gap-10">
           <Portrait src={profile.photoURL} name={name} />
           <div className="max-w-md">
-            <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.035em] mb-4 break-words">
+            <h1 className="font-display font-semibold text-spruce text-[clamp(2.5rem,5vw,3.75rem)] leading-[0.95] tracking-[-0.035em] mb-4 break-words">
               {name}
             </h1>
-            <p className="text-steel leading-relaxed mb-7">
+            <p className="text-moss leading-relaxed mb-7">
               Profiles are private. Add {profile.displayName || 'them'} as a friend to see their recipes.
             </p>
             {user ? (
@@ -573,7 +573,7 @@ export default function ProfilePage() {
         loading={isRemovingCategory}
       />
 
-      <div className="min-h-screen bg-eggshell">
+      <div className="min-h-screen bg-mint">
 
         {/* Masthead */}
         <motion.header
@@ -589,7 +589,7 @@ export default function ProfilePage() {
               <Portrait src={profile.photoURL} name={name} />
 
               <div className="flex-1 min-w-0 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:pb-2">
-                <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.25rem,5vw,3.5rem)] leading-[1] tracking-[-0.035em] break-words text-balance">
+                <h1 className="font-display font-semibold text-spruce text-[clamp(2.25rem,5vw,3.5rem)] leading-[1] tracking-[-0.035em] break-words text-balance">
                   {name}
                 </h1>
 
@@ -614,7 +614,7 @@ export default function ProfilePage() {
                         </button>
                       )}
                       {relationship?.isFriend && (
-                        <span className="inline-flex items-center gap-2 rounded-full bg-light-green/15 text-green px-4 py-2 font-bold">
+                        <span className="inline-flex items-center gap-2 rounded-full bg-garden/15 text-spruce px-4 py-2 font-bold">
                           <FiUserCheck className="w-4 h-4" aria-hidden="true" />
                           Friends
                         </span>
@@ -626,17 +626,17 @@ export default function ProfilePage() {
             </div>
 
             {profile.bio && (
-              <p className="mt-5 text-lg text-steel leading-relaxed max-w-2xl">{profile.bio}</p>
+              <p className="mt-5 text-lg text-moss leading-relaxed max-w-2xl">{profile.bio}</p>
             )}
 
             <ul className="mt-5 flex flex-wrap items-center gap-2 text-sm">
               <li className={statChip}>
-                <span className="font-bold text-cast-iron tabular-nums">{userStats.recipeCount}</span>
+                <span className="font-bold text-spruce tabular-nums">{userStats.recipeCount}</span>
                 {userStats.recipeCount === 1 ? 'recipe' : 'recipes'}
               </li>
               {isOwnProfile && (
                 <li className={statChip}>
-                  <span className="font-bold text-cast-iron tabular-nums">{userStats.friendCount}</span>
+                  <span className="font-bold text-spruce tabular-nums">{userStats.friendCount}</span>
                   {userStats.friendCount === 1 ? 'friend' : 'friends'}
                 </li>
               )}
@@ -645,13 +645,13 @@ export default function ProfilePage() {
                   <li className={statChip}>Free plan</li>
                 ) : profile.tier === 'Free' ? (
                   <li>
-                    <Link href="/billing" className={`${statChip} hover:border-cast-iron/30 transition-colors`}>
-                      Free plan <span className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Go Pro</span>
+                    <Link href="/billing" className={`${statChip} hover:border-spruce/30 transition-colors`}>
+                      Free plan <span className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Go Pro</span>
                     </Link>
                   </li>
                 ) : (
-                  <li className={`${statChip} font-bold text-cast-iron`}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-tomato" aria-hidden="true" />
+                  <li className={`${statChip} font-bold text-spruce`}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-garden" aria-hidden="true" />
                     {profile.tier === 'Pro' ? 'Syft Pro' : profile.tier}
                   </li>
                 )
@@ -662,9 +662,9 @@ export default function ProfilePage() {
 
         {/* Tabs */}
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 mt-10 relative">
-          <div className={`absolute left-4 top-0 bottom-0 w-10 bg-gradient-to-r from-eggshell to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showLeftScroll ? 'opacity-100' : 'opacity-0'}`} />
+          <div className={`absolute left-4 top-0 bottom-0 w-10 bg-gradient-to-r from-mint to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showLeftScroll ? 'opacity-100' : 'opacity-0'}`} />
           <nav ref={tabsContainerRef} role="tablist" aria-label="Profile sections" className="overflow-x-auto hide-scrollbar px-2 sm:px-6">
-            <div className="inline-flex gap-1 rounded-full bg-cast-iron/[0.06] p-1">
+            <div className="inline-flex gap-1 rounded-full bg-spruce/[0.06] p-1">
               {tabs.map(t => {
                 const active = activeTab === t.id;
                 return (
@@ -673,14 +673,14 @@ export default function ProfilePage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTab(t.id)}
-                    className={`relative rounded-full px-4 sm:px-5 py-2 font-bold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato ${
-                      active ? 'text-cast-iron' : 'text-steel hover:text-cast-iron'
+                    className={`relative rounded-full px-4 sm:px-5 py-2 font-bold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${
+                      active ? 'text-spruce' : 'text-moss hover:text-spruce'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="profile-tab"
-                        className="absolute inset-0 rounded-full bg-white border border-cast-iron/10 shadow-[0_6px_16px_-8px_rgba(44,26,14,0.35)]"
+                        className="absolute inset-0 rounded-full bg-white border border-spruce/10 shadow-[0_6px_16px_-8px_rgba(13,63,47,0.35)]"
                         transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
                         aria-hidden="true"
                       />
@@ -688,10 +688,10 @@ export default function ProfilePage() {
                     <span className="relative flex items-center gap-2">
                       {t.label}
                       {t.count !== null && t.count > 0 && (
-                        <span className="text-sm font-normal text-steel tabular-nums">{t.count}</span>
+                        <span className="text-sm font-normal text-moss tabular-nums">{t.count}</span>
                       )}
                       {t.badge > 0 && (
-                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-tomato text-white text-xs font-bold flex items-center justify-center tabular-nums">
+                        <span className="min-w-5 h-5 px-1.5 rounded-full bg-garden text-white text-xs font-bold flex items-center justify-center tabular-nums">
                           {t.badge}
                         </span>
                       )}
@@ -701,7 +701,7 @@ export default function ProfilePage() {
               })}
             </div>
           </nav>
-          <div className={`absolute right-4 top-0 bottom-0 w-10 bg-gradient-to-l from-eggshell to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showRightScroll ? 'opacity-100' : 'opacity-0'}`} />
+          <div className={`absolute right-4 top-0 bottom-0 w-10 bg-gradient-to-l from-mint to-transparent z-10 pointer-events-none md:hidden transition-opacity duration-200 ${showRightScroll ? 'opacity-100' : 'opacity-0'}`} />
         </div>
 
         <motion.div
@@ -721,7 +721,7 @@ export default function ProfilePage() {
                     <div className="flex items-center gap-3">
                       <div className="relative flex-1 min-w-0 sm:max-w-md">
                         <label htmlFor="cookbook-search" className="sr-only">Search {isOwnProfile ? 'your' : `${name}’s`} recipes</label>
-                        <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-steel" aria-hidden="true" />
+                        <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-moss" aria-hidden="true" />
                         <input
                           id="cookbook-search"
                           type="search"
@@ -729,14 +729,14 @@ export default function ProfilePage() {
                           onChange={(e) => setRecipeSearch(e.target.value)}
                           onKeyDown={(e) => { if (e.key === 'Escape') setRecipeSearch(''); }}
                           placeholder="Search"
-                          className={`w-full bg-white border border-cast-iron/15 rounded-full py-2.5 pl-11 text-cast-iron placeholder:text-steel/60 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors [&::-webkit-search-cancel-button]:appearance-none ${recipeSearch ? 'pr-10' : 'pr-4'}`}
+                          className={`w-full bg-white border border-spruce/15 rounded-full py-2.5 pl-11 text-spruce placeholder:text-moss/60 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors [&::-webkit-search-cancel-button]:appearance-none ${recipeSearch ? 'pr-10' : 'pr-4'}`}
                         />
                         {recipeSearch && (
                           <button
                             type="button"
                             onClick={() => setRecipeSearch('')}
                             aria-label="Clear search"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5"
                           >
                             <FiX className="w-4 h-4" />
                           </button>
@@ -748,18 +748,18 @@ export default function ProfilePage() {
                           id="cookbook-sort"
                           value={recipeSort}
                           onChange={(e) => setRecipeSort(e.target.value as RecipeSort)}
-                          className="appearance-none bg-white border border-cast-iron/15 rounded-full py-2.5 pl-4 pr-9 text-sm font-bold text-cast-iron focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green cursor-pointer"
+                          className="appearance-none bg-white border border-spruce/15 rounded-full py-2.5 pl-4 pr-9 text-sm font-bold text-spruce focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden cursor-pointer"
                         >
                           {RECIPE_SORTS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
                         </select>
-                        <FiChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-cast-iron" aria-hidden="true" />
+                        <FiChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-spruce" aria-hidden="true" />
                       </div>
                       <p className="sr-only" aria-live="polite">
                         {recipesFiltered ? `${recipeResults.length} of ${recipes.length} recipes` : ''}
                       </p>
                       {recipesFiltered && (
-                        <p className="hidden sm:block text-sm text-steel whitespace-nowrap" aria-hidden="true">
-                          <span className="font-bold text-cast-iron tabular-nums">{recipeResults.length}</span> of {recipes.length}
+                        <p className="hidden sm:block text-sm text-moss whitespace-nowrap" aria-hidden="true">
+                          <span className="font-bold text-spruce tabular-nums">{recipeResults.length}</span> of {recipes.length}
                         </p>
                       )}
                     </div>
@@ -782,7 +782,7 @@ export default function ProfilePage() {
                               className={catChip(active)}
                             >
                               {label}
-                              <span className={`tabular-nums font-normal ${active ? 'text-cream/70' : 'text-steel'}`}>{n}</span>
+                              <span className={`tabular-nums font-normal ${active ? 'text-white/70' : 'text-moss'}`}>{n}</span>
                             </button>
                           );
                         })}
@@ -791,7 +791,7 @@ export default function ProfilePage() {
                             type="button"
                             onClick={() => setShowAllCats(v => !v)}
                             aria-expanded={showAllCats}
-                            className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+                            className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors"
                           >
                             {showAllCats ? 'Fewer' : `+${recipeCategoryCounts.length - CATEGORY_CHIPS} more`}
                           </button>
@@ -803,8 +803,8 @@ export default function ProfilePage() {
 
                 {recipeResults.length === 0 ? (
                   <EmptyState title="Nothing matches.">
-                    <p className="text-steel mb-6">Try fewer words, or another category.</p>
-                    <button onClick={clearRecipeFilters} className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                    <p className="text-moss mb-6">Try fewer words, or another category.</p>
+                    <button onClick={clearRecipeFilters} className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
                       Clear search and filters
                     </button>
                   </EmptyState>
@@ -825,12 +825,12 @@ export default function ProfilePage() {
               </>
             ) : isOwnProfile ? (
               <EmptyState title="Your cookbook is empty.">
-                <p className="text-steel mb-7">Paste a link, snap a photo, or type one in. It takes about ten seconds.</p>
+                <p className="text-moss mb-7">Paste a link, snap a photo, or type one in. It takes about ten seconds.</p>
                 <InkButton href="/add-recipe">Add your first recipe</InkButton>
               </EmptyState>
             ) : (
               <EmptyState title="Nothing here yet.">
-                <p className="text-steel">{name} hasn&apos;t added any recipes.</p>
+                <p className="text-moss">{name} hasn&apos;t added any recipes.</p>
               </EmptyState>
             )
           )}
@@ -839,7 +839,7 @@ export default function ProfilePage() {
             isOwnProfile && userProfile?.tier === 'Free' ? (
               userProfile?.subscriptionLapsedAt ? (
                 <EmptyState title="Your friends are waiting.">
-                  <p className="text-steel mb-7">
+                  <p className="text-moss mb-7">
                     {userStats.friendCount > 0 && <>You had {userStats.friendCount} {userStats.friendCount === 1 ? 'friend' : 'friends'} on Pro. </>}
                     Reactivate Pro to reconnect and keep sharing recipes.
                   </p>
@@ -847,7 +847,7 @@ export default function ProfilePage() {
                 </EmptyState>
               ) : (
                 <EmptyState title="Friends is a Pro feature.">
-                  <p className="text-steel mb-7">Add friends, send each other recipes and browse each other&apos;s cookbooks.</p>
+                  <p className="text-moss mb-7">Add friends, send each other recipes and browse each other&apos;s cookbooks.</p>
                   <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Upgrade to Pro</button>
                 </EmptyState>
               )
@@ -859,7 +859,7 @@ export default function ProfilePage() {
                     const canSeeFriends = isOwnProfile || profile.friendsVisibility === 'public' || !!relationship?.isFriend;
                     if (canSeeFriends && displayFriends.length > 0) {
                       return (
-                        <ul className="border-t-2 border-cast-iron">
+                        <ul className="border-t-2 border-spruce">
                           {sortFriends(displayFriends).map(friend => {
                             const name = friend.displayName || 'Someone';
                             const count = friendRecipeCounts[friend.id];
@@ -869,19 +869,19 @@ export default function ProfilePage() {
                               since ? `Friends since ${since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : null,
                             ].filter(Boolean).join(' · ');
                             return (
-                              <li key={friend.id} className="relative flex items-center gap-2 border-b border-cast-iron/15">
+                              <li key={friend.id} className="relative flex items-center gap-2 border-b border-spruce/15">
                                 <Link
                                   href={`/profile/${friend.id}`}
-                                  className="group flex items-center gap-4 flex-1 min-w-0 py-4 -ml-3 pl-3 pr-2 rounded-xl transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato"
+                                  className="group flex items-center gap-4 flex-1 min-w-0 py-4 -ml-3 pl-3 pr-2 rounded-xl transition-colors hover:bg-pistachio-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
                                 >
                                   <Avatar src={friend.photoURL} name={name} size={52} />
                                   <span className="flex-1 min-w-0">
-                                    <span className="block font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-cast-iron truncate">
+                                    <span className="block font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-spruce truncate">
                                       {name}
                                     </span>
-                                    <span className="block mt-0.5 min-h-5 text-sm text-steel truncate">{details}</span>
+                                    <span className="block mt-0.5 min-h-5 text-sm text-moss truncate">{details}</span>
                                   </span>
-                                  <span className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-cast-iron opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100">
+                                  <span className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-spruce opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100">
                                     Cookbook
                                     <FiArrowRight className="w-4 h-4" aria-hidden="true" />
                                   </span>
@@ -895,19 +895,19 @@ export default function ProfilePage() {
                                         aria-haspopup="menu"
                                         aria-expanded={friendMenuFor === friend.id}
                                         onClick={() => setFriendMenuFor(friendMenuFor === friend.id ? null : friend.id)}
-                                        className="w-10 h-10 rounded-full flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5 transition-colors"
+                                        className="w-10 h-10 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5 transition-colors"
                                       >
                                         <FiMoreHorizontal className="w-5 h-5" />
                                       </button>
                                       {friendMenuFor === friend.id && (
                                         <div
                                           role="menu"
-                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-cast-iron/10 shadow-[0_18px_40px_-18px_rgba(44,26,14,0.45)] p-1.5"
+                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-1.5"
                                         >
                                           <Link
                                             role="menuitem"
                                             href={`/profile/${friend.id}`}
-                                            className="block rounded-lg px-3 py-2 text-sm font-bold text-cast-iron hover:bg-cream"
+                                            className="block rounded-lg px-3 py-2 text-sm font-bold text-spruce hover:bg-pistachio-soft"
                                           >
                                             View cookbook
                                           </Link>
@@ -915,7 +915,7 @@ export default function ProfilePage() {
                                             role="menuitem"
                                             type="button"
                                             onClick={() => { setFriendMenuFor(null); setFriendToRemove({ id: friend.id, name }); }}
-                                            className="w-full text-left rounded-lg px-3 py-2 text-sm font-bold text-tomato hover:bg-tomato/10"
+                                            className="w-full text-left rounded-lg px-3 py-2 text-sm font-bold text-garden hover:bg-pistachio/50"
                                           >
                                             Remove friend
                                           </button>
@@ -924,7 +924,7 @@ export default function ProfilePage() {
                                     </div>
                                   ) : friend.id === user?.uid ? null : (
                                   friends.some(f => f.id === friend.id) ? (
-                                    <span className="text-sm text-steel px-2">Friends</span>
+                                    <span className="text-sm text-moss px-2">Friends</span>
                                   ) : sentRequestIds.has(friend.id) || outgoingRequests.some(r => r.receiverId === friend.id) ? (
                                     <button className={pillSmall} disabled>
                                       <FiUserCheck className="w-3.5 h-3.5" aria-hidden="true" />Sent
@@ -960,25 +960,25 @@ export default function ProfilePage() {
                           ? 'Their friends list is private.'
                           : isOwnProfile ? 'No friends yet.' : 'No friends to show.'}
                       >
-                        {isOwnProfile && <p className="text-steel">Search for someone you cook with and send them a request.</p>}
+                        {isOwnProfile && <p className="text-moss">Search for someone you cook with and send them a request.</p>}
                       </EmptyState>
                     );
                   })()}
 
                   {isOwnProfile && outgoingRequests.length > 0 && (
                     <div className="mt-12">
-                      <h2 className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em] mb-4">Waiting to hear back</h2>
-                      <ul className="border-t border-cast-iron/15">
+                      <h2 className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] mb-4">Waiting to hear back</h2>
+                      <ul className="border-t border-spruce/15">
                         {outgoingRequests.map(request => (
-                          <li key={request.id} className="flex items-center gap-4 py-4 border-b border-cast-iron/15">
+                          <li key={request.id} className="flex items-center gap-4 py-4 border-b border-spruce/15">
                             <Avatar src={request.receiverPhotoURL} name={request.receiverName || 'User'} size={44} />
                             <div className="flex-1 min-w-0">
-                              <p className="font-bold text-cast-iron truncate">{request.receiverName || 'User'}</p>
-                              <p className="text-sm text-steel">Request sent</p>
+                              <p className="font-bold text-spruce truncate">{request.receiverName || 'User'}</p>
+                              <p className="text-sm text-moss">Request sent</p>
                             </div>
                             <button
                               onClick={() => cancelFriendRequest(request.id)}
-                              className="shrink-0 text-sm font-bold text-steel hover:text-tomato transition-colors px-2 py-1"
+                              className="shrink-0 text-sm font-bold text-moss hover:text-garden transition-colors px-2 py-1"
                             >
                               Cancel
                             </button>
@@ -1000,20 +1000,20 @@ export default function ProfilePage() {
 
           {activeTab === 'categories' && isOwnProfile && (
             <div className="max-w-2xl">
-              <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em] mb-2">Your categories</h2>
-              <p className="text-steel mb-7">These show up as options when you add or edit a recipe.</p>
+              <h2 className="font-display font-semibold text-spruce text-3xl tracking-[-0.02em] mb-2">Your categories</h2>
+              <p className="text-moss mb-7">These show up as options when you add or edit a recipe.</p>
 
               {(profile.customCategories || []).length > 0 ? (
                 <ul className="flex flex-wrap gap-2.5 mb-8">
                   {(profile.customCategories || []).map(cat => (
                     <li
                       key={cat}
-                      className="flex items-center gap-2 rounded-full bg-white border border-cast-iron/15 pl-4 pr-1.5 py-1.5 font-bold text-cast-iron"
+                      className="flex items-center gap-2 rounded-full bg-white border border-spruce/15 pl-4 pr-1.5 py-1.5 font-bold text-spruce"
                     >
                       {cat}
                       <button
                         onClick={() => setCategoryToRemove(cat)}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-steel hover:text-tomato hover:bg-tomato/10 transition-colors"
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-moss hover:text-garden hover:bg-pistachio/50 transition-colors"
                         aria-label={`Remove ${cat}`}
                       >
                         <FiX className="w-4 h-4" />
@@ -1022,7 +1022,7 @@ export default function ProfilePage() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-cast-iron mb-8">No custom categories yet. Add your first below.</p>
+                <p className="text-spruce mb-8">No custom categories yet. Add your first below.</p>
               )}
 
               <form
@@ -1036,7 +1036,7 @@ export default function ProfilePage() {
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
                   placeholder="Weeknight dinners, Grandma's..."
-                  className="flex-1 min-w-0 bg-white border border-cast-iron/15 rounded-full py-3 px-5 text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors"
+                  className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                 />
                 <button type="submit" className={pillInk} disabled={!newCategory.trim()}>Add category</button>
               </form>
@@ -1046,7 +1046,7 @@ export default function ProfilePage() {
           {activeTab === 'notifications' && (
             <div ref={notificationsRef} className="max-w-3xl">
               <div className="flex items-baseline justify-between gap-4 mb-5">
-                <h2 className="font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">Notifications</h2>
+                <h2 className="font-display font-semibold text-spruce text-3xl tracking-[-0.02em]">Notifications</h2>
                 {notifications.length > 0 && unreadNotificationCount > 0 && (
                   <button
                     onClick={async () => {
@@ -1055,14 +1055,14 @@ export default function ProfilePage() {
                       setNotifications(notifications.map(n => ({ ...n, isRead: true })));
                       window.dispatchEvent(new CustomEvent('syft:notifications-read', { detail: { count: 0 } }));
                     }}
-                    className="shrink-0 text-sm font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4"
+                    className="shrink-0 text-sm font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
                   >
                     Mark all as read
                   </button>
                 )}
               </div>
               {notifications.length > 0 ? (
-                <div className="border-t-2 border-cast-iron">
+                <div className="border-t-2 border-spruce">
                   {notifications.map(notification => (
                     <NotificationItem
                       key={notification.id}
@@ -1081,7 +1081,7 @@ export default function ProfilePage() {
                   ))}
                 </div>
               ) : (
-                <p className="py-10 border-t-2 border-cast-iron text-steel">You&apos;re all caught up.</p>
+                <p className="py-10 border-t-2 border-spruce text-moss">You&apos;re all caught up.</p>
               )}
             </div>
           )}

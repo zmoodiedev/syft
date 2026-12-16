@@ -49,12 +49,12 @@ export default function ForgotPasswordPage() {
                     <>
                         <AuthHeading
                             title="Check your email."
-                            lede={<>If there&apos;s a Syft account for <span className="font-bold text-cast-iron">{email.trim()}</span>, a link to set a new password is on its way. It can take a minute, and it might land in spam.</>}
+                            lede={<>If there&apos;s a Syft account for <span className="font-bold text-spruce">{email.trim()}</span>, a link to set a new password is on its way. It can take a minute, and it might land in spam.</>}
                         />
-                        <p className="text-sm text-steel">
+                        <p className="text-sm text-moss">
                             Signed up with Google? The link works for you too. It adds a password to the same account.
                         </p>
-                        <p className="mt-8 text-sm text-steel">
+                        <p className="mt-8 text-sm text-moss">
                             <TextLink href="/login">Back to sign in</TextLink>
                         </p>
                     </>
@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
                                 {sending ? <><Spinner />Sending...</> : 'Send the link'}
                             </InkSubmit>
                         </form>
-                        <p className="mt-8 text-sm text-steel">
+                        <p className="mt-8 text-sm text-moss">
                             Remembered it? <TextLink href="/login">Sign in</TextLink>
                         </p>
                     </>

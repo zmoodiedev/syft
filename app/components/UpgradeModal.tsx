@@ -121,40 +121,40 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
 
   return (
     <Dialog open={isOpen} onClose={onClose} className="relative z-[130]">
-      <div className="fixed inset-0 bg-cast-iron/50" aria-hidden="true" />
+      <div className="fixed inset-0 bg-spruce/50" aria-hidden="true" />
       <div className="fixed inset-0 flex items-end sm:items-center justify-center sm:p-4">
         <Dialog.Panel
           as={motion.div}
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-eggshell rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 sm:p-8"
+          className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-mint rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 sm:p-8"
         >
           <div className="flex items-start justify-between gap-4">
-            <Dialog.Title className="font-display font-semibold text-cast-iron text-[2rem] leading-[1.05] tracking-[-0.03em] text-balance">
+            <Dialog.Title className="font-display font-semibold text-spruce text-[2rem] leading-[1.05] tracking-[-0.03em] text-balance">
               {copy.title}
             </Dialog.Title>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="-mt-1 -mr-2 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-steel hover:text-cast-iron hover:bg-cast-iron/5"
+              className="-mt-1 -mr-2 w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5"
             >
               <FiX className="w-5 h-5" />
             </button>
           </div>
-          <p className="mt-2 text-steel leading-relaxed">{copy.body}</p>
+          <p className="mt-2 text-moss leading-relaxed">{copy.body}</p>
 
           {inApp ? (
             <button
               onClick={onClose}
-              className="mt-6 w-full inline-flex items-center justify-center rounded-full bg-cast-iron text-cream py-3.5 font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+              className="mt-6 w-full inline-flex items-center justify-center rounded-full bg-garden text-white py-3.5 font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
             >
               Got it
             </button>
           ) : (<>
           <ul className="mt-5 space-y-2">
             {FEATURES.map(f => (
-              <li key={f} className="flex items-center gap-2.5 text-cast-iron">
-                <FiCheck className="w-4 h-4 text-light-green shrink-0" strokeWidth={3} aria-hidden="true" />
+              <li key={f} className="flex items-center gap-2.5 text-spruce">
+                <FiCheck className="w-4 h-4 text-garden shrink-0" strokeWidth={3} aria-hidden="true" />
                 {f}
               </li>
             ))}
@@ -168,22 +168,22 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
                 return (
                   <label
                     key={plan.id}
-                    className={`flex flex-col rounded-2xl border-2 p-4 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tomato ${
-                      on ? 'border-cast-iron bg-white' : 'border-cast-iron/10 bg-white/60 hover:border-cast-iron/30'
+                    className={`flex flex-col rounded-2xl border-2 p-4 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-garden ${
+                      on ? 'border-spruce bg-white' : 'border-spruce/10 bg-white/60 hover:border-spruce/30'
                     }`}
                   >
                     <input type="radio" name="upgrade-cycle" value={plan.id} checked={on} onChange={() => setCycle(plan.id)} className="sr-only" />
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-cast-iron">{plan.name}</span>
-                      <span aria-hidden="true" className={`w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-cast-iron' : 'border-cast-iron/30'}`}>
-                        {on && <span className="w-2 h-2 rounded-full bg-tomato" />}
+                      <span className="font-bold text-spruce">{plan.name}</span>
+                      <span aria-hidden="true" className={`w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-spruce' : 'border-spruce/30'}`}>
+                        {on && <span className="w-2 h-2 rounded-full bg-garden" />}
                       </span>
                     </span>
                     <span className="mt-2 flex items-baseline gap-1">
-                      <span className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em] tabular-nums">{plan.price[currency]}</span>
-                      <span className="text-sm text-steel">{plan.per}</span>
+                      <span className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] tabular-nums">{plan.price[currency]}</span>
+                      <span className="text-sm text-moss">{plan.per}</span>
                     </span>
-                    <span className="mt-1 text-xs text-steel leading-snug">{plan.note}</span>
+                    <span className="mt-1 text-xs text-moss leading-snug">{plan.note}</span>
                   </label>
                 );
               })}
@@ -193,13 +193,13 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
           <button
             onClick={handleUpgrade}
             disabled={loading}
-            className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+            className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
           >
             {loading ? <><Spinner /> Opening checkout...</> : `Go Pro, ${cycle}`}
           </button>
 
           <div className="mt-4 flex items-center justify-between gap-4 text-sm">
-            <p className="text-steel">Payments run through Stripe. Cancel any time.</p>
+            <p className="text-moss">Payments run through Stripe. Cancel any time.</p>
             <div className="flex items-center gap-0.5 shrink-0" role="group" aria-label="Currency">
               {(['USD', 'CAD'] as Currency[]).map(c => (
                 <button
@@ -207,7 +207,7 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
                   type="button"
                   onClick={() => setCurrency(c)}
                   aria-pressed={currency === c}
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${currency === c ? 'bg-cast-iron text-cream' : 'text-steel hover:text-cast-iron'}`}
+                  className={`rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${currency === c ? 'bg-garden text-white' : 'text-moss hover:text-spruce'}`}
                 >
                   {c}
                 </button>

@@ -97,20 +97,20 @@ function AddRecipeContent() {
         reason="recipe_limit"
       />
 
-      <div className="min-h-screen bg-eggshell">
+      <div className="min-h-screen bg-mint">
         <div className="container mx-auto max-w-7xl px-6 pt-12 sm:pt-16 pb-16">
 
           <motion.header initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-10">
-            <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.035em]">
+            <h1 className="font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.035em]">
               Add a recipe.
             </h1>
-            <p className="mt-4 text-lg text-steel max-w-xl">However you&apos;ve got it, we&apos;ll get it into your cookbook.</p>
+            <p className="mt-4 text-lg text-moss max-w-xl">However you&apos;ve got it, we&apos;ll get it into your cookbook.</p>
           </motion.header>
 
           {shareData && !shareData.urlToImport && (
-            <div role="status" className="mb-8 rounded-xl border-l-4 border-light-green bg-light-green/10 px-5 py-4 max-w-3xl">
-              <p className="font-bold text-cast-iron">Shared from another app</p>
-              <p className="mt-0.5 text-sm text-cast-iron/80">
+            <div role="status" className="mb-8 rounded-xl border-l-4 border-garden bg-garden/10 px-5 py-4 max-w-3xl">
+              <p className="font-bold text-spruce">Shared from another app</p>
+              <p className="mt-0.5 text-sm text-spruce/80">
                 {shareData.ingredients || shareData.instructions
                   ? 'We pulled in what we could from the caption. Check it below, then turn it into a recipe.'
                   : 'Paste the recipe from the caption below.'}

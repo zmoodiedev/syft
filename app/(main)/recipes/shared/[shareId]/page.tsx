@@ -37,7 +37,7 @@ interface SharedRecipe {
 interface ShareView { kind: 'link' | 'friend'; senderName: string | null; recipe: SharedRecipe }
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
 /** Older recipes stored groups as groupName on each line. Turn those into section headings. */
 function withSections<T extends { groupName?: string; type?: string }>(raw: (T | SectionBlock)[]): (T | SectionBlock)[] {
@@ -130,14 +130,14 @@ export default function SharedRecipePage() {
 
   if (loading) {
     return (
-      <div className="bg-eggshell min-h-screen" aria-busy="true">
+      <div className="bg-mint min-h-screen" aria-busy="true">
         <div className="container mx-auto max-w-7xl px-6 pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
           <div className="lg:col-span-7 space-y-5">
-            <div className="h-20 w-4/5 rounded-xl bg-cast-iron/10" />
-            <div className="h-5 w-1/2 rounded-full bg-cast-iron/10" />
-            <div className="h-20 rounded-xl bg-cast-iron/10" />
+            <div className="h-20 w-4/5 rounded-xl bg-spruce/10" />
+            <div className="h-5 w-1/2 rounded-full bg-spruce/10" />
+            <div className="h-20 rounded-xl bg-spruce/10" />
           </div>
-          <div className="lg:col-span-5 aspect-[4/3] rounded-[6px] bg-cast-iron/10" />
+          <div className="lg:col-span-5 aspect-[4/3] rounded-[6px] bg-spruce/10" />
         </div>
       </div>
     );
@@ -145,17 +145,17 @@ export default function SharedRecipePage() {
 
   if (notFound || !recipe) {
     return (
-      <div className="bg-eggshell min-h-[70vh]">
+      <div className="bg-mint min-h-[70vh]">
         <div className="mx-auto max-w-xl px-6 pt-16 pb-24">
-          <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] tracking-[-0.035em] mb-5">
+          <h1 className="font-display font-semibold text-spruce text-[clamp(2.5rem,6vw,4rem)] leading-[0.95] tracking-[-0.035em] mb-5">
             This link doesn’t work anymore.
           </h1>
-          <p className="text-lg text-steel leading-relaxed mb-8">
+          <p className="text-lg text-moss leading-relaxed mb-8">
             The recipe may have been deleted, or the link was only meant for one person{user ? '' : '. If it was sent to you, sign in to see it'}.
           </p>
           <div className="flex flex-wrap items-center gap-5">
             {user ? <InkButton href="/recipes">Go to my recipes</InkButton> : <InkButton href="/login">Sign in</InkButton>}
-            <Link href="/" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">What’s Syft?</Link>
+            <Link href="/" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">What’s Syft?</Link>
           </div>
         </div>
       </div>
@@ -181,24 +181,24 @@ export default function SharedRecipePage() {
     <>
       <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="recipe_limit" />
 
-      <article className="bg-eggshell min-h-screen">
+      <article className="bg-mint min-h-screen">
         {/* Masthead */}
         <header className="container mx-auto max-w-7xl px-6 pt-10 sm:pt-14 pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="lg:col-span-7 min-w-0">
-              <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.5rem,6vw,5rem)] leading-[0.95] tracking-[-0.035em] text-balance break-words">
+              <h1 className="font-display font-semibold text-spruce text-[clamp(2.5rem,6vw,5rem)] leading-[0.95] tracking-[-0.035em] text-balance break-words">
                 {recipe.name}
               </h1>
-              <p className="mt-5 text-lg text-steel">
+              <p className="mt-5 text-lg text-moss">
                 {isOwner ? 'This is your recipe. Anyone with this link can see it.' : `${sender} sent you this from their cookbook.`}
               </p>
 
               {meta.length > 0 && (
-                <dl className="mt-8 grid border-t-2 border-cast-iron border-b border-b-cast-iron/15" style={{ gridTemplateColumns: `repeat(${meta.length}, minmax(0, 1fr))` }}>
+                <dl className="mt-8 grid border-t-2 border-spruce border-b border-b-spruce/15" style={{ gridTemplateColumns: `repeat(${meta.length}, minmax(0, 1fr))` }}>
                   {meta.map((m, i) => (
-                    <div key={m.label} className={`py-4 ${i > 0 ? 'pl-4 sm:pl-6 border-l border-cast-iron/15' : ''}`}>
-                      <dt className="text-sm text-steel">{m.label}</dt>
-                      <dd className="mt-1 font-display text-xl sm:text-2xl font-semibold text-cast-iron leading-tight break-words">{m.value}</dd>
+                    <div key={m.label} className={`py-4 ${i > 0 ? 'pl-4 sm:pl-6 border-l border-spruce/15' : ''}`}>
+                      <dt className="text-sm text-moss">{m.label}</dt>
+                      <dd className="mt-1 font-display text-xl sm:text-2xl font-semibold text-spruce leading-tight break-words">{m.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -213,17 +213,17 @@ export default function SharedRecipePage() {
                   </button>
                 )}
                 {!user && (
-                  <Link href="/login" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                  <Link href="/login" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
                     I have an account
                   </Link>
                 )}
               </div>
 
               {(host || (recipe.categories?.length ?? 0) > 0) && (
-                <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-steel">
+                <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-moss">
                   {(recipe.categories?.length ?? 0) > 0 && <span>Filed under {recipe.categories!.join(', ')}</span>}
                   {host && (
-                    <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                    <a href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
                       Original on {host} <FiArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </a>
                   )}
@@ -237,9 +237,9 @@ export default function SharedRecipePage() {
               transition={{ duration: 0.7, delay: 0.1 }}
               className="lg:col-span-5 relative order-first lg:order-none max-w-md lg:max-w-none"
             >
-              <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-cast-iron/10 shadow-[0_40px_80px_-36px_rgba(44,26,14,0.55)]">
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
-                <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-cream">
+              <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-spruce/10 shadow-[0_40px_80px_-36px_rgba(13,63,47,0.55)]">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-pistachio border border-garden/20 z-10" aria-hidden="true" />
+                <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-pistachio-soft">
                   {photo ? (
                     <Image
                       src={photo}
@@ -252,7 +252,7 @@ export default function SharedRecipePage() {
                       onError={() => setFailedImage(photo)}
                     />
                   ) : (
-                    <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-tomato/40 text-[clamp(6rem,14vw,10rem)] leading-none" aria-hidden="true">
+                    <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-garden/40 text-[clamp(6rem,14vw,10rem)] leading-none" aria-hidden="true">
                       {recipe.name.charAt(0).toUpperCase()}
                     </span>
                   )}
@@ -263,23 +263,23 @@ export default function SharedRecipePage() {
         </header>
 
         {/* The recipe */}
-        <div className="border-t-2 border-cast-iron">
+        <div className="border-t-2 border-spruce">
           <div className="container mx-auto max-w-7xl px-6 pt-12 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
             <aside className="lg:col-span-4 min-w-0">
-              <div className="lg:sticky lg:top-6 rounded-[6px] bg-cream border border-cast-iron/10 p-5 sm:p-8">
-                <h2 className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em] mb-5">Ingredients</h2>
+              <div className="lg:sticky lg:top-6 rounded-[6px] bg-pistachio-soft border border-spruce/10 p-5 sm:p-8">
+                <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em] mb-5">Ingredients</h2>
                 {ingredients.length > 0 ? (
                   <ul>
                     {ingredients.map((entry, i) => entry.type === 'section' ? (
                       <li key={`s-${i}`} className="pt-6 first:pt-0 pb-2">
-                        <h3 className="font-display text-lg font-semibold text-cast-iron tracking-[-0.01em]">{entry.label}</h3>
+                        <h3 className="font-display text-lg font-semibold text-spruce tracking-[-0.01em]">{entry.label}</h3>
                       </li>
                     ) : (
-                      <li key={entry.id || i} className="flex items-start gap-3 py-2.5 border-b border-cast-iron/10 last:border-b-0">
-                        <span className="mt-[9px] w-1.5 h-1.5 shrink-0 rounded-full bg-tomato" aria-hidden="true" />
-                        <span className="leading-snug text-cast-iron/85">
+                      <li key={entry.id || i} className="flex items-start gap-3 py-2.5 border-b border-spruce/10 last:border-b-0">
+                        <span className="mt-[9px] w-1.5 h-1.5 shrink-0 rounded-full bg-garden" aria-hidden="true" />
+                        <span className="leading-snug text-spruce/85">
                           {(entry.amount || entry.unit) && (
-                            <span className="font-bold text-cast-iron">{[displayAmount(entry.amount ?? ''), entry.unit].filter(Boolean).join(' ')} </span>
+                            <span className="font-bold text-spruce">{[displayAmount(entry.amount ?? ''), entry.unit].filter(Boolean).join(' ')} </span>
                           )}
                           {entry.item}
                         </span>
@@ -287,34 +287,34 @@ export default function SharedRecipePage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-steel">No ingredients listed.</p>
+                  <p className="text-moss">No ingredients listed.</p>
                 )}
               </div>
             </aside>
 
             <section className="lg:col-span-8 min-w-0" aria-labelledby="method-h">
-              <h2 id="method-h" className="font-display font-semibold text-cast-iron text-[1.75rem] leading-none tracking-[-0.02em] pb-4 border-b-2 border-cast-iron">Method</h2>
+              <h2 id="method-h" className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em] pb-4 border-b-2 border-spruce">Method</h2>
               {steps.length > 0 ? (
                 <ol>
                   {steps.map((entry, i) => {
                     if (entry.type === 'section') {
                       return (
-                        <li key={`s-${i}`} className="pt-10 first:pt-6 pb-3 border-b-2 border-cast-iron/20 mb-2">
-                          <h3 className="font-display text-2xl font-semibold text-cast-iron tracking-[-0.02em]">{entry.label}</h3>
+                        <li key={`s-${i}`} className="pt-10 first:pt-6 pb-3 border-b-2 border-spruce/20 mb-2">
+                          <h3 className="font-display text-2xl font-semibold text-spruce tracking-[-0.02em]">{entry.label}</h3>
                         </li>
                       );
                     }
                     stepNum += 1;
                     return (
-                      <li key={entry.id || i} className="grid grid-cols-[2.75rem_1fr] sm:grid-cols-[3.5rem_1fr] gap-2 py-6 border-b border-cast-iron/10 last:border-b-0">
-                        <span className="font-display font-semibold text-3xl sm:text-4xl leading-none tabular-nums text-tomato" aria-hidden="true">{stepNum}</span>
-                        <p className="text-lg leading-relaxed text-cast-iron/90">{entry.text}</p>
+                      <li key={entry.id || i} className="grid grid-cols-[2.75rem_1fr] sm:grid-cols-[3.5rem_1fr] gap-2 py-6 border-b border-spruce/10 last:border-b-0">
+                        <span className="font-display font-semibold text-3xl sm:text-4xl leading-none tabular-nums text-garden" aria-hidden="true">{stepNum}</span>
+                        <p className="text-lg leading-relaxed text-spruce/90">{entry.text}</p>
                       </li>
                     );
                   })}
                 </ol>
               ) : (
-                <p className="mt-6 text-steel">No steps listed.</p>
+                <p className="mt-6 text-moss">No steps listed.</p>
               )}
             </section>
           </div>

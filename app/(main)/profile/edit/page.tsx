@@ -30,20 +30,20 @@ interface Editable {
 }
 
 const inputClass =
-  'w-full bg-white border border-cast-iron/15 rounded-xl py-3 px-4 text-cast-iron placeholder:text-steel/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors';
+  'w-full bg-white border border-spruce/15 rounded-xl py-3 px-4 text-spruce placeholder:text-moss/50 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
 
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-5 py-2 font-bold transition-colors hover:border-cast-iron/50 disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/50 disabled:opacity-50';
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t-2 border-cast-iron py-10">
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t-2 border-spruce py-10">
       <div className="lg:col-span-4">
-        <h2 className="font-display font-semibold text-cast-iron text-[1.75rem] leading-tight tracking-[-0.02em]">{title}</h2>
-        {note && <p className="mt-2 text-steel leading-relaxed max-w-xs">{note}</p>}
+        <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-tight tracking-[-0.02em]">{title}</h2>
+        {note && <p className="mt-2 text-moss leading-relaxed max-w-xs">{note}</p>}
       </div>
       <div className="lg:col-span-8 min-w-0">{children}</div>
     </section>
@@ -54,16 +54,16 @@ function Choice({
   name, value, checked, onChange, title, note,
 }: { name: string; value: string; checked: boolean; onChange: () => void; title: string; note: string }) {
   return (
-    <label className={`flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tomato ${
-      checked ? 'border-cast-iron bg-white' : 'border-cast-iron/10 bg-white/60 hover:border-cast-iron/30'
+    <label className={`flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-garden ${
+      checked ? 'border-spruce bg-white' : 'border-spruce/10 bg-white/60 hover:border-spruce/30'
     }`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
-      <span aria-hidden="true" className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${checked ? 'border-cast-iron' : 'border-cast-iron/30'}`}>
-        {checked && <span className="w-2.5 h-2.5 rounded-full bg-tomato" />}
+      <span aria-hidden="true" className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${checked ? 'border-spruce' : 'border-spruce/30'}`}>
+        {checked && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
       </span>
       <span>
-        <span className="block font-bold text-cast-iron">{title}</span>
-        <span className="block text-sm text-steel mt-0.5">{note}</span>
+        <span className="block font-bold text-spruce">{title}</span>
+        <span className="block text-sm text-moss mt-0.5">{note}</span>
       </span>
     </label>
   );
@@ -78,7 +78,7 @@ function Switch({ on, onToggle, disabled, label }: { on: boolean; onToggle: () =
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      className={`relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tomato ${on ? 'bg-light-green' : 'bg-cast-iron/20'}`}
+      className={`relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${on ? 'bg-garden' : 'bg-spruce/20'}`}
     >
       <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
     </button>
@@ -261,12 +261,12 @@ export default function EditProfilePage() {
 
   if (loading) {
     return (
-      <div className="bg-eggshell min-h-screen">
+      <div className="bg-mint min-h-screen">
         <div className="container mx-auto max-w-6xl px-6 pt-12 pb-24 animate-pulse" aria-busy="true">
-          <div className="h-4 w-28 rounded-full bg-cast-iron/10" />
-          <div className="mt-6 h-16 w-72 rounded-xl bg-cast-iron/10" />
-          <div className="mt-12 h-56 rounded-xl bg-cast-iron/10" />
-          <div className="mt-8 h-40 rounded-xl bg-cast-iron/10" />
+          <div className="h-4 w-28 rounded-full bg-spruce/10" />
+          <div className="mt-6 h-16 w-72 rounded-xl bg-spruce/10" />
+          <div className="mt-12 h-56 rounded-xl bg-spruce/10" />
+          <div className="mt-8 h-40 rounded-xl bg-spruce/10" />
         </div>
       </div>
     );
@@ -277,7 +277,7 @@ export default function EditProfilePage() {
   const isPro = profile.tier === 'Pro' || profile.tier === 'Beta Tester';
 
   return (
-    <div className="bg-eggshell min-h-screen">
+    <div className="bg-mint min-h-screen">
       <DeleteAccountModal
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
@@ -287,11 +287,11 @@ export default function EditProfilePage() {
 
       <div className="container mx-auto max-w-6xl px-6 pt-10 sm:pt-12 pb-32">
         <motion.header initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-10">
-          <Link href={`/profile/${user?.uid}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+          <Link href={`/profile/${user?.uid}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors">
             <FiArrowLeft className="w-4 h-4" aria-hidden="true" />
             Your profile
           </Link>
-          <h1 className="mt-5 font-display font-semibold text-cast-iron text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.04em]">
+          <h1 className="mt-5 font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.04em]">
             Edit profile.
           </h1>
         </motion.header>
@@ -306,20 +306,20 @@ export default function EditProfilePage() {
                 onDrop={(e) => { e.preventDefault(); pickPhoto(e.dataTransfer.files?.[0]); }}
               >
                 <div className="relative w-36 -rotate-2">
-                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rotate-3 w-16 h-5 bg-tomato/25 border border-tomato/20 z-10" aria-hidden="true" />
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rotate-3 w-16 h-5 bg-pistachio border border-garden/20 z-10" aria-hidden="true" />
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     aria-label="Change photo"
-                    className="group block w-full aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(44,26,14,0.55)] border border-cast-iron/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+                    className="group block w-full aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(13,63,47,0.55)] border border-spruce/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                   >
-                    <span className="relative block h-full w-full rounded-[3px] overflow-hidden bg-tomato/15">
+                    <span className="relative block h-full w-full rounded-[3px] overflow-hidden bg-pistachio/70">
                       {photo ? (
                         <Image src={photo} alt="" fill sizes="144px" className="object-cover" unoptimized={photo.startsWith('blob:')} />
                       ) : (
-                        <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-tomato text-6xl" aria-hidden="true">{initial}</span>
+                        <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-garden text-6xl" aria-hidden="true">{initial}</span>
                       )}
-                      <span className="absolute inset-0 bg-cast-iron/55 text-cream text-sm font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                      <span className="absolute inset-0 bg-spruce/55 text-white text-sm font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
                         Change
                       </span>
                     </span>
@@ -334,14 +334,14 @@ export default function EditProfilePage() {
                   onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }}
                 />
                 <div className="mt-5 flex items-center gap-4 text-sm font-bold">
-                  <button type="button" onClick={() => fileRef.current?.click()} className="text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">
+                  <button type="button" onClick={() => fileRef.current?.click()} className="text-spruce underline decoration-garden decoration-2 underline-offset-4">
                     {photo ? 'Change photo' : 'Add a photo'}
                   </button>
                   {photo && (
                     <button
                       type="button"
                       onClick={() => { setImageFile(null); setImagePreview(null); setRemovePhoto(true); }}
-                      className="text-steel hover:text-tomato transition-colors"
+                      className="text-moss hover:text-garden transition-colors"
                     >
                       Remove
                     </button>
@@ -352,7 +352,7 @@ export default function EditProfilePage() {
               {/* Name and bio */}
               <div className="flex-1 min-w-0 space-y-5">
                 <div>
-                  <label htmlFor="displayName" className="block text-sm font-bold text-cast-iron mb-2">Name</label>
+                  <label htmlFor="displayName" className="block text-sm font-bold text-spruce mb-2">Name</label>
                   <input
                     id="displayName"
                     type="text"
@@ -362,14 +362,14 @@ export default function EditProfilePage() {
                     onChange={(e) => { set('displayName', e.target.value); setNameError(''); }}
                     aria-invalid={!!nameError}
                     aria-describedby={nameError ? 'name-error' : undefined}
-                    className={`${inputClass} ${nameError ? 'border-tomato' : ''}`}
+                    className={`${inputClass} ${nameError ? 'border-paprika' : ''}`}
                   />
-                  {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-tomato">{nameError}</p>}
+                  {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-paprika-deep">{nameError}</p>}
                 </div>
                 <div>
                   <div className="flex items-baseline justify-between gap-4 mb-2">
-                    <label htmlFor="bio" className="block text-sm font-bold text-cast-iron">Bio</label>
-                    <span className={`text-xs tabular-nums ${form.bio.length > BIO_MAX - 20 ? 'text-tomato font-bold' : 'text-steel'}`}>
+                    <label htmlFor="bio" className="block text-sm font-bold text-spruce">Bio</label>
+                    <span className={`text-xs tabular-nums ${form.bio.length > BIO_MAX - 20 ? 'text-garden font-bold' : 'text-moss'}`}>
                       {form.bio.length} / {BIO_MAX}
                     </span>
                   </div>
@@ -384,8 +384,8 @@ export default function EditProfilePage() {
                   />
                 </div>
                 {profile.email && (
-                  <p className="text-sm text-steel">
-                    Signed in as <span className="font-bold text-cast-iron break-all">{profile.email}</span>
+                  <p className="text-sm text-moss">
+                    Signed in as <span className="font-bold text-spruce break-all">{profile.email}</span>
                   </p>
                 )}
               </div>
@@ -394,7 +394,7 @@ export default function EditProfilePage() {
 
           <Section title="Privacy" note="Your recipes have their own setting on each recipe.">
             <fieldset>
-              <legend className="font-bold text-cast-iron mb-3">Can people find you in search?</legend>
+              <legend className="font-bold text-spruce mb-3">Can people find you in search?</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Choice name="profileVisibility" value="public" checked={form.profileVisibility === 'public'} onChange={() => set('profileVisibility', 'public')}
                   title="Yes" note="Friends can search your name or email to add you." />
@@ -403,7 +403,7 @@ export default function EditProfilePage() {
               </div>
             </fieldset>
             <fieldset className="mt-8">
-              <legend className="font-bold text-cast-iron mb-3">Who can see your friends list?</legend>
+              <legend className="font-bold text-spruce mb-3">Who can see your friends list?</legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Choice name="friendsVisibility" value="public" checked={form.friendsVisibility === 'public'} onChange={() => set('friendsVisibility', 'public')}
                   title="Anyone" note="It shows on your profile for everyone." />
@@ -422,12 +422,12 @@ export default function EditProfilePage() {
         )}
 
         <Section title="Plan">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-cream border border-cast-iron/10 p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-pistachio-soft border border-spruce/10 p-5">
             <div>
-              <p className="font-display font-semibold text-cast-iron text-2xl tracking-[-0.02em]">
+              <p className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em]">
                 {profile.tier === 'Beta Tester' ? 'Beta tester' : isPro ? 'Syft Pro' : 'Free'}
               </p>
-              <p className="mt-1 text-steel">
+              <p className="mt-1 text-moss">
                 {profile.tier === 'Beta Tester'
                   ? 'Everything in Pro, on the house. Thanks for testing.'
                   : isPro ? 'Unlimited recipes, friends and sharing.' : inApp ? 'Up to 15 recipes.' : 'Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.'}
@@ -447,8 +447,8 @@ export default function EditProfilePage() {
           <Section title="Notifications">
             <div className="flex items-start justify-between gap-6">
               <div>
-                <p className="font-bold text-cast-iron">Push notifications on this device</p>
-                <p className="mt-1 text-steel">
+                <p className="font-bold text-spruce">Push notifications on this device</p>
+                <p className="mt-1 text-moss">
                   {pushPermission === 'denied'
                     ? 'Blocked in your browser settings. Allow notifications for Syft there to turn this on.'
                     : 'Friend requests and recipes sent to you.'}
@@ -466,11 +466,11 @@ export default function EditProfilePage() {
 
         <Section title="Delete account">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-steel max-w-md">Deletes your profile, recipes, photos and friends for good. There’s no undo.</p>
+            <p className="text-moss max-w-md">Deletes your profile, recipes, photos and friends for good. There’s no undo.</p>
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="shrink-0 self-start sm:self-auto rounded-full border-2 border-tomato/40 text-tomato px-5 py-2 font-bold transition-colors hover:bg-tomato hover:text-white hover:border-tomato"
+              className="shrink-0 self-start sm:self-auto rounded-full border-2 border-garden/40 text-garden px-5 py-2 font-bold transition-colors hover:bg-garden hover:text-white hover:border-garden"
             >
               Delete my account
             </button>
@@ -488,9 +488,9 @@ export default function EditProfilePage() {
             transition={{ duration: 0.25 }}
             className="fixed inset-x-0 bottom-4 z-40 px-4 pointer-events-none"
           >
-            <div className="pointer-events-auto mx-auto w-full sm:w-fit flex items-center justify-end gap-x-4 rounded-full bg-white border border-cast-iron/10 shadow-[0_20px_50px_-20px_rgba(44,26,14,0.5)] pl-6 pr-2 py-2">
-              <p className="mr-auto sm:mr-0 text-sm text-steel">Unsaved changes</p>
-              <button type="button" onClick={discard} disabled={saving} className="text-sm font-bold text-steel hover:text-cast-iron transition-colors px-2">
+            <div className="pointer-events-auto mx-auto w-full sm:w-fit flex items-center justify-end gap-x-4 rounded-full bg-white border border-spruce/10 shadow-[0_20px_50px_-20px_rgba(13,63,47,0.5)] pl-6 pr-2 py-2">
+              <p className="mr-auto sm:mr-0 text-sm text-moss">Unsaved changes</p>
+              <button type="button" onClick={discard} disabled={saving} className="text-sm font-bold text-moss hover:text-spruce transition-colors px-2">
                 Discard
               </button>
               <button type="submit" form="profile-form" disabled={saving} className={`${pillInk} whitespace-nowrap`}>

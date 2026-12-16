@@ -9,15 +9,15 @@ import { nativePlugin } from '@/app/lib/nativeApp';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const inputClass =
-  'w-full bg-white border border-cast-iron/15 rounded-xl py-3 px-4 text-cast-iron placeholder:text-steel/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors';
+  'w-full bg-white border border-spruce/15 rounded-xl py-3 px-4 text-spruce placeholder:text-moss/50 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; id: string };
 
 export const Field = forwardRef<HTMLInputElement, InputProps>(function Field({ label, id, className = '', ...props }, ref) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-bold text-cast-iron mb-2">{label}</label>
+      <label htmlFor={id} className="block text-sm font-bold text-spruce mb-2">{label}</label>
       <input ref={ref} id={id} className={`${inputClass} ${className}`} {...props} />
     </div>
   );
@@ -27,13 +27,13 @@ export function PasswordField({ label, id, ...props }: Omit<InputProps, 'type'>)
   const [show, setShow] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-bold text-cast-iron mb-2">{label}</label>
+      <label htmlFor={id} className="block text-sm font-bold text-spruce mb-2">{label}</label>
       <div className="relative">
         <input id={id} type={show ? 'text' : 'password'} className={`${inputClass} pr-12`} {...props} />
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-steel hover:text-cast-iron transition-colors"
+          className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-moss hover:text-spruce transition-colors"
           aria-label={show ? 'Hide password' : 'Show password'}
         >
           {show ? <FiEyeOff className="w-4 h-4" /> : <FiEye className="w-4 h-4" />}
@@ -46,7 +46,7 @@ export function PasswordField({ label, id, ...props }: Omit<InputProps, 'type'>)
 export function Spinner({ light = true }: { light?: boolean }) {
   return (
     <span
-      className={`inline-block animate-spin h-4 w-4 border-2 rounded-full border-t-transparent ${light ? 'border-cream' : 'border-cast-iron'}`}
+      className={`inline-block animate-spin h-4 w-4 border-2 rounded-full border-t-transparent ${light ? 'border-white' : 'border-spruce'}`}
       aria-hidden="true"
     />
   );
@@ -60,7 +60,7 @@ export function InkSubmit({
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={`w-full flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream py-3.5 px-6 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato ${className}`}
+      className={`w-full flex items-center justify-center gap-2 rounded-full bg-garden text-white py-3.5 px-6 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden ${className}`}
       {...props}
     >
       {children}
@@ -70,10 +70,10 @@ export function InkSubmit({
 
 export function OrDivider() {
   return (
-    <div className="flex items-center gap-4 my-7 text-sm text-steel" role="separator">
-      <span className="h-px flex-1 bg-cast-iron/15" />
+    <div className="flex items-center gap-4 my-7 text-sm text-moss" role="separator">
+      <span className="h-px flex-1 bg-spruce/15" />
       or
-      <span className="h-px flex-1 bg-cast-iron/15" />
+      <span className="h-px flex-1 bg-spruce/15" />
     </div>
   );
 }
@@ -97,14 +97,14 @@ export function BusyScreen({ title, note }: { title: string; note: string }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.25 }}
-      className="fixed inset-0 z-[100] bg-eggshell flex flex-col items-center justify-center px-6 text-center"
+      className="fixed inset-0 z-[100] bg-mint flex flex-col items-center justify-center px-6 text-center"
     >
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }}>
         <Image src="/images/branding/chef_ollie.png" alt="" width={160} height={160} priority className="w-36 h-auto mx-auto" />
       </motion.div>
-      <h2 className="mt-6 font-display font-semibold text-cast-iron text-3xl tracking-[-0.02em]">{title}</h2>
-      <p className="mt-2 text-steel max-w-xs">{note}</p>
-      <span className="mt-6 inline-block animate-spin h-6 w-6 border-[3px] rounded-full border-tomato border-t-transparent" aria-hidden="true" />
+      <h2 className="mt-6 font-display font-semibold text-spruce text-3xl tracking-[-0.02em]">{title}</h2>
+      <p className="mt-2 text-moss max-w-xs">{note}</p>
+      <span className="mt-6 inline-block animate-spin h-6 w-6 border-[3px] rounded-full border-garden border-t-transparent" aria-hidden="true" />
     </motion.div>,
     document.body,
   );
@@ -129,7 +129,7 @@ export function GoogleButton({ children, ...props }: React.ButtonHTMLAttributes<
   return (
     <button
       type="button"
-      className="w-full flex items-center justify-center gap-3 rounded-full bg-white border-2 border-cast-iron/15 text-cast-iron py-3 px-6 font-bold transition-colors hover:border-cast-iron/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato"
+      className="w-full flex items-center justify-center gap-3 rounded-full bg-white border-2 border-spruce/15 text-spruce py-3 px-6 font-bold transition-colors hover:border-spruce/40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
       {...props}
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -149,11 +149,11 @@ export function Notice({ tone = 'error', title, children }: { tone?: 'error' | '
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={`mb-6 rounded-xl border-l-4 px-4 py-3 text-sm leading-relaxed ${
-        tone === 'error' ? 'border-tomato bg-tomato/10 text-cast-iron' : 'border-light-green bg-light-green/10 text-cast-iron'
+        tone === 'error' ? 'border-paprika bg-paprika/10 text-spruce' : 'border-garden bg-pistachio-soft text-spruce'
       }`}
     >
       {title && <p className="font-bold mb-0.5">{title}</p>}
-      <div className="text-cast-iron/80">{children}</div>
+      <div className="text-spruce/80">{children}</div>
     </div>
   );
 }
@@ -161,17 +161,17 @@ export function Notice({ tone = 'error', title, children }: { tone?: 'error' | '
 export function AuthHeading({ title, lede }: { title: string; lede?: React.ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 className="font-display font-semibold text-cast-iron text-[clamp(2.25rem,4vw,3rem)] leading-[1] tracking-[-0.03em] mb-3 text-balance">
+      <h1 className="font-display font-semibold text-spruce text-[clamp(2.25rem,4vw,3rem)] leading-[1] tracking-[-0.03em] mb-3 text-balance">
         {title}
       </h1>
-      {lede && <p className="text-steel leading-relaxed">{lede}</p>}
+      {lede && <p className="text-moss leading-relaxed">{lede}</p>}
     </div>
   );
 }
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4 hover:decoration-[3px]">
+    <Link href={href} className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 hover:decoration-[3px]">
       {children}
     </Link>
   );

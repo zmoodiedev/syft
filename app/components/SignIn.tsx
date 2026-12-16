@@ -81,7 +81,7 @@ export default function SignIn() {
                     required
                 />
                 <p className="!mt-2 text-right">
-                    <Link href="/forgot-password" className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+                    <Link href="/forgot-password" className="text-sm font-bold text-moss hover:text-spruce transition-colors">
                         Forgot password?
                     </Link>
                 </p>

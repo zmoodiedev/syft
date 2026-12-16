@@ -118,19 +118,19 @@ export default function ProfileRecipesPage() {
     const displayName = profile?.displayName || 'User';
 
     return (
-        <div className="min-h-screen bg-eggshell">
+        <div className="min-h-screen bg-mint">
             <div className="container mx-auto px-4 sm:px-6 py-10">
 
                 <Link
                     href={`/profile/${id}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-steel hover:text-cast-iron transition-colors mb-6"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-moss hover:text-spruce transition-colors mb-6"
                 >
                     <FiArrowLeft className="w-4 h-4" />
                     Back to profile
                 </Link>
 
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 mb-6 flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full overflow-hidden flex-shrink-0 bg-light-green/10 flex items-center justify-center">
+                <div className="bg-white rounded-2xl border border-spruce/10 shadow-sm px-5 py-4 mb-6 flex items-center gap-4">
+                    <div className="h-10 w-10 rounded-full overflow-hidden flex-shrink-0 bg-garden/10 flex items-center justify-center">
                         {profile?.photoURL ? (
                             <Image
                                 src={profile.photoURL}
@@ -140,15 +140,15 @@ export default function ProfileRecipesPage() {
                                 className="h-full w-full object-cover"
                             />
                         ) : (
-                            <FiUser className="h-5 w-5 text-light-green" />
+                            <FiUser className="h-5 w-5 text-garden" />
                         )}
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-cast-iron">
+                        <p className="text-sm font-semibold text-spruce">
                             {isOwnProfile ? 'My Recipes' : `${displayName}'s Recipes`}
                         </p>
                         {!loading && (
-                            <p className="text-xs text-steel/50">{filteredRecipes.length} recipe{filteredRecipes.length !== 1 ? 's' : ''}</p>
+                            <p className="text-xs text-moss/50">{filteredRecipes.length} recipe{filteredRecipes.length !== 1 ? 's' : ''}</p>
                         )}
                     </div>
                 </div>
@@ -156,7 +156,7 @@ export default function ProfileRecipesPage() {
                 <div className="flex items-center gap-3 mb-4">
                     <div className="relative flex-1">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <svg className="h-4 w-4 text-steel/50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <svg className="h-4 w-4 text-moss/50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
                             </svg>
                         </div>
@@ -165,14 +165,14 @@ export default function ProfileRecipesPage() {
                             placeholder="Search recipes..."
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            className="w-full pl-11 pr-4 py-2.5 border border-gray-200 rounded-xl text-cast-iron text-sm placeholder:text-steel/40 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors bg-white"
+                            className="w-full pl-11 pr-4 py-2.5 border border-spruce/15 rounded-xl text-spruce text-sm placeholder:text-moss/40 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors bg-white"
                         />
                     </div>
-                    <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1 flex-shrink-0">
+                    <div className="flex items-center bg-white border border-spruce/15 rounded-xl p-1 flex-shrink-0">
                         <button
                             onClick={() => setViewMode('cards')}
                             title="Card view"
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${viewMode === 'cards' ? 'bg-cast-iron text-white' : 'text-steel hover:text-cast-iron'}`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${viewMode === 'cards' ? 'bg-garden text-white' : 'text-moss hover:text-spruce'}`}
                         >
                             <FiGrid className="h-4 w-4" />
                             <span className="hidden sm:inline">Cards</span>
@@ -180,7 +180,7 @@ export default function ProfileRecipesPage() {
                         <button
                             onClick={() => setViewMode('list')}
                             title="List view"
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${viewMode === 'list' ? 'bg-cast-iron text-white' : 'text-steel hover:text-cast-iron'}`}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${viewMode === 'list' ? 'bg-garden text-white' : 'text-moss hover:text-spruce'}`}
                         >
                             <FiList className="h-4 w-4" />
                             <span className="hidden sm:inline">List</span>
@@ -199,8 +199,8 @@ export default function ProfileRecipesPage() {
                                 aria-pressed={selectedCategories.includes(cat)}
                                 className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                     selectedCategories.includes(cat)
-                                        ? 'bg-light-green text-white'
-                                        : 'bg-white text-steel border border-gray-200 hover:border-light-green hover:text-light-green'
+                                        ? 'bg-garden text-white'
+                                        : 'bg-white text-moss border border-spruce/15 hover:border-garden hover:text-garden'
                                 }`}
                             >
                                 {cat}
@@ -209,7 +209,7 @@ export default function ProfileRecipesPage() {
                         {selectedCategories.length > 0 && (
                             <button
                                 onClick={() => setSelectedCategories([])}
-                                className="px-3 py-1 rounded-full text-xs font-medium text-steel/60 hover:text-cast-iron transition-colors"
+                                className="px-3 py-1 rounded-full text-xs font-medium text-moss/60 hover:text-spruce transition-colors"
                             >
                                 Clear
                             </button>
@@ -219,19 +219,19 @@ export default function ProfileRecipesPage() {
 
                 {loading ? (
                     <div className="flex justify-center py-24">
-                        <div className="animate-spin rounded-full h-10 w-10 border-2 border-gray-200 border-t-light-green" />
+                        <div className="animate-spin rounded-full h-10 w-10 border-2 border-spruce/15 border-t-garden" />
                     </div>
                 ) : sortedRecipes.length === 0 ? (
                     <div className="text-center py-24">
                         <span className="text-5xl block mb-4">🍽️</span>
-                        <h3 className="text-xl font-bold text-cast-iron mb-2">
+                        <h3 className="text-xl font-bold text-spruce mb-2">
                             {searchQuery
                                 ? 'No recipes match your search'
                                 : selectedCategories.length > 0
                                     ? 'No recipes in those categories'
                                     : `${isOwnProfile ? 'You have' : `${displayName} has`} no recipes yet`}
                         </h3>
-                        <p className="text-steel text-sm">
+                        <p className="text-moss text-sm">
                             {searchQuery
                                 ? 'Try different search terms.'
                                 : selectedCategories.length > 0
@@ -253,7 +253,7 @@ export default function ProfileRecipesPage() {
                                     .sort(([a], [b]) => a.localeCompare(b))
                                     .map(([letter, letterRecipes]) => (
                                         <div key={letter}>
-                                            <p className="text-xs font-semibold text-steel/50 uppercase tracking-widest mb-2 px-1">
+                                            <p className="text-xs font-semibold text-moss/50 uppercase tracking-widest mb-2 px-1">
                                                 {letter}
                                             </p>
                                             <div className="space-y-2">
@@ -269,7 +269,7 @@ export default function ProfileRecipesPage() {
                         {hasMore && (
                             <div ref={loaderRef} className="py-8 flex justify-center">
                                 {loadingMore && (
-                                    <div className="animate-spin rounded-full h-7 w-7 border-2 border-gray-200 border-t-light-green" />
+                                    <div className="animate-spin rounded-full h-7 w-7 border-2 border-spruce/15 border-t-garden" />
                                 )}
                             </div>
                         )}

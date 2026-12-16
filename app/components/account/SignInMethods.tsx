@@ -37,9 +37,9 @@ async function linkGoogle(user: User) {
 import { PasswordField, Spinner } from '@/app/components/editorial/forms';
 
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-cast-iron/15 text-cast-iron px-5 py-2 font-bold transition-colors hover:border-cast-iron/40 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/15 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/40 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-2.5 font-bold transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tomato';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
 const codeOf = (err: unknown) => (err as { code?: string }).code ?? '';
 
@@ -52,8 +52,8 @@ function Row({ title, status, children }: { title: string; status: React.ReactNo
     <div className="py-5 first:pt-0 last:pb-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="font-bold text-cast-iron">{title}</p>
-          <p className="mt-0.5 text-steel">{status}</p>
+          <p className="font-bold text-spruce">{title}</p>
+          <p className="mt-0.5 text-moss">{status}</p>
         </div>
       </div>
       {children}
@@ -154,10 +154,10 @@ export default function SignInMethods({ user }: { user: User }) {
 
   return (
     <div>
-      <div className="divide-y divide-cast-iron/10">
+      <div className="divide-y divide-spruce/10">
         <Row
           title="Google"
-          status={hasGoogle ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-light-green" aria-hidden="true" />Connected</span> : 'Not connected'}
+          status={hasGoogle ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-garden" aria-hidden="true" />Connected</span> : 'Not connected'}
         >
           {!hasGoogle && (
             <button type="button" onClick={connectGoogle} disabled={busy !== null} className={`${pillOutline} mt-4`}>
@@ -169,7 +169,7 @@ export default function SignInMethods({ user }: { user: User }) {
         <Row
           title="Email and password"
           status={hasPassword
-            ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-light-green" aria-hidden="true" />{email}</span>
+            ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-garden" aria-hidden="true" />{email}</span>
             : 'No password yet. Add one to sign in with your email too.'}
         >
           {hasPassword ? (
@@ -200,7 +200,7 @@ export default function SignInMethods({ user }: { user: User }) {
                   <button type="submit" disabled={busy !== null} className={pillInk}>
                     {busy === 'password' ? <><Spinner /> Saving...</> : 'Save password'}
                   </button>
-                  <button type="button" onClick={() => { setSettingPassword(false); setPassword(''); setConfirm(''); setError(''); }} className="text-sm font-bold text-steel hover:text-cast-iron transition-colors">
+                  <button type="button" onClick={() => { setSettingPassword(false); setPassword(''); setConfirm(''); setError(''); }} className="text-sm font-bold text-moss hover:text-spruce transition-colors">
                     Cancel
                   </button>
                 </div>
@@ -211,7 +211,7 @@ export default function SignInMethods({ user }: { user: User }) {
       </div>
 
       {(error || note) && (
-        <p role={error ? 'alert' : 'status'} className={`mt-6 text-sm font-bold ${error ? 'text-tomato' : 'text-green'}`}>
+        <p role={error ? 'alert' : 'status'} className={`mt-6 text-sm font-bold ${error ? 'text-paprika-deep' : 'text-spruce'}`}>
           {error || note}
         </p>
       )}

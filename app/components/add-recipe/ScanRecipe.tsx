@@ -104,7 +104,7 @@ export default function ScanRecipe({
     return (
       <div>
         <BackLink onClick={() => { setRecipe(null); setPhase('idle'); onDirtyChange?.(false); }}>Scan a different photo</BackLink>
-        <p className="mb-8 text-steel">Here&apos;s what we read. Give it a quick check before you save.</p>
+        <p className="mb-8 text-moss">Here&apos;s what we read. Give it a quick check before you save.</p>
         <RecipeForm initialData={recipe} onDirtyChange={onDirtyChange} />
       </div>
     );
@@ -126,17 +126,17 @@ export default function ScanRecipe({
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
 
       {phase === 'reading' ? (
-        <div className="relative overflow-hidden rounded-3xl border border-cast-iron/10 bg-white p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6" role="status" aria-live="polite">
+        <div className="relative overflow-hidden rounded-3xl border border-spruce/10 bg-white p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6" role="status" aria-live="polite">
           {preview && (
-            <div className="relative w-40 h-48 shrink-0 rounded-xl overflow-hidden bg-cream -rotate-2 shadow-[0_18px_40px_-20px_rgba(44,26,14,0.5)]">
+            <div className="relative w-40 h-48 shrink-0 rounded-xl overflow-hidden bg-pistachio-soft -rotate-2 shadow-[0_18px_40px_-20px_rgba(13,63,47,0.5)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={preview} alt="" className="w-full h-full object-cover" />
-              <span className="absolute inset-x-0 h-10 bg-gradient-to-b from-transparent via-tomato/35 to-transparent top-0 motion-safe:animate-[scanline_1.8s_ease-in-out_infinite]" aria-hidden="true" />
+              <span className="absolute inset-x-0 h-10 bg-gradient-to-b from-transparent via-garden/35 to-transparent top-0 motion-safe:animate-[scanline_1.8s_ease-in-out_infinite]" aria-hidden="true" />
             </div>
           )}
           <div className="text-center sm:text-left">
-            <p className="font-display text-2xl font-semibold text-cast-iron tracking-[-0.02em]">Reading your recipe...</p>
-            <p className="mt-2 text-steel">This takes a few seconds. Keep this page open.</p>
+            <p className="font-display text-2xl font-semibold text-spruce tracking-[-0.02em]">Reading your recipe...</p>
+            <p className="mt-2 text-moss">This takes a few seconds. Keep this page open.</p>
           </div>
         </div>
       ) : (
@@ -145,19 +145,19 @@ export default function ScanRecipe({
           onDragLeave={() => setDragOver(false)}
           onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) read(f); }}
           className={`rounded-3xl border-2 border-dashed px-6 py-12 sm:py-16 flex flex-col items-center text-center transition-colors ${
-            dragOver ? 'border-tomato bg-tomato/5' : 'border-cast-iron/20 bg-white/60'
+            dragOver ? 'border-garden bg-pistachio/30' : 'border-spruce/20 bg-white/60'
           }`}
         >
-          <span className="w-14 h-14 rounded-full bg-tomato/15 text-tomato flex items-center justify-center mb-4">
+          <span className="w-14 h-14 rounded-full bg-pistachio/70 text-garden flex items-center justify-center mb-4">
             <FiImage className="w-6 h-6" aria-hidden="true" />
           </span>
-          <p className="font-display text-2xl font-semibold text-cast-iron tracking-[-0.02em]">Drop a photo here</p>
-          <p className="mt-1 text-steel">or pick one from your device</p>
+          <p className="font-display text-2xl font-semibold text-spruce tracking-[-0.02em]">Drop a photo here</p>
+          <p className="mt-1 text-moss">or pick one from your device</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-full bg-cast-iron text-cream px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-transform hover:-translate-y-0.5"
             >
               <FiImage className="w-4 h-4" aria-hidden="true" />
               Choose a photo
@@ -165,13 +165,13 @@ export default function ScanRecipe({
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="sm:hidden inline-flex items-center gap-2 rounded-full border-2 border-cast-iron/20 text-cast-iron px-6 py-3 font-bold"
+              className="sm:hidden inline-flex items-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-6 py-3 font-bold"
             >
               <FiCamera className="w-4 h-4" aria-hidden="true" />
               Take a photo
             </button>
           </div>
-          <p className="mt-6 text-sm text-steel">Works best with the whole recipe in frame and good light.</p>
+          <p className="mt-6 text-sm text-moss">Works best with the whole recipe in frame and good light.</p>
         </div>
       )}
     </div>

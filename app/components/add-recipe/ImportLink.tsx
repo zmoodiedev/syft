@@ -97,8 +97,8 @@ export default function ImportLink({
     return (
       <div>
         <BackLink onClick={() => { setRecipe(null); setBlocked(null); onDirtyChange?.(false); }}>Import a different link</BackLink>
-        <p className="mb-8 text-steel">
-          Imported from <span className="font-bold text-cast-iron break-all">{hostOf(recipe.sourceUrl || url)}</span>.
+        <p className="mb-8 text-moss">
+          Imported from <span className="font-bold text-spruce break-all">{hostOf(recipe.sourceUrl || url)}</span>.
           Tidy anything up, then save.
         </p>
         <RecipeForm initialData={recipe} onDirtyChange={onDirtyChange} />
@@ -125,7 +125,7 @@ export default function ImportLink({
       >
         <label htmlFor="recipe-url" className="sr-only">Recipe link</label>
         <div className="relative flex-1 min-w-0">
-          <FiLink className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-steel" aria-hidden="true" />
+          <FiLink className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-moss" aria-hidden="true" />
           <input
             ref={inputRef}
             id="recipe-url"
@@ -136,13 +136,13 @@ export default function ImportLink({
             onChange={e => { setUrl(e.target.value); if (error) setError(null); if (blocked) setBlocked(null); }}
             placeholder="https://"
             disabled={loading}
-            className={`w-full bg-white border border-cast-iron/15 rounded-full py-4 pl-13 ${canPaste ? 'pr-24' : 'pr-5'} text-lg text-cast-iron placeholder:text-steel/50 focus:outline-none focus:ring-2 focus:ring-light-green/25 focus:border-light-green transition-colors disabled:opacity-60`}
+            className={`w-full bg-white border border-spruce/15 rounded-full py-4 pl-13 ${canPaste ? 'pr-24' : 'pr-5'} text-lg text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors disabled:opacity-60`}
           />
           {canPaste && !url && !loading && (
             <button
               type="button"
               onClick={pasteFromClipboard}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-cream px-4 py-2 text-sm font-bold text-cast-iron hover:bg-tomato/15 transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-pistachio-soft px-4 py-2 text-sm font-bold text-spruce hover:bg-pistachio/70 transition-colors"
             >
               Paste
             </button>
@@ -151,9 +151,9 @@ export default function ImportLink({
         <button
           type="submit"
           disabled={loading || !url.trim()}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-cast-iron text-cream px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(44,26,14,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
-          {loading && <span className="inline-block w-4 h-4 border-2 border-cream border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+          {loading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
           {loading ? 'Importing...' : 'Import'}
         </button>
       </form>
@@ -166,23 +166,23 @@ export default function ImportLink({
             <button
               type="button"
               onClick={() => onSwitchMethod('photo')}
-              className="text-sm font-bold text-steel hover:text-cast-iron transition-colors"
+              className="text-sm font-bold text-moss hover:text-spruce transition-colors"
             >
               Or scan a screenshot
             </button>
           }
         />
       ) : (
-        <p className="mt-5 text-sm text-steel" aria-live="polite">
+        <p className="mt-5 text-sm text-moss" aria-live="polite">
           {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
             <>
               Works with most recipe sites and TikTok. Even quicker: on the recipe page in Chrome, tap{' '}
-              <span className="font-bold text-cast-iron">Share</span>, then <span className="font-bold text-cast-iron">Save to Syft</span>.
+              <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.
             </>
           ) : (
             <>
               Works with most recipe sites and TikTok. You can tidy anything up before saving.
-              <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-cast-iron underline decoration-tomato decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
+              <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
             </>
           )}
         </p>

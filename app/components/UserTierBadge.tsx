@@ -12,9 +12,9 @@ export default function UserTierBadge({
   className = ""
 }: UserTierBadgeProps) {
   const tierColors = {
-    'Free': 'bg-gray-100 text-gray-800',
-    'Pro': 'bg-light-green text-white',
-    'Beta Tester': 'bg-purple-100 text-purple-800'
+    'Free': 'bg-spruce/5 text-spruce',
+    'Pro': 'bg-garden text-white',
+    'Beta Tester': 'bg-butter text-spruce'
   };
 
   return (

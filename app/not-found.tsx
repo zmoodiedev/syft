@@ -68,15 +68,15 @@ export default function NotFound() {
   if (!recipe) return null;
 
   return (
-    <div className="min-h-screen bg-eggshell flex items-center justify-center px-4 py-16">
+    <div className="min-h-screen bg-mint flex items-center justify-center px-4 py-16">
       <motion.div
-        className="w-full max-w-lg bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+        className="w-full max-w-lg bg-white rounded-2xl shadow-sm border border-spruce/10 overflow-hidden"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <div className="relative h-36 bg-cast-iron flex items-center justify-center overflow-hidden">
-          <span className="absolute text-[11rem] font-bold text-light-green/8 select-none leading-none pointer-events-none">
+        <div className="relative h-36 bg-spruce flex items-center justify-center overflow-hidden">
+          <span className="absolute text-[11rem] font-bold text-garden/8 select-none leading-none pointer-events-none">
             404
           </span>
           <div className="relative z-10 text-center px-6">
@@ -88,7 +88,7 @@ export default function NotFound() {
         <div className="p-7">
 
           <div className="mb-7">
-            <h2 className="text-xs font-semibold text-steel/50 uppercase tracking-widest mb-3 pb-2 border-b border-gray-100">
+            <h2 className="text-xs font-semibold text-moss/50 uppercase tracking-widest mb-3 pb-2 border-b border-spruce/10">
               Ingredients
             </h2>
             <ul className="space-y-2.5">
@@ -100,15 +100,15 @@ export default function NotFound() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2 + i * 0.07, duration: 0.4 }}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-light-green mt-2 flex-shrink-0" />
-                  <span className="text-sm text-steel">{ingredient}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-garden mt-2 flex-shrink-0" />
+                  <span className="text-sm text-moss">{ingredient}</span>
                 </motion.li>
               ))}
             </ul>
           </div>
 
           <div className="mb-8">
-            <h2 className="text-xs font-semibold text-steel/50 uppercase tracking-widest mb-3 pb-2 border-b border-gray-100">
+            <h2 className="text-xs font-semibold text-moss/50 uppercase tracking-widest mb-3 pb-2 border-b border-spruce/10">
               Instructions
             </h2>
             <ol className="space-y-3.5">
@@ -120,10 +120,10 @@ export default function NotFound() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.35 + i * 0.07, duration: 0.4 }}
                 >
-                  <div className="w-6 h-6 rounded-full bg-light-green/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-xs font-bold text-light-green">{i + 1}</span>
+                  <div className="w-6 h-6 rounded-full bg-garden/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs font-bold text-garden">{i + 1}</span>
                   </div>
-                  <p className="text-sm text-steel leading-relaxed">{step}</p>
+                  <p className="text-sm text-moss leading-relaxed">{step}</p>
                 </motion.li>
               ))}
             </ol>
@@ -137,11 +137,11 @@ export default function NotFound() {
           >
             <Link
               href="/"
-              className="inline-flex items-center justify-center px-6 py-2.5 bg-light-green text-white text-sm font-semibold rounded-xl hover:bg-green transition-colors"
+              className="inline-flex items-center justify-center px-6 py-2.5 bg-garden text-white text-sm font-semibold rounded-xl hover:bg-spruce transition-colors"
             >
               Back to home
             </Link>
-            <p className="mt-3 text-xs text-steel/50">
+            <p className="mt-3 text-xs text-moss/50">
               The page you&apos;re looking for seems to have vanished like cookies left unattended.
             </p>
           </motion.div>
