@@ -21,6 +21,10 @@ const planned: Item[] = [
     body: 'Everything the Android app does, on iOS.',
   },
   {
+    title: 'Chrome extension',
+    body: 'Save recipes from any website with a single click, without leaving the page.',
+  },
+  {
     title: 'Meal planning',
     body: 'Drop recipes onto a week and see what you’re cooking at a glance.',
   },
