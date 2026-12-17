@@ -1,13 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  FiAlertTriangle, FiCheckCircle, FiChevronDown, FiHelpCircle, FiRefreshCw, FiXCircle,
+  FiActivity, FiAlertOctagon, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
+  FiBookOpen, FiCheckCircle, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
+  FiRefreshCw, FiShield, FiStar, FiTrendingUp, FiUserPlus, FiUsers, FiXCircle, FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
+import Logo from '@/app/components/Logo';
 
 /* ---------- Types (match app/api/admin/dashboard/route.ts) ---------- */
 
@@ -53,6 +56,7 @@ interface Dashboard {
 
 const nf = new Intl.NumberFormat('en-CA');
 const n = (v: number) => nf.format(v);
+const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
 function ago(ms: number | null) {
   if (!ms) return 'unknown';
@@ -61,8 +65,11 @@ function ago(ms: number | null) {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(ms).toLocaleDateString('en-CA');
+  return new Date(ms).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+const initials = (name: string | null, email: string | null) =>
+  (name || email || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('');
 
 const EVENT_LABELS: Record<string, string> = {
   upgrade_modal_opened: 'Upgrade prompt shown',
@@ -75,61 +82,119 @@ const EVENT_LABELS: Record<string, string> = {
 };
 const eventLabel = (t: string) => EVENT_LABELS[t] ?? t.replace(/_/g, ' ');
 
+const EVENT_ICONS: Record<string, { icon: ComponentType<{ className?: string }>; tone: string }> = {
+  upgrade_modal_opened:     { icon: FiZap,           tone: 'bg-butter text-spruce' },
+  checkout_started:         { icon: FiCreditCard,    tone: 'bg-pistachio-soft text-garden' },
+  subscription_activated:   { icon: FiStar,          tone: 'bg-garden text-white' },
+  subscription_reactivated: { icon: FiStar,          tone: 'bg-garden text-white' },
+  subscription_cancelled:   { icon: FiXCircle,       tone: 'bg-paprika/10 text-paprika-deep' },
+  recipe_limit_reached:     { icon: FiBookOpen,      tone: 'bg-pistachio-soft text-garden' },
+  account_deleted:          { icon: FiAlertTriangle, tone: 'bg-paprika/10 text-paprika-deep' },
+};
+
 const STATUS: Record<Status, { icon: ReactNode; label: string; text: string; bg: string }> = {
   ok:      { icon: <FiCheckCircle aria-hidden />,   label: 'OK',      text: 'text-garden',       bg: 'bg-pistachio-soft' },
-  warn:    { icon: <FiAlertTriangle aria-hidden />, label: 'Check',   text: 'text-paprika-deep', bg: 'bg-butter/60' },
+  warn:    { icon: <FiAlertTriangle aria-hidden />, label: 'Check',   text: 'text-paprika-deep', bg: 'bg-butter/70' },
   fail:    { icon: <FiXCircle aria-hidden />,       label: 'Fix',     text: 'text-paprika-deep', bg: 'bg-paprika/10' },
   unknown: { icon: <FiHelpCircle aria-hidden />,    label: 'Unknown', text: 'text-moss',         bg: 'bg-mint' },
 };
 
+const TIER_BADGE: Record<string, string> = {
+  Pro: 'bg-garden text-white',
+  'Beta Tester': 'bg-lemon text-spruce',
+  Free: 'bg-mint text-moss border border-spruce/15',
+};
+
 /* ---------- Building blocks ---------- */
 
-function Section({ title, aside, children, delay = 0 }: { title: string; aside?: ReactNode; children: ReactNode; delay?: number }) {
+function Card({ id, title, action, children, className = '', delay = 0 }: {
+  id?: string; title?: string; action?: ReactNode; children: ReactNode; className?: string; delay?: number;
+}) {
   return (
     <motion.section
+      id={id}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay }}
-      className="bg-white rounded-2xl shadow-sm border border-spruce/10 p-5 sm:p-6"
+      className={`scroll-mt-28 bg-white rounded-2xl shadow-sm border border-spruce/10 p-5 sm:p-6 ${className}`}
     >
-      <div className="flex items-baseline justify-between gap-4 mb-4">
-        <h2 className="font-display text-xl font-bold text-spruce">{title}</h2>
-        {aside && <div className="text-sm text-moss">{aside}</div>}
-      </div>
+      {title && (
+        <div className="flex items-center justify-between gap-4 mb-5">
+          <h2 className="font-sans text-base font-extrabold text-spruce">{title}</h2>
+          {action}
+        </div>
+      )}
       {children}
     </motion.section>
   );
+}
+
+function Chip({ children }: { children: ReactNode }) {
+  return <span className="rounded-full bg-mint border border-spruce/10 px-3 py-1 text-xs font-bold text-moss whitespace-nowrap">{children}</span>;
 }
 
 function PartError({ error }: { error: string }) {
   return <p className="text-sm text-paprika-deep">Couldn&apos;t load this part: {error}</p>;
 }
 
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+function Delta({ value, suffix }: { value: number; suffix: string }) {
+  if (value === 0) return <span className="text-moss">No change {suffix}</span>;
+  const up = value > 0;
   return (
-    <div className="rounded-xl bg-mint border border-spruce/10 p-4">
-      <div className="text-sm text-moss">{label}</div>
-      <div className="font-display text-3xl font-bold text-spruce mt-1 tabular-nums">{value}</div>
-      {sub && <div className="text-xs text-moss mt-1">{sub}</div>}
-    </div>
+    <span className="inline-flex items-center gap-1">
+      <span className={`inline-flex items-center gap-0.5 font-bold ${up ? 'text-garden' : 'text-paprika-deep'}`}>
+        {up ? <FiArrowUpRight aria-hidden /> : <FiArrowDownRight aria-hidden />}
+        {up ? '+' : ''}{value}
+      </span>
+      <span className="text-moss">{suffix}</span>
+    </span>
   );
 }
 
-function MiniStat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+function Kpi({ icon: Icon, label, value, foot, bar, delay }: {
+  icon: ComponentType<{ className?: string }>; label: string; value: string; foot: ReactNode;
+  bar?: number; delay: number;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-spruce/10 last:border-0">
-      <span className="text-sm text-moss">{label}</span>
-      <span className={`font-bold tabular-nums ${warn && value > 0 ? 'text-paprika-deep' : 'text-spruce'}`}>{n(value)}</span>
-    </div>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay }}
+      className="bg-white rounded-2xl shadow-sm border border-spruce/10 p-4 sm:p-5"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-pistachio-soft text-garden flex items-center justify-center">
+          <Icon className="h-5 w-5" />
+        </div>
+        {bar !== undefined && <span className="text-xs font-bold text-moss tabular-nums">{bar}%</span>}
+      </div>
+      <div className="mt-4 text-2xl sm:text-3xl font-extrabold text-spruce tabular-nums leading-none">{value}</div>
+      <div className="mt-1.5 text-sm text-moss">{label}</div>
+      {bar !== undefined && (
+        <div className="mt-3 h-1.5 rounded-full bg-mint overflow-hidden" aria-hidden>
+          <div className="h-full rounded-full bg-garden" style={{ width: `${Math.min(100, bar)}%` }} />
+        </div>
+      )}
+      <div className="mt-3 pt-3 border-t border-spruce/10 text-xs">{foot}</div>
+    </motion.div>
   );
 }
 
 function StatusPill({ status }: { status: Status }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${s.bg} ${s.text}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${s.bg} ${s.text}`}>
       {s.icon}{s.label}
     </span>
+  );
+}
+
+function Row({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5 border-b border-spruce/10 last:border-0">
+      <span className="text-sm text-moss">{label}</span>
+      <span className={`text-sm font-extrabold tabular-nums ${warn && value > 0 ? 'text-paprika-deep' : 'text-spruce'}`}>{n(value)}</span>
+    </div>
   );
 }
 
@@ -150,20 +215,33 @@ function SignupChart({ times }: { times: number[] }) {
     return out;
   }, [times]);
   const max = Math.max(1, ...days.map(d => d.count));
-  const H = 120;
+  const H = 220;
 
   if (!times.length) {
-    return <p className="text-sm text-moss rounded-xl bg-mint border border-spruce/10 p-4">No signups in the last 30 days.</p>;
+    return (
+      <div className="h-[220px] rounded-xl bg-mint border border-dashed border-spruce/15 flex items-center justify-center text-sm text-moss">
+        No signups in the last 30 days.
+      </div>
+    );
   }
 
   return (
     <figure>
       <div className="relative" onMouseLeave={() => setHover(null)}>
-        <div className="flex items-end gap-[2px] border-b border-spruce/20" style={{ height: H }}>
+        {/* Recessive gridlines at the top, middle and base */}
+        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none" aria-hidden>
+          {[max, Math.round(max / 2), 0].map((v, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-5 text-right text-[10px] text-moss tabular-nums">{v}</span>
+              <div className={`flex-1 border-t ${i === 2 ? 'border-spruce/25' : 'border-dashed border-spruce/10'}`} />
+            </div>
+          ))}
+        </div>
+        <div className="relative flex items-end gap-[2px] pl-7" style={{ height: H }}>
           {days.map((d, i) => (
             <div
               key={i}
-              className="flex-1 h-full flex items-end cursor-default"
+              className="flex-1 h-full flex items-end cursor-default outline-none"
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               tabIndex={0}
@@ -171,23 +249,23 @@ function SignupChart({ times }: { times: number[] }) {
             >
               <div
                 className={`w-full rounded-t-[4px] transition-colors ${hover === i ? 'bg-spruce' : 'bg-garden'}`}
-                style={{ height: d.count ? Math.max(3, (d.count / max) * (H - 8)) : 0 }}
+                style={{ height: d.count ? Math.max(4, (d.count / max) * H) : 0 }}
               />
             </div>
           ))}
         </div>
         {hover !== null && (
           <div
-            className="absolute -top-2 -translate-y-full -translate-x-1/2 rounded-lg bg-spruce text-white text-xs px-2.5 py-1.5 whitespace-nowrap pointer-events-none shadow-sm"
-            style={{ left: `${((hover + 0.5) / days.length) * 100}%` }}
+            className="absolute top-0 -translate-y-full -translate-x-1/2 rounded-lg bg-spruce text-white text-xs px-2.5 py-1.5 whitespace-nowrap pointer-events-none shadow-sm"
+            style={{ left: `calc(1.75rem + (100% - 1.75rem) * ${(hover + 0.5) / days.length})` }}
           >
             <span className="font-bold">{days[hover].count}</span> on {days[hover].label}
           </div>
         )}
       </div>
-      <figcaption className="flex justify-between text-xs text-moss mt-1.5">
+      <figcaption className="flex justify-between text-xs text-moss mt-2 pl-7">
         <span>{days[0].label}</span>
-        <span>Peak {max} a day</span>
+        <span>{days[15].label}</span>
         <span>Today</span>
       </figcaption>
     </figure>
@@ -200,19 +278,20 @@ function ErrorRow({ log }: { log: ErrorLog }) {
   return (
     <li className="border-b border-spruce/10 last:border-0">
       <button onClick={() => setOpen(o => !o)} className="w-full text-left py-3 flex items-start gap-3" aria-expanded={open}>
-        <span className={`mt-0.5 shrink-0 ${warn ? 'text-moss' : 'text-paprika-deep'}`}>
+        <span className={`mt-0.5 h-7 w-7 shrink-0 rounded-lg flex items-center justify-center ${warn ? 'bg-butter/70 text-paprika-deep' : 'bg-paprika/10 text-paprika-deep'}`}>
           {warn ? <FiAlertTriangle aria-label="Warning" /> : <FiXCircle aria-label="Error" />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-spruce break-words">{log.message}</span>
           <span className="block text-xs text-moss mt-0.5">
-            {log.source}{log.path ? ` · ${log.method ? `${log.method} ` : ''}${log.path}` : ''} · {ago(log.at)}
+            {log.source}{log.path ? ` · ${log.method ? `${log.method} ` : ''}${log.path}` : ''}
           </span>
         </span>
+        <span className="text-xs text-moss whitespace-nowrap mt-1">{ago(log.at)}</span>
         <FiChevronDown className={`mt-1 shrink-0 text-moss transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (
-        <div className="pb-4 pl-7 space-y-2 text-xs text-moss">
+        <div className="pb-4 pl-10 space-y-2 text-xs text-moss">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             {log.at && <><dt className="font-bold">When</dt><dd>{new Date(log.at).toLocaleString('en-CA')}</dd></>}
             {log.userId && <><dt className="font-bold">User</dt><dd className="font-mono break-all">{log.userId}</dd></>}
@@ -230,13 +309,100 @@ function ErrorRow({ log }: { log: ErrorLog }) {
   );
 }
 
+/* ---------- Navigation ---------- */
+
+const SECTIONS = [
+  { id: 'overview', label: 'Overview', icon: FiGrid },
+  { id: 'security', label: 'Security', icon: FiShield },
+  { id: 'upgrades', label: 'Upgrades', icon: FiTrendingUp },
+  { id: 'recipes', label: 'Recipes', icon: FiBookOpen },
+  { id: 'errors', label: 'Errors', icon: FiAlertOctagon },
+  { id: 'members', label: 'Members', icon: FiUsers },
+] as const;
+type SectionId = (typeof SECTIONS)[number]['id'];
+
+const TOOLS = [
+  { href: '/admin/migrate', label: 'Migrations', icon: FiDatabase },
+  ...(process.env.NODE_ENV === 'development' ? [{ href: '/admin/test-subscription', label: 'Test plans', icon: FiCreditCard }] : []),
+];
+
+/** The section nearest the top of the screen, for the sidebar highlight. */
+function useActiveSection(ready: boolean) {
+  const [active, setActive] = useState<SectionId>('overview');
+  useEffect(() => {
+    if (!ready) return;
+    const els = SECTIONS.map(s => document.getElementById(s.id)).filter((el): el is HTMLElement => !!el);
+    const io = new IntersectionObserver(entries => {
+      const visible = entries.filter(en => en.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top);
+      if (visible[0]) setActive(visible[0].target.id as SectionId);
+    }, { rootMargin: '-80px 0px -60% 0px' });
+    els.forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [ready]);
+  return active;
+}
+
+function Sidebar({ active, badges }: { active: SectionId; badges: Partial<Record<SectionId, number>> }) {
+  return (
+    <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-spruce text-white">
+      <div className="px-6 pt-7 pb-6 flex items-center gap-3">
+        <Logo className="h-[34px] w-auto text-white" accent="lemon" />
+        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white/80">Admin</span>
+      </div>
+      <nav className="flex-1 px-3 space-y-6 overflow-y-auto" aria-label="Admin">
+        <div>
+          <div className="px-3 mb-2 text-xs font-bold text-white/50">Dashboard</div>
+          <ul className="space-y-1">
+            {SECTIONS.map(({ id, label, icon: Icon }) => {
+              const on = active === id;
+              const badge = badges[id];
+              return (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    aria-current={on ? 'true' : undefined}
+                    className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${on ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}
+                  >
+                    {on && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-lemon" aria-hidden />}
+                    <Icon className="h-4 w-4" aria-hidden />
+                    <span className="flex-1">{label}</span>
+                    {!!badge && <span className="rounded-full bg-paprika px-2 text-xs font-extrabold text-white tabular-nums">{badge}</span>}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div>
+          <div className="px-3 mb-2 text-xs font-bold text-white/50">Tools</div>
+          <ul className="space-y-1">
+            {TOOLS.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white transition-colors">
+                  <Icon className="h-4 w-4" aria-hidden />{label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+      <div className="p-3 border-t border-white/10">
+        <Link href="/recipes" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white transition-colors">
+          <FiArrowLeft className="h-4 w-4" aria-hidden /> Back to Syft
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
 /* ---------- Page ---------- */
 
 export default function AdminDashboardPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading } = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'denied'>('loading');
   const [refreshing, setRefreshing] = useState(false);
+  const [, setTick] = useState(0);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -257,11 +423,14 @@ export default function AdminDashboardPage() {
 
   useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
 
-  // Fresh numbers every 5 minutes while the tab is open.
+  // Fresh numbers every 5 minutes while the tab is open, and keep "Updated 2m ago" current.
   useEffect(() => {
     const id = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 5 * 60_000);
-    return () => clearInterval(id);
+    const tick = setInterval(() => setTick(t => t + 1), 30_000);
+    return () => { clearInterval(id); clearInterval(tick); };
   }, [load]);
+
+  const active = useActiveSection(state === 'ready');
 
   // Anyone who isn't an admin gets the site's normal 404, with nothing to say a page is here.
   // A failed first load does the same, so an error can't give it away either.
@@ -272,267 +441,389 @@ export default function AdminDashboardPage() {
 
   const { members: m, content: c, activity: a, errors: e, services: s, security: sec, deploy } = data;
   const checks = sec.data ?? [];
+  const okChecks = checks.filter(x => x.status === 'ok').length;
   const failing = checks.filter(x => x.status === 'fail').length;
   const warning = checks.filter(x => x.status === 'warn').length;
-  const servicesDown = (s.data ?? []).filter(x => !x.ok).length;
+  const services = s.data ?? [];
+  const servicesDown = services.filter(x => !x.ok).length;
   const counts = a.data?.counts ?? {};
   const c7 = (t: string) => counts[t]?.d7 ?? 0;
   const c30 = (t: string) => counts[t]?.d30 ?? 0;
+  const errors24 = e.data?.last24h ?? 0;
+  const allClear = failing === 0 && warning === 0 && servicesDown === 0 && errors24 === 0;
+  const name = userProfile?.displayName || user?.displayName || 'Admin';
+  const envLabel = deploy.env === 'production' ? 'Production' : deploy.env === 'preview' ? 'Staging' : 'Local';
 
-  const weekDelta = m.data ? m.data.new7 - m.data.newPrev7 : 0;
-  const allClear = failing === 0 && warning === 0 && servicesDown === 0 && (e.data?.last24h ?? 0) === 0;
+  const funnel = [
+    { key: 'upgrade_modal_opened', label: 'Saw an upgrade prompt' },
+    { key: 'checkout_started', label: 'Started checkout' },
+    { key: 'subscription_activated', label: 'Subscribed' },
+  ];
+  const funnelMax = Math.max(1, ...funnel.map(f => c30(f.key)));
 
   return (
-    <main className="min-h-screen bg-mint">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
-        {/* Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-spruce">Syft admin</h1>
-            <p className="text-sm text-moss mt-1">
-              {deploy.env}{deploy.branch ? ` · ${deploy.branch}` : ''}{deploy.commit ? ` @ ${deploy.commit}` : ''}
-              {deploy.region ? ` · ${deploy.region}` : ''} · Next.js {deploy.nextVersion}
-            </p>
-            {deploy.commitMessage && <p className="text-xs text-moss/80 mt-0.5">{deploy.commitMessage}</p>}
+    <div className="min-h-screen bg-mint">
+      <Sidebar active={active} badges={{ security: failing + warning, errors: errors24 }} />
+
+      <div className="lg:pl-64">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 bg-mint/85 backdrop-blur border-b border-spruce/10">
+          <div className="px-4 sm:px-8 h-16 flex items-center gap-4">
+            <Link href="/recipes" className="lg:hidden" aria-label="Back to Syft">
+              <Logo className="h-[26px] w-auto text-garden" />
+            </Link>
+            <div className="hidden sm:flex items-center gap-2 text-sm text-moss">
+              <span>Admin</span><span aria-hidden>›</span><span className="font-bold text-spruce">Dashboard</span>
+            </div>
+            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+              <span className="hidden md:inline text-xs text-moss">Updated {ago(data.generatedAt)}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-spruce/10 px-3 py-1 text-xs font-bold text-spruce">
+                <span className={`h-2 w-2 rounded-full ${deploy.env === 'production' ? 'bg-garden' : 'bg-lemon'}`} aria-hidden />
+                {envLabel}
+              </span>
+              <button
+                onClick={load}
+                disabled={refreshing}
+                aria-label="Refresh"
+                className="h-9 w-9 rounded-full bg-white border border-spruce/10 text-spruce hover:border-garden hover:text-garden flex items-center justify-center transition-colors disabled:opacity-60"
+              >
+                <FiRefreshCw className={refreshing ? 'animate-spin' : ''} aria-hidden />
+              </button>
+              <div className="flex items-center gap-2 pl-2 sm:border-l sm:border-spruce/10 sm:ml-1">
+                {user?.photoURL ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.photoURL} alt="" className="h-9 w-9 rounded-full object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="h-9 w-9 rounded-full bg-garden text-white text-xs font-extrabold flex items-center justify-center">{initials(name, null)}</span>
+                )}
+                <span className="hidden sm:block text-sm font-bold text-spruce">{name}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-moss">Updated {ago(data.generatedAt)}</span>
-            <button
-              onClick={load}
-              disabled={refreshing}
-              className="inline-flex items-center gap-2 bg-garden text-white hover:bg-spruce rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60"
-            >
-              <FiRefreshCw className={refreshing ? 'animate-spin' : ''} aria-hidden /> Refresh
-            </button>
-          </div>
+          {/* Section links on small screens */}
+          <nav className="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar px-4 sm:px-8 pb-3" aria-label="Admin">
+            {SECTIONS.map(({ id, label }) => (
+              <a key={id} href={`#${id}`} className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${active === id ? 'bg-spruce text-white' : 'bg-white border border-spruce/10 text-moss'}`}>
+                {label}
+              </a>
+            ))}
+          </nav>
         </header>
 
-        {/* What needs attention */}
-        <div
-          role="status"
-          className={`rounded-2xl border-l-4 px-5 py-4 ${allClear ? 'border-garden bg-pistachio-soft' : 'border-paprika bg-white shadow-sm'}`}
-        >
-          {allClear ? (
-            <p className="font-bold text-spruce flex items-center gap-2"><FiCheckCircle className="text-garden" aria-hidden /> All clear. No failing checks, no errors in the last day.</p>
-          ) : (
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              {failing > 0 && <span className="font-bold text-paprika-deep">{failing} security check{failing === 1 ? '' : 's'} failing</span>}
-              {warning > 0 && <span className="font-bold text-paprika-deep">{warning} to look at</span>}
-              {servicesDown > 0 && <span className="font-bold text-paprika-deep">{servicesDown} service{servicesDown === 1 ? '' : 's'} down</span>}
-              {(e.data?.last24h ?? 0) > 0 && <span className="font-bold text-paprika-deep">{e.data!.last24h} error log{e.data!.last24h === 1 ? '' : 's'} in the last day</span>}
+        <main className="px-4 sm:px-8 py-6 sm:py-8 space-y-6 max-w-[1400px]">
+          <div id="overview" className="scroll-mt-28 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+            <div>
+              <h1 className="text-3xl sm:text-4xl">Hi, {name.split(' ')[0]}.</h1>
+              <p className="text-moss mt-1">
+                {allClear ? 'All clear. Nothing needs you right now.' : [
+                  failing && `${failing} check${failing === 1 ? '' : 's'} failing`,
+                  warning && `${warning} to look at`,
+                  servicesDown && `${servicesDown} service${servicesDown === 1 ? '' : 's'} down`,
+                  errors24 && `${errors24} error${errors24 === 1 ? '' : 's'} today`,
+                ].filter(Boolean).join(' · ') + '.'}
+              </p>
+            </div>
+            <p className="text-xs text-moss">
+              {deploy.branch ?? 'local'}{deploy.commit ? ` @ ${deploy.commit}` : ''} · Next.js {deploy.nextVersion}
+            </p>
+          </div>
+
+          {/* KPIs */}
+          {m.error || !m.data ? <Card><PartError error={m.error ?? 'No data'} /></Card> : (
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
+              <Kpi icon={FiUsers} label="Total accounts" value={n(m.data.total)} delay={0}
+                foot={<span className="text-moss"><b className="text-spruce">{n(m.data.new30)}</b> joined in the last 30 days</span>} />
+              <Kpi icon={FiUserPlus} label="New this week" value={n(m.data.new7)} delay={0.05}
+                foot={<Delta value={m.data.new7 - m.data.newPrev7} suffix="vs last week" />} />
+              <Kpi icon={FiStar} label="Pro accounts" value={n(m.data.pro)} delay={0.1} bar={pct(m.data.pro, m.data.total)}
+                foot={<span className="text-moss"><b className="text-spruce">{n(m.data.beta)}</b> beta testers on top</span>} />
+              <Kpi icon={FiActivity} label="Active this week" value={n(m.data.active7)} delay={0.15} bar={pct(m.data.active7, m.data.total)}
+                foot={<span className="text-moss"><b className="text-spruce">{n(m.data.active30)}</b> in the last 30 days</span>} />
             </div>
           )}
-        </div>
 
-        {/* Members */}
-        <Section title="Members" aside={m.data?.truncated ? 'Counted the first 20,000' : undefined}>
-          {m.error || !m.data ? <PartError error={m.error ?? 'No data'} /> : (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Stat label="Total accounts" value={n(m.data.total)} sub={`${n(m.data.newToday)} today · ${n(m.data.new30)} in 30 days`} />
-                <Stat
-                  label="New this week"
-                  value={n(m.data.new7)}
-                  sub={weekDelta === 0 ? 'Same as last week' : `${weekDelta > 0 ? '+' : ''}${weekDelta} on last week (${m.data.newPrev7})`}
-                />
-                <Stat
-                  label="Pro accounts"
-                  value={n(m.data.pro)}
-                  sub={m.data.total ? `${((m.data.pro / m.data.total) * 100).toFixed(1)}% of accounts` : undefined}
-                />
-                <Stat label="Active this week" value={n(m.data.active7)} sub={`${n(m.data.active30)} in 30 days`} />
-              </div>
-              <div className="grid lg:grid-cols-[2fr_1fr] gap-6">
-                <div>
-                  <h3 className="text-sm font-bold text-spruce mb-6">Signups a day, last 30 days</h3>
-                  <SignupChart times={m.data.signupTimes} />
+          {/* Signups + site health */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+            <Card title="Signups" className="xl:col-span-2 flex flex-col" delay={0.1} action={<Chip>Last 30 days</Chip>}>
+              {m.data ? (
+                <div className="flex-1 flex flex-col">
+                  <div className="flex flex-wrap gap-x-8 gap-y-2 mb-6">
+                    {([['Today', m.data.newToday], ['This week', m.data.new7], ['30 days', m.data.new30]] as const).map(([label, v]) => (
+                      <div key={label}>
+                        <div className="text-2xl font-extrabold text-spruce tabular-nums">{n(v)}</div>
+                        <div className="text-xs text-moss">{label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex-1 flex flex-col justify-center">
+                    <SignupChart times={m.data.signupTimes} />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-spruce/10">
+                    {([
+                      ['Sign in with Google', `${pct(m.data.google, m.data.total)}%`],
+                      ['Sign in with email', `${pct(m.data.password, m.data.total)}%`],
+                      ['Never verified', n(m.data.unverified)],
+                    ] as const).map(([label, v]) => (
+                      <div key={label}>
+                        <div className="text-lg font-extrabold text-spruce tabular-nums">{v}</div>
+                        <div className="text-xs text-moss">{label}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div>
-                  <MiniStat label="Beta testers" value={m.data.beta} />
-                  <MiniStat label="Payment past due" value={m.data.pastDue} warn />
-                  <MiniStat label="Cancelling at period end" value={m.data.cancelling} warn />
-                  <MiniStat label="Unverified email" value={m.data.unverified} />
-                  <MiniStat label="Signed up with Google" value={m.data.google} />
-                  <MiniStat label="Signed up with email" value={m.data.password} />
-                  <MiniStat label="Accounts without a profile" value={Math.max(0, m.data.total - m.data.profiles)} warn />
-                  {m.data.disabled > 0 && <MiniStat label="Disabled" value={m.data.disabled} />}
-                </div>
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-spruce mb-2">Newest members</h3>
-                <div className="overflow-x-auto -mx-5 sm:mx-0">
-                  <table className="w-full text-sm min-w-[560px]">
-                    <thead>
-                      <tr className="text-left text-moss border-b border-spruce/15">
-                        <th className="font-bold py-2 px-5 sm:px-0 sm:pr-4">Name</th>
-                        <th className="font-bold py-2 pr-4">Email</th>
-                        <th className="font-bold py-2 pr-4">Plan</th>
-                        <th className="font-bold py-2 pr-4">Sign-in</th>
-                        <th className="font-bold py-2">Joined</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {m.data.newest.map(u => (
-                        <tr key={u.uid} className="border-b border-spruce/10 last:border-0">
-                          <td className="py-2 px-5 sm:px-0 sm:pr-4 text-spruce font-bold">
-                            <Link href={`/profile/${u.uid}`} className="hover:text-garden">{u.name || 'No name'}</Link>
-                          </td>
-                          <td className="py-2 pr-4 text-moss break-all">{u.email ?? '–'}</td>
-                          <td className="py-2 pr-4 text-moss">{u.tier}</td>
-                          <td className="py-2 pr-4 text-moss">
-                            {u.provider}{u.provider === 'Email' && !u.verified && <span className="text-paprika-deep font-bold"> · unverified</span>}
-                          </td>
-                          <td className="py-2 text-moss whitespace-nowrap">{ago(u.createdAt)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-        </Section>
+              ) : <PartError error={m.error ?? 'No data'} />}
+            </Card>
 
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Security */}
-          <Section title="Security checks" delay={0.05} aside={sec.data ? `${checks.filter(x => x.status === 'ok').length} of ${checks.length} OK` : undefined}>
-            {sec.error || !sec.data ? <PartError error={sec.error ?? 'No data'} /> : (
-              <ul className="space-y-3">
-                {[...checks].sort((x, y) => ['fail', 'warn', 'unknown', 'ok'].indexOf(x.status) - ['fail', 'warn', 'unknown', 'ok'].indexOf(y.status)).map(ch => (
-                  <li key={ch.id} className="flex items-start gap-3">
-                    <StatusPill status={ch.status} />
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-spruce">{ch.label}</div>
-                      <div className="text-xs text-moss break-words">{ch.detail}</div>
-                    </div>
-                  </li>
+            <motion.section
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
+              className="bg-spruce text-white rounded-2xl shadow-sm p-5 sm:p-6"
+            >
+              <h2 className="font-sans text-base font-extrabold text-white mb-5">Site health</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { v: `${okChecks}/${checks.length}`, l: 'Checks OK', hot: false },
+                  { v: String(failing + warning), l: 'Need a look', hot: failing + warning > 0 },
+                  { v: `${services.length - servicesDown}/${services.length}`, l: 'Services up', hot: servicesDown > 0 },
+                  { v: String(errors24), l: 'Errors today', hot: errors24 > 0 },
+                ].map(b => (
+                  <div key={b.l} className="rounded-xl border border-white/15 p-4 text-center">
+                    <div className={`text-2xl font-extrabold tabular-nums ${b.hot ? 'text-lemon' : 'text-white'}`}>{b.v}</div>
+                    <div className="text-xs text-white/70 mt-1">{b.l}</div>
+                  </div>
                 ))}
-              </ul>
-            )}
-          </Section>
+              </div>
+              <h3 className="font-sans text-sm font-extrabold text-white mt-6 mb-2">Services</h3>
+              {s.error ? <p className="text-sm text-lemon">{s.error}</p> : (
+                <ul>
+                  {services.map(svc => (
+                    <li key={svc.name} className="flex items-center gap-3 py-2 border-b border-white/10 last:border-0">
+                      <span className={`h-6 w-6 shrink-0 rounded-full flex items-center justify-center ${svc.ok ? 'bg-white/10 text-pistachio' : 'bg-paprika text-white'}`}>
+                        {svc.ok ? <FiCheckCircle className="h-3.5 w-3.5" aria-label="Up" /> : <FiXCircle className="h-3.5 w-3.5" aria-label="Down" />}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-bold">{svc.name} <span className="font-normal text-white/60">· {svc.purpose}</span></span>
+                        {svc.error && <span className="block text-xs text-lemon break-words">{svc.error}</span>}
+                      </span>
+                      <span className="text-xs text-white/60 tabular-nums whitespace-nowrap">
+                        {svc.keyOnly ? (svc.ok ? 'Key set' : '') : svc.ok && svc.ms !== null ? `${svc.ms} ms` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </motion.section>
+          </div>
 
-          {/* Services */}
-          <Section title="Services" delay={0.1}>
-            {s.error || !s.data ? <PartError error={s.error ?? 'No data'} /> : (
-              <ul>
-                {s.data.map(svc => (
-                  <li key={svc.name} className="flex items-center gap-3 py-2.5 border-b border-spruce/10 last:border-0">
-                    <StatusPill status={svc.ok ? 'ok' : 'fail'} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-spruce">{svc.name} <span className="font-normal text-moss">· {svc.purpose}</span></div>
-                      {svc.error && <div className="text-xs text-paprika-deep break-words">{svc.error}</div>}
-                    </div>
-                    <span className="text-xs text-moss tabular-nums whitespace-nowrap">
-                      {svc.keyOnly ? 'Key set' : svc.ms !== null ? `${svc.ms} ms` : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="text-xs text-moss mt-3">Anthropic, Resend and web push are only checked for a key, so the dashboard doesn&apos;t spend money.</p>
-          </Section>
-        </div>
+          {/* Security, upgrades, recipes */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+            <Card id="security" title="Security checks" delay={0.15} action={sec.data ? <Chip>{okChecks} of {checks.length} OK</Chip> : undefined}>
+              {sec.error || !sec.data ? <PartError error={sec.error ?? 'No data'} /> : (
+                <ul className="space-y-2">
+                  {[...checks].sort((x, y) => ['fail', 'warn', 'unknown', 'ok'].indexOf(x.status) - ['fail', 'warn', 'unknown', 'ok'].indexOf(y.status)).map(ch => (
+                    <li key={ch.id} className={`rounded-xl px-3 py-2.5 ${ch.status === 'ok' ? '' : 'bg-mint border border-spruce/10'}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-bold text-spruce">{ch.label}</span>
+                        <StatusPill status={ch.status} />
+                      </div>
+                      {ch.status !== 'ok' && <p className="text-xs text-moss mt-1 break-words">{ch.detail}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
 
-        {/* Errors */}
-        <Section
-          title="Errors"
-          delay={0.15}
-          aside={e.data ? `${n(e.data.last24h)} in 24h · ${n(e.data.errors7d)} errors and ${n(e.data.last7d - e.data.errors7d)} warnings in 7 days` : undefined}
-        >
-          {e.error || !e.data ? <PartError error={e.error ?? 'No data'} /> : e.data.recent.length === 0 ? (
-            <p className="text-sm text-moss">No errors logged. Server errors and crashes people hit in the browser show up here.</p>
-          ) : (
-            <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6">
-              <div>
-                <h3 className="text-sm font-bold text-spruce mb-2">Most common this week</h3>
-                {e.data.top.length === 0 ? <p className="text-sm text-moss">None this week.</p> : (
-                  <ul className="space-y-2">
-                    {e.data.top.map((g, i) => (
-                      <li key={i} className="rounded-xl bg-mint border border-spruce/10 p-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-sm text-spruce font-bold break-words min-w-0">{g.message}</span>
-                          <span className="shrink-0 rounded-full bg-white border border-spruce/15 px-2 text-xs font-bold text-spruce tabular-nums">×{g.count}</span>
+            <div className="space-y-4 sm:space-y-6">
+            <Card id="upgrades" title="Upgrades" delay={0.2} action={<Chip>Last 30 days</Chip>}>
+              {a.error || !a.data ? <PartError error={a.error ?? 'No data'} /> : (
+                <>
+                  <ul className="space-y-4">
+                    {funnel.map(f => (
+                      <li key={f.key}>
+                        <div className="flex items-baseline justify-between text-sm mb-1.5">
+                          <span className="text-spruce font-bold">{f.label}</span>
+                          <span className="tabular-nums">
+                            <b className="text-spruce">{n(c30(f.key))}</b>
+                            <span className="text-moss text-xs"> · {n(c7(f.key))} this week</span>
+                          </span>
                         </div>
-                        <div className="text-xs text-moss mt-1">{g.source}{g.level === 'warn' ? ' · warning' : ''} · last {ago(g.last)}</div>
+                        <div className="h-2.5 rounded-full bg-mint overflow-hidden" aria-hidden>
+                          <div className="h-full rounded-full bg-garden" style={{ width: `${(c30(f.key) / funnelMax) * 100}%` }} />
+                        </div>
                       </li>
                     ))}
                   </ul>
-                )}
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-spruce mb-1">Latest</h3>
-                <ul className="max-h-[520px] overflow-y-auto pr-1">
-                  {e.data.recent.map(log => <ErrorRow key={log.id} log={log} />)}
-                </ul>
-              </div>
-            </div>
-          )}
-        </Section>
-
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Revenue funnel and activity */}
-          <Section title="Upgrades" delay={0.2}>
-            {a.error || !a.data ? <PartError error={a.error ?? 'No data'} /> : (
-              <>
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-moss border-b border-spruce/15">
-                      <th className="font-bold py-2">Event</th>
-                      <th className="font-bold py-2 text-right">7 days</th>
-                      <th className="font-bold py-2 text-right">30 days</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {['upgrade_modal_opened', 'checkout_started', 'subscription_activated', 'subscription_reactivated', 'subscription_cancelled', 'recipe_limit_reached', 'account_deleted'].map(t => (
-                      <tr key={t} className="border-b border-spruce/10 last:border-0">
-                        <td className="py-2 text-spruce">{eventLabel(t)}</td>
-                        <td className="py-2 text-right tabular-nums text-spruce font-bold">{n(c7(t))}</td>
-                        <td className="py-2 text-right tabular-nums text-moss">{n(c30(t))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {c30('checkout_started') > 0 && (
-                  <p className="text-xs text-moss mt-3">
-                    {Math.round((c30('subscription_activated') / c30('checkout_started')) * 100)}% of checkouts in the last 30 days ended in a subscription.
+                  <p className="text-xs text-moss mt-4">
+                    {c30('checkout_started')
+                      ? `${pct(c30('subscription_activated'), c30('checkout_started'))}% of checkouts became a subscription.`
+                      : 'No checkouts yet this month.'}
                   </p>
-                )}
-                <h3 className="text-sm font-bold text-spruce mt-6 mb-1">Recent</h3>
-                <ul className="text-sm">
-                  {a.data.recent.slice(0, 10).map(ev => (
-                    <li key={ev.id} className="flex justify-between gap-3 py-1.5 border-b border-spruce/10 last:border-0">
-                      <span className="text-spruce">{eventLabel(ev.type)}</span>
-                      <span className="text-moss whitespace-nowrap">{ago(ev.at)}</span>
-                    </li>
-                  ))}
-                  {a.data.recent.length === 0 && <li className="text-moss">Nothing yet.</li>}
+                  <div className="grid grid-cols-2 gap-3 mt-5">
+                    {([
+                      ['subscription_reactivated', 'Resubscribed'], ['subscription_cancelled', 'Cancelled'],
+                      ['recipe_limit_reached', 'Hit the limit'], ['account_deleted', 'Deleted account'],
+                    ] as const).map(([k, l]) => (
+                      <div key={k} className="rounded-xl border border-spruce/10 p-3 text-center">
+                        <div className="text-xl font-extrabold text-spruce tabular-nums">{n(c30(k))}</div>
+                        <div className="text-xs text-moss">{l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {m.data && (m.data.pastDue > 0 || m.data.cancelling > 0) && (
+                    <p className="text-xs text-paprika-deep font-bold mt-4">
+                      {m.data.pastDue} past due · {m.data.cancelling} cancelling at period end
+                    </p>
+                  )}
+                </>
+              )}
+            </Card>
+
+            <Card id="recipes" title="Recipes and sharing" delay={0.25}>
+              {c.error || !c.data ? <PartError error={c.error ?? 'No data'} /> : (
+                <>
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div className="rounded-xl bg-pistachio-soft p-4">
+                      <div className="text-2xl font-extrabold text-spruce tabular-nums">{n(c.data.total)}</div>
+                      <div className="text-xs text-moss">Recipes saved</div>
+                      <div className="text-xs font-bold text-garden mt-1">+{n(c.data.new7)} this week</div>
+                    </div>
+                    <div className="rounded-xl bg-butter/60 p-4">
+                      <div className="text-2xl font-extrabold text-spruce tabular-nums">{n(c.data.shares7)}</div>
+                      <div className="text-xs text-moss">Shared this week</div>
+                    </div>
+                  </div>
+                  <Row label="Public recipes" value={c.data.isPublic} />
+                  <Row label="Locked after a downgrade" value={c.data.locked} />
+                  <Row label="Friendships" value={c.data.friendships} />
+                  <Row label="Pending friend requests" value={c.data.pendingRequests} />
+                  <Row label="Requests waiting on an upgrade" value={c.data.gatedRequests} />
+                </>
+              )}
+            </Card>
+            </div>
+
+            <Card title="Recent activity" delay={0.3}>
+              {a.error || !a.data ? <PartError error={a.error ?? 'No data'} /> : a.data.recent.length === 0 ? (
+                <p className="text-sm text-moss">Nothing yet.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {a.data.recent.slice(0, 12).map(ev => {
+                    const meta = EVENT_ICONS[ev.type] ?? { icon: FiActivity, tone: 'bg-mint text-moss' };
+                    const Icon = meta.icon;
+                    return (
+                      <li key={ev.id} className="flex items-center gap-3">
+                        <span className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${meta.tone}`}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="flex-1 min-w-0 text-sm font-bold text-spruce truncate">{eventLabel(ev.type)}</span>
+                        <span className="text-xs text-moss whitespace-nowrap">{ago(ev.at)}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </>
-            )}
-          </Section>
+              )}
+            </Card>
+          </div>
 
-          {/* Content */}
-          <Section title="Recipes and sharing" delay={0.25}>
-            {c.error || !c.data ? <PartError error={c.error ?? 'No data'} /> : (
-              <>
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <Stat label="Recipes saved" value={n(c.data.total)} sub={`${n(c.data.new7)} this week`} />
-                  <Stat label="Shared this week" value={n(c.data.shares7)} />
+          {/* Errors */}
+          <Card
+            id="errors"
+            title="Errors"
+            delay={0.2}
+            action={e.data ? <Chip>{n(e.data.errors7d)} errors · {n(e.data.last7d - e.data.errors7d)} warnings this week</Chip> : undefined}
+          >
+            {e.error || !e.data ? <PartError error={e.error ?? 'No data'} /> : e.data.recent.length === 0 ? (
+              <div className="rounded-xl bg-pistachio-soft p-6 text-center">
+                <FiCheckCircle className="mx-auto h-6 w-6 text-garden" aria-hidden />
+                <p className="text-sm font-bold text-spruce mt-2">No errors logged.</p>
+                <p className="text-xs text-moss mt-1">Server errors and crashes people hit in the browser show up here.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 xl:grid-cols-[1fr_1.5fr] gap-6">
+                <div>
+                  <h3 className="font-sans text-sm font-extrabold text-spruce mb-3">Most common this week</h3>
+                  {e.data.top.length === 0 ? <p className="text-sm text-moss">None this week.</p> : (
+                    <ul className="space-y-2">
+                      {e.data.top.map((g, i) => (
+                        <li key={i} className="rounded-xl bg-mint border border-spruce/10 p-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <span className="text-sm text-spruce font-bold break-words min-w-0">{g.message}</span>
+                            <span className="shrink-0 rounded-full bg-spruce px-2 text-xs font-extrabold text-white tabular-nums">×{g.count}</span>
+                          </div>
+                          <div className="text-xs text-moss mt-1">{g.source}{g.level === 'warn' ? ' · warning' : ''} · last {ago(g.last)}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <MiniStat label="Public recipes" value={c.data.isPublic} />
-                <MiniStat label="Locked after a downgrade" value={c.data.locked} />
-                <MiniStat label="Friendships" value={c.data.friendships} />
-                <MiniStat label="Pending friend requests" value={c.data.pendingRequests} />
-                <MiniStat label="Requests waiting on an upgrade" value={c.data.gatedRequests} />
-              </>
+                <div>
+                  <h3 className="font-sans text-sm font-extrabold text-spruce mb-1">Latest</h3>
+                  <ul className="max-h-[520px] overflow-y-auto pr-1">
+                    {e.data.recent.map(log => <ErrorRow key={log.id} log={log} />)}
+                  </ul>
+                </div>
+              </div>
             )}
-          </Section>
-        </div>
+          </Card>
 
-        <p className="text-xs text-moss text-center pt-2">
-          Only admins can open this page. Error logs are kept for 30 days once a TTL policy is set on <code>errorLogs.expireAt</code>.
-        </p>
+          {/* Members */}
+            <Card id="members" title="Newest members" delay={0.25}
+              action={m.data ? <Chip>{n(m.data.google)} Google · {n(m.data.password)} email</Chip> : undefined}>
+              {m.error || !m.data ? <PartError error={m.error ?? 'No data'} /> : (
+                <>
+                  <div className="overflow-x-auto -mx-5 sm:-mx-6">
+                    <table className="w-full text-sm min-w-[600px]">
+                      <thead>
+                        <tr className="text-left text-xs text-moss bg-mint">
+                          <th className="font-bold py-2.5 pl-5 sm:pl-6 pr-4">Member</th>
+                          <th className="font-bold py-2.5 pr-4">Plan</th>
+                          <th className="font-bold py-2.5 pr-4">Sign-in</th>
+                          <th className="font-bold py-2.5 pr-5 sm:pr-6 text-right">Joined</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {m.data.newest.map(u => (
+                          <tr key={u.uid} className="border-b border-spruce/10 last:border-0">
+                            <td className="py-3 pl-5 sm:pl-6 pr-4">
+                              <Link href={`/profile/${u.uid}`} className="flex items-center gap-3 group">
+                                <span className="h-9 w-9 shrink-0 rounded-full bg-pistachio text-spruce text-xs font-extrabold flex items-center justify-center">
+                                  {initials(u.name, u.email)}
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="block font-bold text-spruce group-hover:text-garden">{u.name || 'No name'}</span>
+                                  <span className="block text-xs text-moss truncate max-w-[240px]">{u.email ?? '–'}</span>
+                                </span>
+                              </Link>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${TIER_BADGE[u.tier] ?? 'bg-paprika/10 text-paprika-deep'}`}>{u.tier}</span>
+                            </td>
+                            <td className="py-3 pr-4 text-moss whitespace-nowrap">
+                              {u.provider}
+                              {u.provider === 'Email' && !u.verified && <span className="ml-1.5 text-xs font-bold text-paprika-deep">unverified</span>}
+                            </td>
+                            <td className="py-3 pr-5 sm:pr-6 text-moss whitespace-nowrap text-right">{ago(u.createdAt)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {m.data.unverified > 0 && <Chip>{n(m.data.unverified)} unverified</Chip>}
+                    {m.data.total - m.data.profiles > 0 && <Chip>{n(m.data.total - m.data.profiles)} without a profile</Chip>}
+                    {m.data.disabled > 0 && <Chip>{n(m.data.disabled)} disabled</Chip>}
+                    {m.data.truncated && <Chip>Counted the first 20,000</Chip>}
+                  </div>
+                </>
+              )}
+            </Card>
+
+          <p className="text-xs text-moss text-center pb-4">
+            Error logs are kept for 30 days once a TTL policy is set on <code>errorLogs.expireAt</code>.
+          </p>
+        </main>
       </div>
-    </main>
+    </div>
   );
 }
