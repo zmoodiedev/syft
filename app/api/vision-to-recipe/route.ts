@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { reportError } from '@/lib/error-log';
 import Anthropic from '@anthropic-ai/sdk';
 import { auth } from '@/lib/firebase-admin';
-import { visionLimit, checkRateLimit } from '@/lib/rate-limit';
+import { visionLimit, visionDailyLimit, SCANS_PER_DAY, checkRateLimit } from '@/lib/rate-limit';
+import { recordAiUsage } from '@/lib/ai-usage';
 
 export const runtime = 'nodejs';
 
@@ -55,6 +56,9 @@ export async function POST(request: NextRequest) {
 
   const rateLimitRes = await checkRateLimit(visionLimit, userId);
   if (rateLimitRes) return rateLimitRes;
+  const dailyLimitRes = await checkRateLimit(visionDailyLimit, userId,
+    `You've scanned ${SCANS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`);
+  if (dailyLimitRes) return dailyLimitRes;
 
   try {
     const formData = await request.formData();
@@ -97,6 +101,8 @@ export async function POST(request: NextRequest) {
         ],
       }],
     });
+
+    await recordAiUsage('scan', response.model, response.usage, userId);
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
 

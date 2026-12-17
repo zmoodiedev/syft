@@ -1,6 +1,7 @@
 'use client';
 
 import { useInApp } from '@/app/hooks/useInApp';
+import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
 import NotInApp from '@/app/components/NotInApp';
 import { useAuth } from '@/app/context/AuthContext';
 import { useState } from 'react';
@@ -68,6 +69,10 @@ const faqs: Faq[] = [
   {
     q: 'Is there a free trial?',
     a: "No trial, because Free doesn't expire. Use it as long as you like, and upgrade when you want unlimited recipes and sharing.",
+  },
+  {
+    q: 'Are there any limits on importing?',
+    a: `Importing and scanning recipes uses AI, so every account can import up to ${IMPORTS_PER_DAY} recipes and scan up to ${SCANS_PER_DAY} photos a day, on any plan. That's plenty for cooking. It just stops bots from running up the bill.`,
   },
   {
     q: 'How do payments work?',

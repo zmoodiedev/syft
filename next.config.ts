@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { '/api/admin/dashboard': ['./firestore.rules'] },
   // Only allow images from known sources
   images: {
+    // Every quality a <Image> asks for has to be listed (75 is the default).
+    qualities: [75, 85],
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },   // Google profile photos

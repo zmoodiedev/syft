@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SCANS_PER_DAY } from '@/app/lib/limits';
 import { FiCamera, FiImage } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeForm, { Recipe } from '@/app/components/RecipeForm';
@@ -172,6 +173,7 @@ export default function ScanRecipe({
             </button>
           </div>
           <p className="mt-6 text-sm text-moss">Works best with the whole recipe in frame and good light.</p>
+          <p className="mt-1.5 text-xs text-moss">Up to {SCANS_PER_DAY} scans a day.</p>
         </div>
       )}
     </div>

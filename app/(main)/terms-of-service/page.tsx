@@ -42,6 +42,7 @@ const sections: LegalSection[] = [
             <li>Use automated tools to abuse the service</li>
             <li>Impersonate other users or Syft staff</li>
           </ul>
+          <p>Some features, like importing and scanning recipes, have daily limits so the service stays fast and fair for everyone. We may change these limits.</p>
       </>
     ),
   },
@@ -105,5 +106,5 @@ const sections: LegalSection[] = [
 ];
 
 export default function TermsOfService() {
-  return <LegalPage title="Terms of Service." updated="April 9, 2026" sections={sections} />;
+  return <LegalPage title="Terms of Service." updated="December 17, 2026" sections={sections} />;
 }

@@ -1,6 +1,7 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
+import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
 
 // Only initialise the client when env vars are present so the app
 // runs locally without a Redis instance (rate-limiting is skipped).
@@ -21,6 +22,10 @@ function makeRatelimit(name: string, requests: number, window: `${number} ${'s' 
 // Per-user limits for expensive AI / storage endpoints
 export const scraperLimit   = makeRatelimit('scrape', 10, '1 m');  // 10 scrapes / min / user
 export const visionLimit    = makeRatelimit('vision', 5,  '1 m');  // 5 vision scans / min / user
+// Daily caps on the AI tools, so one account (or a script) can't run up a big bill
+export { IMPORTS_PER_DAY, SCANS_PER_DAY };
+export const scraperDailyLimit = makeRatelimit('scrape-day', IMPORTS_PER_DAY, '1 d');
+export const visionDailyLimit  = makeRatelimit('vision-day', SCANS_PER_DAY, '1 d');
 export const uploadLimit    = makeRatelimit('upload', 20, '1 m');  // 20 uploads / min / user
 
 // Anti-spam limits for things that reach other people or our inbox
@@ -48,6 +53,7 @@ export function clientIp(request: Request): string {
 export async function checkRateLimit(
   limiter: Ratelimit | null,
   identifier: string,
+  message = 'Too many requests. Please wait a moment and try again.',
 ): Promise<NextResponse | null> {
   if (!limiter) return null;
 
@@ -55,7 +61,7 @@ export async function checkRateLimit(
   if (success) return null;
 
   return NextResponse.json(
-    { error: 'Too many requests. Please wait a moment and try again.' },
+    { error: message },
     {
       status: 429,
       headers: {
