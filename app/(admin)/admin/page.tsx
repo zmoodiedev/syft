@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   FiActivity, FiAlertOctagon, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
-  FiBookOpen, FiCheckCircle, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
+  FiBookOpen, FiCheckCircle, FiCpu, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
   FiRefreshCw, FiShield, FiStar, FiTrendingUp, FiUserPlus, FiUsers, FiXCircle, FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
@@ -45,17 +45,29 @@ interface Errors {
 }
 interface Service { name: string; purpose: string; ok: boolean; ms: number | null; error: string | null; keyOnly?: boolean }
 interface Check { id: string; label: string; status: Status; detail: string }
+interface AiSpend {
+  today: number; d7: number; d30: number; calls30: number; input30: number; output30: number; truncated: boolean;
+  byFeature: Record<string, { calls: number; cost: number }>;
+  peakDay: [string, number] | null;
+  topUsers: { uid: string; name: string | null; calls: number; cost: number }[];
+  limits: { importsPerDay: number; scansPerDay: number };
+}
 interface Dashboard {
   generatedAt: number;
   deploy: { env: string; branch: string | null; commit: string | null; commitMessage: string | null; region: string | null; nextVersion: string };
   members: Part<Members>; content: Part<Content>; activity: Part<Activity>;
-  errors: Part<Errors>; services: Part<Service[]>; security: Part<Check[]>;
+  errors: Part<Errors>; services: Part<Service[]>; security: Part<Check[]>; ai: Part<AiSpend>;
 }
 
 /* ---------- Helpers ---------- */
 
 const nf = new Intl.NumberFormat('en-CA');
 const n = (v: number) => nf.format(v);
+/** Dollars, with more decimals for the tiny amounts a single call costs. */
+const usd = (v: number) => (v > 0 && v < 0.01 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`);
+const FEATURE_LABELS: Record<string, string> = {
+  import: 'Link imports', paste: 'Pasted text', tiktok: 'TikTok captions', scan: 'Photo scans',
+};
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
 function ago(ms: number | null) {
@@ -316,6 +328,7 @@ const SECTIONS = [
   { id: 'security', label: 'Security', icon: FiShield },
   { id: 'upgrades', label: 'Upgrades', icon: FiTrendingUp },
   { id: 'recipes', label: 'Recipes', icon: FiBookOpen },
+  { id: 'ai', label: 'AI spend', icon: FiCpu },
   { id: 'errors', label: 'Errors', icon: FiAlertOctagon },
   { id: 'members', label: 'Members', icon: FiUsers },
 ] as const;
@@ -439,7 +452,7 @@ export default function AdminDashboardPage() {
   // Blank until the server says yes, so the page gives nothing away while it checks.
   if (state !== 'ready' || !data) return <main className="min-h-screen bg-mint" />;
 
-  const { members: m, content: c, activity: a, errors: e, services: s, security: sec, deploy } = data;
+  const { members: m, content: c, activity: a, errors: e, services: s, security: sec, ai, deploy } = data;
   const checks = sec.data ?? [];
   const okChecks = checks.filter(x => x.status === 'ok').length;
   const failing = checks.filter(x => x.status === 'fail').length;
@@ -703,12 +716,59 @@ export default function AdminDashboardPage() {
             </Card>
             </div>
 
+            <div className="space-y-4 sm:space-y-6">
+            <Card id="ai" title="AI spend" delay={0.25} action={<Chip>Haiku 5.5</Chip>}>
+              {ai.error || !ai.data ? <PartError error={ai.error ?? 'No data'} /> : (
+                <>
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    {([['Today', ai.data.today], ['7 days', ai.data.d7], ['30 days', ai.data.d30]] as const).map(([l, v]) => (
+                      <div key={l} className="rounded-xl bg-pistachio-soft p-3 text-center">
+                        <div className="text-lg font-extrabold text-spruce tabular-nums">{usd(v)}</div>
+                        <div className="text-xs text-moss">{l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-moss mb-3">
+                    {n(ai.data.calls30)} call{ai.data.calls30 === 1 ? '' : 's'} in 30 days
+                    {ai.data.calls30 > 0 && <> · {usd(ai.data.d30 / ai.data.calls30)} each on average</>}
+                    {ai.data.peakDay && ai.data.peakDay[1] > 0 && <> · busiest day {usd(ai.data.peakDay[1])}</>}
+                  </p>
+                  {Object.keys(FEATURE_LABELS).map(k => {
+                    const f = ai.data!.byFeature[k] ?? { calls: 0, cost: 0 };
+                    return (
+                      <div key={k} className="flex items-center justify-between gap-3 py-2 border-b border-spruce/10 last:border-0 text-sm">
+                        <span className="text-moss">{FEATURE_LABELS[k]}</span>
+                        <span className="tabular-nums"><span className="text-moss text-xs">{n(f.calls)} · </span><b className="text-spruce">{usd(f.cost)}</b></span>
+                      </div>
+                    );
+                  })}
+                  {ai.data.topUsers.length > 0 && (
+                    <>
+                      <h3 className="font-sans text-sm font-extrabold text-spruce mt-5 mb-1">Heaviest users this week</h3>
+                      <ul>
+                        {ai.data.topUsers.map(u => (
+                          <li key={u.uid} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                            <Link href={`/profile/${u.uid}`} className="text-spruce font-bold hover:text-garden truncate">{u.name || u.uid.slice(0, 8)}</Link>
+                            <span className="tabular-nums whitespace-nowrap"><span className="text-moss text-xs">{n(u.calls)} · </span><b className="text-spruce">{usd(u.cost)}</b></span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <p className="text-xs text-moss mt-4">
+                    Each person can import {ai.data.limits.importsPerDay} recipes and scan {ai.data.limits.scansPerDay} photos a day.
+                    {ai.data.truncated && ' Counted the first 50,000 calls.'}
+                  </p>
+                </>
+              )}
+            </Card>
+
             <Card title="Recent activity" delay={0.3}>
               {a.error || !a.data ? <PartError error={a.error ?? 'No data'} /> : a.data.recent.length === 0 ? (
                 <p className="text-sm text-moss">Nothing yet.</p>
               ) : (
                 <ul className="space-y-3">
-                  {a.data.recent.slice(0, 12).map(ev => {
+                  {a.data.recent.slice(0, 6).map(ev => {
                     const meta = EVENT_ICONS[ev.type] ?? { icon: FiActivity, tone: 'bg-mint text-moss' };
                     const Icon = meta.icon;
                     return (
@@ -724,6 +784,7 @@ export default function AdminDashboardPage() {
                 </ul>
               )}
             </Card>
+            </div>
           </div>
 
           {/* Errors */}

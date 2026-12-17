@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { IMPORTS_PER_DAY } from '@/app/lib/limits';
 import { FiLink } from 'react-icons/fi';
 import Link from 'next/link';
 import { useAuth } from '@/app/context/AuthContext';
@@ -173,19 +174,22 @@ export default function ImportLink({
           }
         />
       ) : (
-        <p className="mt-5 text-sm text-moss" aria-live="polite">
-          {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
-            <>
-              Works with most recipe sites and TikTok. Even quicker: on the recipe page in Chrome, tap{' '}
-              <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.
-            </>
-          ) : (
-            <>
-              Works with most recipe sites and TikTok. You can tidy anything up before saving.
-              <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
-            </>
-          )}
-        </p>
+        <>
+          <p className="mt-5 text-sm text-moss" aria-live="polite">
+            {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
+              <>
+                Works with most recipe sites and TikTok. Even quicker: on the recipe page in Chrome, tap{' '}
+                <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.
+              </>
+            ) : (
+              <>
+                Works with most recipe sites and TikTok. You can tidy anything up before saving.
+                <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
+              </>
+            )}
+          </p>
+          {!loading && <p className="mt-1.5 text-xs text-moss">Up to {IMPORTS_PER_DAY} imports a day.</p>}
+        </>
       )}
     </div>
   );

@@ -4,7 +4,8 @@ import { auth } from '@/lib/firebase-admin';
 import Anthropic from '@anthropic-ai/sdk';
 import { lookup } from 'dns/promises';
 import { BlockList, isIP } from 'net';
-import { scraperLimit, checkRateLimit } from '@/lib/rate-limit';
+import { scraperLimit, scraperDailyLimit, IMPORTS_PER_DAY, checkRateLimit } from '@/lib/rate-limit';
+import { recordAiUsage, type AiFeature } from '@/lib/ai-usage';
 import { reportError } from '@/lib/error-log';
 
 export const runtime = 'nodejs';
@@ -72,7 +73,7 @@ function extractPageText($: ReturnType<typeof cheerio.load>): string {
         .slice(0, 15000);
 }
 
-async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: string): Promise<Recipe> {
+async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: string, userId: string): Promise<Recipe> {
     const pageText = extractPageText($);
 
     if (pageText.length < 100) {
@@ -82,11 +83,11 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
         );
     }
 
-    return extractFromText(pageText, sourceUrl, 'webpage text');
+    return extractFromText(pageText, sourceUrl, 'webpage text', userId);
 }
 
 /** Pulls a recipe out of plain text (a page's text, or whatever the user pasted). */
-async function extractFromText(text: string, sourceUrl: string, kind: 'webpage text' | 'text the user copied from a recipe page'): Promise<Recipe> {
+async function extractFromText(text: string, sourceUrl: string, kind: 'webpage text' | 'text the user copied from a recipe page', userId: string): Promise<Recipe> {
     const pageText = text;
     let response: Anthropic.Message;
     try {
@@ -105,6 +106,8 @@ async function extractFromText(text: string, sourceUrl: string, kind: 'webpage t
         console.error('Recipe extraction failed:', err);
         throw new Error('We couldn\'t read that recipe right now. Try again in a minute, or scan a screenshot instead.');
     }
+    const feature: AiFeature = kind === 'webpage text' ? 'import' : 'paste';
+    await recordAiUsage(feature, response.model, response.usage, userId);
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
     if (!toolUse) {
@@ -246,7 +249,7 @@ function captionFromTikTokPage(html: string): string {
     ).trim();
 }
 
-async function extractFromTikTok(url: string): Promise<Recipe> {
+async function extractFromTikTok(url: string, userId: string): Promise<Recipe> {
     // Short links (vt./vm.tiktok.com, tiktok.com/t/) don't work with oEmbed. Follow them like a
     // browser would (TikTok sends bots elsewhere), keep the page for later, and clean the address:
     // tracking parameters confuse oEmbed, and it only knows photo posts by their /video/ address.
@@ -305,6 +308,7 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
             content: `Extract the recipe from this TikTok video caption.\n\nCreator: @${oembed.author_name || 'unknown'}\n\nCaption:\n${description}`,
         }],
     });
+    await recordAiUsage('tiktok', response.model, response.usage, userId);
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
     if (!toolUse) {
@@ -387,6 +391,9 @@ export async function POST(request: Request) {
 
     const rateLimitRes = await checkRateLimit(scraperLimit, userId);
     if (rateLimitRes) return rateLimitRes;
+    const dailyLimitRes = await checkRateLimit(scraperDailyLimit, userId,
+        `You've imported ${IMPORTS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`);
+    if (dailyLimitRes) return dailyLimitRes;
 
     try {
         const body = await request.json();
@@ -404,7 +411,7 @@ export async function POST(request: Request) {
                     if (u.protocol === 'http:' || u.protocol === 'https:') sourceUrl = u.href;
                 } catch { /* no source then */ }
             }
-            const recipe = await extractFromText(text.slice(0, 20000), sourceUrl, 'text the user copied from a recipe page');
+            const recipe = await extractFromText(text.slice(0, 20000), sourceUrl, 'text the user copied from a recipe page', userId);
             return NextResponse.json(recipe);
         }
 
@@ -425,7 +432,7 @@ export async function POST(request: Request) {
 
         // TikTok pages are JS-rendered — use oEmbed to get the caption instead
         if (isTikTokUrl(url)) {
-            const recipe = await extractFromTikTok(url);
+            const recipe = await extractFromTikTok(url, userId);
             return NextResponse.json(recipe);
         }
 
@@ -978,7 +985,7 @@ export async function POST(request: Request) {
 
         // If cheerio parsing came up empty, let Claude have a go at the raw page text
         if (!recipeData.name || (!recipeData.ingredients.length && !recipeData.instructions.length)) {
-            recipeData = await extractWithClaude($, url);
+            recipeData = await extractWithClaude($, url, userId);
         }
 
         return NextResponse.json(recipeData);

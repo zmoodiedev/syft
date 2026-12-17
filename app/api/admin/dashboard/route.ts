@@ -8,6 +8,7 @@ import { version as nextVersion } from 'next/package.json';
 import { auth, db } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/admin-auth';
 import { reportError } from '@/lib/error-log';
+import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -208,6 +209,59 @@ async function errors(now: number) {
   };
 }
 
+async function aiSpend(now: number) {
+  const snap = await db.collection('aiUsage')
+    .where('createdAt', '>=', ts(new Date(now - 30 * DAY)))
+    .select('feature', 'userId', 'costUsd', 'inputTokens', 'outputTokens', 'createdAt')
+    .limit(50_000)
+    .get();
+
+  const startOfToday = new Date(now); startOfToday.setUTCHours(0, 0, 0, 0);
+  const sum = { today: 0, d7: 0, d30: 0, calls30: 0, input30: 0, output30: 0 };
+  const byFeature: Record<string, { calls: number; cost: number }> = {};
+  const byUser7 = new Map<string, { calls: number; cost: number }>();
+  const daily: Record<string, number> = {};
+
+  for (const d of snap.docs) {
+    const at = toMs(d.get('createdAt')) ?? now;
+    const cost = Number(d.get('costUsd')) || 0;
+    const feature = String(d.get('feature') ?? 'other');
+    sum.d30 += cost;
+    sum.calls30++;
+    sum.input30 += Number(d.get('inputTokens')) || 0;
+    sum.output30 += Number(d.get('outputTokens')) || 0;
+    if (at >= now - 7 * DAY) {
+      sum.d7 += cost;
+      const uid = String(d.get('userId') ?? '');
+      const u = byUser7.get(uid) ?? { calls: 0, cost: 0 };
+      u.calls++; u.cost += cost;
+      byUser7.set(uid, u);
+    }
+    if (at >= startOfToday.getTime()) sum.today += cost;
+    byFeature[feature] ??= { calls: 0, cost: 0 };
+    byFeature[feature].calls++;
+    byFeature[feature].cost += cost;
+    const day = new Date(at).toISOString().slice(0, 10);
+    daily[day] = (daily[day] ?? 0) + cost;
+  }
+
+  // Heaviest users this week, to spot a script or an abused account.
+  const top = [...byUser7.entries()].sort((a, b) => b[1].cost - a[1].cost).slice(0, 5);
+  const topDocs = top.length
+    ? await db.getAll(...top.map(([uid]) => db.collection('users').doc(uid || '_')), { fieldMask: ['displayName'] })
+    : [];
+
+  return {
+    ...sum,
+    truncated: snap.size >= 50_000,
+    byFeature,
+    // Busiest day in the last 30, as a sense of the peak.
+    peakDay: Object.entries(daily).sort((a, b) => b[1] - a[1])[0] ?? null,
+    topUsers: top.map(([uid, u], i) => ({ uid, name: topDocs[i]?.get('displayName') ?? null, ...u })),
+    limits: { importsPerDay: IMPORTS_PER_DAY, scansPerDay: SCANS_PER_DAY },
+  };
+}
+
 async function services() {
   const env = process.env;
   const [firestore, stripe, redis, cloudinary] = await Promise.all([
@@ -331,12 +385,13 @@ export async function GET(request: Request) {
     }
   };
 
-  const [m, c, a, e, s] = await Promise.all([
+  const [m, c, a, e, s, ai] = await Promise.all([
     settle('members', members(now)),
     settle('content', content(now)),
     settle('activity', activity(now)),
     settle('errors', errors(now)),
     settle('services', services()),
+    settle('ai', aiSpend(now)),
   ]);
   const security = await settle('security', securityChecks(m.data));
 
@@ -355,6 +410,7 @@ export async function GET(request: Request) {
     activity: a,
     errors: e,
     services: s,
+    ai,
     security,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
