@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { auth } from '@/app/lib/firebase';
 
 export default function GlobalError({
   error,
@@ -13,6 +14,21 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error);
+    // Send it to /admin/dashboard. Best effort: a failed report changes nothing for the user.
+    (async () => {
+      const token = await auth.currentUser?.getIdToken().catch(() => undefined);
+      await fetch('/api/errors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          message: error.message?.slice(0, 500),
+          stack: error.stack?.slice(0, 3000),
+          digest: error.digest,
+          path: window.location.pathname,
+        }),
+        keepalive: true,
+      });
+    })().catch(() => {});
   }, [error]);
 
   return (

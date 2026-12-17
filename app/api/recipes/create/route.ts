@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { reportError } from '@/lib/error-log';
 import { db, auth } from '@/lib/firebase-admin';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ id: docRef.id, count: count + 1, limit });
   } catch (error) {
-    console.error('Error creating recipe:', error);
+    await reportError('api/recipes/create', error);
     return NextResponse.json({ error: 'Failed to create recipe' }, { status: 500 });
   }
 }
