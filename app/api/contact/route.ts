@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { reportError } from '@/lib/error-log';
 import { Resend } from 'resend';
 import { checkRateLimit, clientIp, contactLimit } from '@/lib/rate-limit';
 
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Contact email error:', error);
+    await reportError('api/contact', error);
     return NextResponse.json({ error: 'Failed to send message' }, { status: 500 });
   }
 }

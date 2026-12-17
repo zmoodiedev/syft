@@ -31,6 +31,7 @@ export const signupLimit    = makeRatelimit('signup', 2, '1 d');   // signup ema
 export const resetIpLimit   = makeRatelimit('reset-ip', 5, '10 m');   // password reset emails / 10 min / IP
 export const resetToLimit   = makeRatelimit('reset-to', 3, '1 h');    // password reset emails / hour / address
 export const verifyLimit    = makeRatelimit('verify', 3, '1 h');      // verification emails / hour / user
+export const errorReportLimit = makeRatelimit('error-report', 10, '10 m'); // browser error reports / 10 min / IP
 
 /** The caller's IP, as Vercel reports it. */
 export function clientIp(request: Request): string {

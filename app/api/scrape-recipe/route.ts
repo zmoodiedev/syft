@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { lookup } from 'dns/promises';
 import { BlockList, isIP } from 'net';
 import { scraperLimit, checkRateLimit } from '@/lib/rate-limit';
+import { reportError } from '@/lib/error-log';
 
 export const runtime = 'nodejs';
 
@@ -982,7 +983,11 @@ export async function POST(request: Request) {
 
         return NextResponse.json(recipeData);
     } catch (error) {
-        console.error('Error scraping recipe:', error);
+        // Blocked sites are expected; the rest are worth a look. Host only, never the full URL.
+        await reportError('api/scrape-recipe', error, {
+            level: error instanceof SiteBlockedError ? 'warn' : 'error',
+            context: { host: error instanceof SiteBlockedError ? error.host : null },
+        });
         
         // The site refused us: tell the page, so it can offer the paste fallback.
         if (error instanceof SiteBlockedError) {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { reportError } from '@/lib/error-log';
 import { auth } from '@/lib/firebase-admin';
 import { checkRateLimit, verifyLimit } from '@/lib/rate-limit';
 import { ownActionLink, sendVerificationEmail } from '@/lib/email';
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     await sendVerificationEmail(user.email, ownActionLink(firebaseLink, 'verifyEmail'), user.displayName ?? undefined);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Verification email failed:', error);
+    await reportError('api/auth/send-verification', error);
     return NextResponse.json({ error: "We couldn't send the email. Try again in a minute." }, { status: 500 });
   }
 }

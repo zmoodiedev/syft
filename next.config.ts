@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The admin dashboard compares the live Firestore rules with this file.
+  outputFileTracingIncludes: { '/api/admin/dashboard': ['./firestore.rules'] },
   // Only allow images from known sources
   images: {
     remotePatterns: [
