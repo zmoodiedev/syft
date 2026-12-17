@@ -1,7 +1,7 @@
 {
   "name": "Syft - Your Personal Recipe Vault",
   "short_name": "Syft",
-  "description": "Save, organize, and enjoy your favorite recipes, all in one place. No ads, no distractions—just the recipes you love.",
+  "description": "Save, organize, and enjoy your favorite recipes, all in one place. No ads, no distractions. Just the recipes you love.",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -27,6 +27,7 @@
   "share_target": {
     "action": "/add-recipe",
     "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
     "params": {
       "title": "title",
       "text": "text",
