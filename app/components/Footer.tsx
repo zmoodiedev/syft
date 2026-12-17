@@ -16,6 +16,7 @@ const columns = [
     links: [
       { href: "/pricing", text: "Pricing" },
       { href: "/about", text: "Who we are" },
+      { href: "/roadmap", text: "Roadmap" },
       { href: "/contact", text: "Contact" },
     ],
   },

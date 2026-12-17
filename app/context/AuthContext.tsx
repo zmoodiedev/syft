@@ -161,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     pathname !== '/welcome' &&
                     pathname !== '/pricing' &&
                     pathname !== '/about' &&
+                    pathname !== '/roadmap' &&
                     pathname !== '/contact' &&
                     pathname !== '/terms-of-service' &&
                     pathname !== '/privacy-policy' &&
