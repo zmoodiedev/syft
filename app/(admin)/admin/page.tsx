@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   FiActivity, FiAlertOctagon, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
-  FiBookOpen, FiCheckCircle, FiCpu, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
+  FiBookOpen, FiCheckCircle, FiMinus, FiCpu, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
   FiRefreshCw, FiShield, FiStar, FiTrendingUp, FiUserPlus, FiUsers, FiXCircle, FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
@@ -43,7 +43,7 @@ interface Errors {
   top: { source: string; message: string; level: string; count: number; last: number }[];
   recent: ErrorLog[];
 }
-interface Service { name: string; purpose: string; ok: boolean; ms: number | null; error: string | null; keyOnly?: boolean }
+interface Service { name: string; purpose: string; ok: boolean; ms: number | null; error: string | null; keyOnly?: boolean; off?: boolean }
 interface Check { id: string; label: string; status: Status; detail: string }
 interface AiSpend {
   today: number; d7: number; d30: number; calls30: number; input30: number; output30: number; truncated: boolean;
@@ -458,7 +458,8 @@ export default function AdminDashboardPage() {
   const failing = checks.filter(x => x.status === 'fail').length;
   const warning = checks.filter(x => x.status === 'warn').length;
   const services = s.data ?? [];
-  const servicesDown = services.filter(x => !x.ok).length;
+  const servicesOn = services.filter(x => !x.off);
+  const servicesDown = servicesOn.filter(x => !x.ok).length;
   const counts = a.data?.counts ?? {};
   const c7 = (t: string) => counts[t]?.d7 ?? 0;
   const c30 = (t: string) => counts[t]?.d30 ?? 0;
@@ -598,7 +599,7 @@ export default function AdminDashboardPage() {
                 {[
                   { v: `${okChecks}/${checks.length}`, l: 'Checks OK', hot: false },
                   { v: String(failing + warning), l: 'Need a look', hot: failing + warning > 0 },
-                  { v: `${services.length - servicesDown}/${services.length}`, l: 'Services up', hot: servicesDown > 0 },
+                  { v: `${servicesOn.length - servicesDown}/${servicesOn.length}`, l: 'Services up', hot: servicesDown > 0 },
                   { v: String(errors24), l: 'Errors today', hot: errors24 > 0 },
                 ].map(b => (
                   <div key={b.l} className="rounded-xl border border-white/15 p-4 text-center">
@@ -612,15 +613,15 @@ export default function AdminDashboardPage() {
                 <ul>
                   {services.map(svc => (
                     <li key={svc.name} className="flex items-center gap-3 py-2 border-b border-white/10 last:border-0">
-                      <span className={`h-6 w-6 shrink-0 rounded-full flex items-center justify-center ${svc.ok ? 'bg-white/10 text-pistachio' : 'bg-paprika text-white'}`}>
-                        {svc.ok ? <FiCheckCircle className="h-3.5 w-3.5" aria-label="Up" /> : <FiXCircle className="h-3.5 w-3.5" aria-label="Down" />}
+                      <span className={`h-6 w-6 shrink-0 rounded-full flex items-center justify-center ${svc.off ? 'bg-white/10 text-white/60' : svc.ok ? 'bg-white/10 text-pistachio' : 'bg-paprika text-white'}`}>
+                        {svc.off ? <FiMinus className="h-3.5 w-3.5" aria-label="Off" /> : svc.ok ? <FiCheckCircle className="h-3.5 w-3.5" aria-label="Up" /> : <FiXCircle className="h-3.5 w-3.5" aria-label="Down" />}
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-bold">{svc.name} <span className="font-normal text-white/60">· {svc.purpose}</span></span>
                         {svc.error && <span className="block text-xs text-lemon break-words">{svc.error}</span>}
                       </span>
                       <span className="text-xs text-white/60 tabular-nums whitespace-nowrap">
-                        {svc.keyOnly ? (svc.ok ? 'Key set' : '') : svc.ok && svc.ms !== null ? `${svc.ms} ms` : ''}
+                        {svc.off ? 'Off on staging' : svc.keyOnly ? (svc.ok ? 'Key set' : '') : svc.ok && svc.ms !== null ? `${svc.ms} ms` : ''}
                       </span>
                     </li>
                   ))}
