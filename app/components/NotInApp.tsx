@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
-/** Stands in for plan and billing pages inside the Android app, which can't sell Pro. */
+/** Stands in for plan and billing pages inside the Android app, which doesn't sell Pro (see useInApp). */
 export default function NotInApp() {
   return (
     <div className="bg-mint min-h-[70vh]">
@@ -14,10 +14,10 @@ export default function NotInApp() {
         className="container mx-auto max-w-xl px-6 pt-16 pb-24"
       >
         <h1 className="font-display font-semibold text-spruce text-[clamp(2.25rem,5vw,3rem)] leading-[1] tracking-[-0.03em]">
-          Plans aren&rsquo;t in the app.
+          Plans are on the website.
         </h1>
         <p className="mt-4 text-moss leading-relaxed">
-          You can&rsquo;t change your plan from the Syft app. Everything else works the same.
+          You can change your plan on the Syft website. Sign in with the same account and it works here too.
         </p>
         <Link
           href="/recipes"

@@ -196,7 +196,7 @@ export default function NotificationItem({ notification, onDelete, onSaved }: No
       case 'recipe_share':
         return <>{person} shared a recipe with you.</>;
       case 'friend_request_gated':
-        return <>{person} wants to be your friend on Syft.{inApp ? ' Friends are part of Syft Pro.' : ' Upgrade to Pro to connect and share recipes together.'}</>;
+        return <>{person} wants to be your friend on Syft.{inApp ? ' Friends are part of Pro, which you can get on the Syft website.' : ' Upgrade to Pro to connect and share recipes together.'}</>;
       case 'friend_request_pending':
         return <>Your friend request to {person} was sent. They&apos;ll need Pro to accept. We&apos;ll let you know when they do.</>;
       default:

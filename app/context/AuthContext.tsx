@@ -184,6 +184,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, [router, pathname]);
 
+    // Pro is bought on the website, so someone on Free may come back to the app having upgraded.
+    const uid = user?.uid;
+    const isFree = userProfile?.tier === 'Free';
+    useEffect(() => {
+        if (!uid || !isFree) return;
+        const refresh = async () => {
+            if (document.visibilityState !== 'visible') return;
+            const profile = await fetchUserProfile(uid);
+            // Only when it changed, and only if they're still signed in as the same person.
+            if (profile && profile.tier !== 'Free' && auth.currentUser?.uid === uid) setUserProfile(profile);
+        };
+        document.addEventListener('visibilitychange', refresh);
+        return () => document.removeEventListener('visibilitychange', refresh);
+    }, [uid, isFree]);
+
     // Backing out of Google always surfaces as this code, which the sign-in screens ignore.
     const cancelled = () => Object.assign(new Error('Cancelled.'), { code: 'auth/cancelled-popup-request' });
 

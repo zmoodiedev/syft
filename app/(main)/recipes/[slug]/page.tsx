@@ -341,7 +341,7 @@ export default function RecipeDetail() {
       const limit = TIER_FEATURES[tier as keyof typeof TIER_FEATURES]?.maxRecipes ?? 15;
       const count = await getUserRecipeCount(user.uid);
       if (count >= limit) {
-        toast.error(`You've reached the ${limit}-recipe limit on the ${tier} plan.${inApp ? '' : ' Upgrade to Pro for unlimited recipes.'}`);
+        toast.error(`You've reached the ${limit}-recipe limit on the ${tier} plan.${inApp ? ' You can get Pro on the Syft website.' : ' Upgrade to Pro for unlimited recipes.'}`);
         setIsSaving(false);
         return;
       }
@@ -687,7 +687,7 @@ export default function RecipeDetail() {
                 <div className="flex-1">
                   <p className="font-bold text-spruce">This recipe is read-only.</p>
                   <p className="mt-0.5 text-sm text-spruce/80">
-                    You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended.{inApp ? ' Everything is still here, just read-only for now.' : ' Upgrade to edit, delete or add recipes again.'}
+                    You have more than {TIER_FEATURES['Free'].maxRecipes} recipes and Pro has ended.{inApp ? ' You can restart it on the Syft website.' : ' Upgrade to edit, delete or add recipes again.'}
                   </p>
                 </div>
                 {!inApp && <button onClick={() => openUpgrade('reactivate')} className={`${pillInk} shrink-0 self-start sm:self-auto`}>Upgrade</button>}

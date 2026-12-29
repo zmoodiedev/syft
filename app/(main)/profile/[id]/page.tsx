@@ -877,16 +877,18 @@ export default function ProfilePage() {
             isOwnProfile && userProfile?.tier === 'Free' ? (
               userProfile?.subscriptionLapsedAt ? (
                 <EmptyState title="Your friends are waiting.">
-                  <p className="text-moss mb-7">
+                  <p className={inApp ? 'text-moss' : 'text-moss mb-7'}>
                     {userStats.friendCount > 0 && <>You had {userStats.friendCount} {userStats.friendCount === 1 ? 'friend' : 'friends'} on Pro. </>}
-                    Reactivate Pro to reconnect and keep sharing recipes.
+                    {inApp ? 'Restart Pro on the Syft website to reconnect.' : 'Reactivate Pro to reconnect and keep sharing recipes.'}
                   </p>
-                  <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Reactivate Pro</button>
+                  {!inApp && <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Reactivate Pro</button>}
                 </EmptyState>
               ) : (
                 <EmptyState title="Friends is a Pro feature.">
-                  <p className="text-moss mb-7">Add friends, send each other recipes and browse each other&apos;s cookbooks.</p>
-                  <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Upgrade to Pro</button>
+                  <p className={inApp ? 'text-moss' : 'text-moss mb-7'}>
+                    Add friends, send each other recipes and browse each other&apos;s cookbooks.{inApp && ' You can get Pro on the Syft website.'}
+                  </p>
+                  {!inApp && <button className={pillInk} onClick={() => setShowUpgradeModal(true)}>Upgrade to Pro</button>}
                 </EmptyState>
               )
             ) : (
