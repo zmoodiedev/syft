@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from "../context/AuthContext";
 import { useRouter, usePathname } from "next/navigation";
-import { useFriends } from '@/app/context/FriendsContext';
 import { useUnreadNotifications } from '@/app/hooks/useUnreadNotifications';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { TIER_FEATURES } from '@/app/lib/tiers';
@@ -68,7 +67,6 @@ function CountBadge({ count, className = '' }: { count: number; className?: stri
 export default function Navbar() {
     const { user, userProfile, logout } = useAuth();
     const inApp = useInApp();
-    const { sharedRecipes } = useFriends();
     const router = useRouter();
     const pathname = usePathname();
     const [showDropdown, setShowDropdown] = useState(false);
@@ -158,7 +156,6 @@ export default function Navbar() {
 
     const displayName = userProfile?.displayName || user?.email || 'User';
     const initial = (userProfile?.displayName || user?.email || '?').charAt(0).toUpperCase();
-    const badgeCount = sharedRecipes.length + unreadNotificationCount;
 
     const menuItems = user
         ? [
@@ -229,7 +226,7 @@ export default function Navbar() {
                         >
                             <span className="relative">
                                 <Avatar photoURL={userProfile?.photoURL} initial={initial} size={36} />
-                                <CountBadge count={badgeCount} className="absolute -top-1.5 -right-1.5" />
+                                <CountBadge count={unreadNotificationCount} className="absolute -top-1.5 -right-1.5" />
                             </span>
                             <span className="text-sm font-bold text-spruce max-w-[10rem] truncate">{displayName}</span>
                             <svg viewBox="0 0 20 20" className={`w-3.5 h-3.5 text-spruce/60 transition-transform duration-200 ${showDropdown ? 'rotate-180' : ''}`} fill="none" aria-hidden="true">
@@ -290,7 +287,7 @@ export default function Navbar() {
                             <span className={`absolute left-0 w-6 h-[2px] rounded-full bg-current transition-all duration-300 ${mobileMenuOpen ? 'top-1.5 rotate-45' : 'top-0'}`} />
                             <span className={`absolute left-0 h-[2px] rounded-full bg-current transition-all duration-300 ${mobileMenuOpen ? 'top-1.5 w-6 -rotate-45' : 'top-3 w-4'}`} />
                         </span>
-                        {!mobileMenuOpen && <CountBadge count={badgeCount} className="absolute top-0.5 right-0" />}
+                        {!mobileMenuOpen && <CountBadge count={unreadNotificationCount} className="absolute top-0.5 right-0" />}
                     </button>
 
                     <AnimatePresence>

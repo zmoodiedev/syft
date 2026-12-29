@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
 import { useAuth } from '@/app/context/AuthContext';
-import { useFriends } from '@/app/context/FriendsContext';
 import { useInApp } from '@/app/hooks/useInApp';
 import { useUnreadNotifications } from '@/app/hooks/useUnreadNotifications';
 import AppTopBar from './AppTopBar';
@@ -49,7 +48,6 @@ export default function MainChrome({ children }: { children: React.ReactNode }) 
 
 function AppFrame({ uid, children }: { uid: string; children: React.ReactNode }) {
   const { user } = useAuth();
-  const { sharedRecipes } = useFriends();
   const unread = useUnreadNotifications(user);
 
   useEffect(() => {
@@ -63,7 +61,7 @@ function AppFrame({ uid, children }: { uid: string; children: React.ReactNode })
       {children}
       <div aria-hidden="true" style={{ height: TAB_BAR_SPACE }} />
       <Suspense fallback={null}>
-        <AppTabBar uid={uid} activityCount={unread + sharedRecipes.length} />
+        <AppTabBar uid={uid} activityCount={unread} />
       </Suspense>
     </>
   );
