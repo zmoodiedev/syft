@@ -565,7 +565,7 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                 fetch('/api/push/send', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ toUserId: friendId, type: 'recipe_share', senderName: user.displayName || 'A friend', recipeName }),
+                    body: JSON.stringify({ toUserId: friendId, type: 'recipe_share', shareId: sharedRecipeRef.id }),
                 }).catch(() => {});
             }).catch(() => {});
 

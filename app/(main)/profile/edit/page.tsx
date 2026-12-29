@@ -11,6 +11,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import { getUserProfile, updateUserProfile } from '@/app/lib/user';
 import { UserProfile } from '@/app/models/User';
 import { usePushNotification } from '@/app/hooks/usePushNotification';
+import { openNativePushSettings } from '@/app/lib/nativePush';
 import DeleteAccountModal from '@/app/components/DeleteAccountModal';
 import SignInMethods from '@/app/components/account/SignInMethods';
 import { uploadImage, deleteImage } from '@/lib/cloudinary';
@@ -88,7 +89,7 @@ function Switch({ on, onToggle, disabled, label }: { on: boolean; onToggle: () =
 export default function EditProfilePage() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const { isSupported, isSubscribed, subscribe, unsubscribe } = usePushNotification();
+  const { isSupported, isSubscribed, isBlocked, subscribe, unsubscribe } = usePushNotification();
   const [pushLoading, setPushLoading] = useState(false);
   const [profile, setProfile] = useState<Partial<UserProfile>>({});
   const [form, setForm] = useState<Editable>({ displayName: '', bio: '', profileVisibility: 'public', friendsVisibility: 'public' });
@@ -103,13 +104,8 @@ export default function EditProfilePage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [nameError, setNameError] = useState('');
-  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const fileRef = useRef<HTMLInputElement>(null);
   const savedRef = useRef(false);
-
-  useEffect(() => {
-    if (typeof Notification !== 'undefined') setPushPermission(Notification.permission);
-  }, [isSubscribed]);
 
   useEffect(() => {
     if (!user && !loading) router.push('/login');
@@ -239,11 +235,10 @@ export default function EditProfilePage() {
   const togglePush = async () => {
     setPushLoading(true);
     try {
-      if (isSubscribed) await unsubscribe();
-      else await subscribe();
+      const done = await (isSubscribed ? unsubscribe() : subscribe());
+      if (!done && inApp) toast.error('That didn’t work. Try again.');
     } finally {
       setPushLoading(false);
-      if (typeof Notification !== 'undefined') setPushPermission(Notification.permission);
     }
   };
 
@@ -452,14 +447,25 @@ export default function EditProfilePage() {
               <div>
                 <p className="font-bold text-spruce">Push notifications on this device</p>
                 <p className="mt-1 text-moss">
-                  {pushPermission === 'denied'
-                    ? 'Blocked in your browser settings. Allow notifications for Syft there to turn this on.'
-                    : 'Friend requests and recipes sent to you.'}
+                  {!isBlocked
+                    ? 'Friend requests and recipes sent to you.'
+                    : inApp
+                      ? 'Turned off in your phone’s settings. Allow notifications for Syft there first.'
+                      : 'Blocked in your browser settings. Allow notifications for Syft there to turn this on.'}
                 </p>
+                {isBlocked && inApp && (
+                  <button
+                    type="button"
+                    onClick={() => openNativePushSettings()}
+                    className="mt-2 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
+                  >
+                    Open settings
+                  </button>
+                )}
               </div>
               <Switch
                 on={isSubscribed}
-                disabled={pushLoading || pushPermission === 'denied'}
+                disabled={pushLoading || isBlocked}
                 onToggle={togglePush}
                 label="Push notifications on this device"
               />
