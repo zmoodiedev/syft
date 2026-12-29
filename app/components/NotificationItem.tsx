@@ -216,7 +216,7 @@ export default function NotificationItem({ notification, onDelete }: Notificatio
               {userName}
             </Link>{' '}
             shared a recipe with you:{' '}
-            <Link href={`/recipes/${notification.relatedItemId}`} className="font-bold hover:underline decoration-garden decoration-2 underline-offset-4">
+            <Link href={`/recipes/shared/${notification.relatedItemId}`} className="font-bold hover:underline decoration-garden decoration-2 underline-offset-4">
               {notification.relatedItemName || 'a recipe'}
             </Link>
           </p>
