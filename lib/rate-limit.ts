@@ -2,6 +2,7 @@ import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
 import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
+import { reportError } from '@/lib/error-log';
 
 // Only initialise the client when env vars are present so the app
 // runs locally without a Redis instance (rate-limiting is skipped).
@@ -10,13 +11,15 @@ const redis =
     ? new Redis({
         url:   process.env.UPSTASH_REDIS_REST_URL,
         token: process.env.UPSTASH_REDIS_REST_TOKEN,
+        // One quick retry. The default five would keep people waiting while Upstash is down.
+        retry: { retries: 1, backoff: () => 200 },
       })
     : null;
 
 // Each limiter gets its own prefix, or they'd all share one counter per identifier.
 function makeRatelimit(name: string, requests: number, window: `${number} ${'s' | 'm' | 'h' | 'd'}`) {
   if (!redis) return null;
-  return new Ratelimit({ redis, prefix: `syft:rl:${name}`, limiter: Ratelimit.slidingWindow(requests, window) });
+  return new Ratelimit({ redis, prefix: `syft:rl:${name}`, limiter: Ratelimit.slidingWindow(requests, window), timeout: 3000 });
 }
 
 // Per-user limits for expensive AI / storage endpoints
@@ -45,19 +48,54 @@ export function clientIp(request: Request): string {
     ?? 'unknown';
 }
 
+// During an outage every request fails the same way, so log it at most every 5 minutes per server.
+const OUTAGE_LOG_GAP = 5 * 60_000;
+let lastOutageLog = 0;
+
+async function reportOutage(err: unknown) {
+  if (Date.now() - lastOutageLog < OUTAGE_LOG_GAP) return;
+  lastOutageLog = Date.now();
+  await reportError('rate-limit', err);
+}
+
+/**
+ * Touches the database so Upstash doesn't shut it down for being unused (see /api/cron/keep-alive).
+ * Returns false when Upstash isn't set up.
+ */
+export async function keepAlive(): Promise<boolean> {
+  if (!redis) return false;
+  await redis.set('syft:keep-alive', new Date().toISOString());
+  return true;
+}
+
 /**
  * Check rate limit for a given userId.
  * Returns a 429 NextResponse if the limit is exceeded, or null if OK.
  * If Redis is not configured, always returns null (fail-open).
+ *
+ * If Upstash can't be reached the request goes through too, so an outage doesn't take down
+ * password resets or the contact form. Anything that costs money per call should pass
+ * `blockedMessage`: it's refused with a 503 and that message instead.
  */
 export async function checkRateLimit(
   limiter: Ratelimit | null,
   identifier: string,
   message = 'Too many requests. Please wait a moment and try again.',
+  blockedMessage?: string,
 ): Promise<NextResponse | null> {
   if (!limiter) return null;
 
-  const { success, limit, remaining, reset } = await limiter.limit(identifier);
+  let result: Awaited<ReturnType<Ratelimit['limit']>>;
+  try {
+    result = await limiter.limit(identifier);
+    // On a timeout the library reports success without having counted anything.
+    if (result.reason === 'timeout') throw new Error('Upstash timed out');
+  } catch (err) {
+    await reportOutage(err);
+    return blockedMessage ? NextResponse.json({ error: blockedMessage }, { status: 503 }) : null;
+  }
+
+  const { success, limit, remaining, reset } = result;
   if (success) return null;
 
   return NextResponse.json(

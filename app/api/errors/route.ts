@@ -6,10 +6,11 @@ import { errorReportLimit, checkRateLimit, clientIp } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 // Errors the browser hits (app/error.tsx). Anyone can post here, so it's rate limited by IP,
-// size capped, and only takes plain strings. Without Upstash there's no limit, so it's off.
+// size capped, and only takes plain strings. Without Upstash, or while it's down,
+// there's no limit, so it's off.
 export async function POST(request: Request) {
   if (!errorReportLimit) return NextResponse.json({ ok: true });
-  const limited = await checkRateLimit(errorReportLimit, clientIp(request));
+  const limited = await checkRateLimit(errorReportLimit, clientIp(request), undefined, 'Unavailable');
   if (limited) return NextResponse.json({ ok: true });
 
   const raw = await request.text();

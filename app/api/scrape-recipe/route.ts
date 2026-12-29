@@ -376,6 +376,9 @@ interface JsonLdRecipe {
     recipeCategory?: string | string[];
 }
 
+// Each import costs money, so without a working limit they stop.
+const IMPORTS_DOWN = 'Imports are down right now. Try again later, or type this one in.';
+
 export async function POST(request: Request) {
     const token = request.headers.get('Authorization')?.split('Bearer ')[1];
     if (!token) {
@@ -389,10 +392,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const rateLimitRes = await checkRateLimit(scraperLimit, userId);
+    const rateLimitRes = await checkRateLimit(scraperLimit, userId, undefined, IMPORTS_DOWN);
     if (rateLimitRes) return rateLimitRes;
     const dailyLimitRes = await checkRateLimit(scraperDailyLimit, userId,
-        `You've imported ${IMPORTS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`);
+        `You've imported ${IMPORTS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`, IMPORTS_DOWN);
     if (dailyLimitRes) return dailyLimitRes;
 
     try {
