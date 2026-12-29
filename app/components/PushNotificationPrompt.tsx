@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
 import { usePushNotification } from '@/app/hooks/usePushNotification';
 import { COOKIE_CONSENT_EVENT, getCookieChoice } from '@/app/lib/consent';
+import { hasNativePush, nativePushChoice, nativePushState, syncNativePush } from '@/app/lib/nativePush';
 
 const PROMPTED_KEY = 'syft_push_prompted';
 
@@ -14,25 +15,34 @@ export default function PushNotificationPrompt() {
   const { isSupported, subscribe } = usePushNotification();
   const [visible, setVisible] = useState(false);
 
+  // In the app: keep this phone registered with whoever is signed in.
+  useEffect(() => {
+    if (user && hasNativePush()) syncNativePush(user).catch(() => {});
+  }, [user]);
+
   useEffect(() => {
     if (!user || !isSupported) return;
-    if (Notification.permission !== 'default') return;
     if (localStorage.getItem(PROMPTED_KEY)) return;
-
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as { standalone?: boolean }).standalone === true;
-    if (!isStandalone) return;
-
-    // One ask at a time: wait for the cookie banner to be dismissed first.
-    if (getCookieChoice()) {
-      setVisible(true);
-      return;
-    }
+    let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const onConsent = () => { timer = setTimeout(() => setVisible(true), 800); };
-    window.addEventListener(COOKIE_CONSENT_EVENT, onConsent, { once: true });
+
+    const canAsk = async () => {
+      if (hasNativePush()) return !nativePushChoice() && (await nativePushState()) !== 'denied';
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as { standalone?: boolean }).standalone === true;
+      return isStandalone && Notification.permission === 'default';
+    };
+
+    canAsk().catch(() => false).then(ok => {
+      if (!ok || cancelled) return;
+      // One ask at a time: wait for the cookie banner to be dismissed first.
+      if (getCookieChoice()) setVisible(true);
+      else window.addEventListener(COOKIE_CONSENT_EVENT, onConsent, { once: true });
+    });
     return () => {
+      cancelled = true;
       window.removeEventListener(COOKIE_CONSENT_EVENT, onConsent);
       clearTimeout(timer);
     };

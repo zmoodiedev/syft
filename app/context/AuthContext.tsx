@@ -16,6 +16,7 @@ import {
 } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GOOGLE_ERROR } from '../lib/nativeGoogle';
+import { forgetNativePush } from '@/app/lib/nativePush';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
@@ -247,6 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         signInWithGoogle,
         logout: async () => {
+            if (auth.currentUser) await forgetNativePush(auth.currentUser);
             await signOut(auth);
             await nativeGoogleSignOut();
             setUserProfile(null);

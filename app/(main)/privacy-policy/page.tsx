@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
           <p><strong>Your recipes and content.</strong> The recipes you save, create, or import, along with any photos you upload.</p>
           <p><strong>Usage data.</strong> Basic analytics such as which pages are visited and how often, through Google Analytics. It only runs if you allow it on the <a href="/cookie-preferences">cookie page</a> or the cookie banner, and it isn&apos;t linked to your Syft account.</p>
           <p><strong>Account activity.</strong> Syft keeps its own short log of a few things you do: opening the upgrade screen, starting checkout, changing or cancelling your plan, hitting the free recipe limit, and deleting your account. Each entry is tied to your account ID. It helps us see how upgrades and cancellations are going.</p>
-          <p><strong>Notifications.</strong> If you turn on notifications in the app, we store the address your browser gives us for sending them. Notifications are delivered through your browser maker&apos;s push service (for example Google, Apple or Mozilla).</p>
+          <p><strong>Notifications.</strong> If you turn on notifications, we store the address your browser or phone gives us for sending them. They&apos;re delivered through your browser maker&apos;s push service (for example Google, Apple or Mozilla), or through Google&apos;s Firebase Cloud Messaging in the Android app. Turning them off, or signing out of the Android app, removes that phone&apos;s address.</p>
       </>
     ),
   },
@@ -126,5 +126,5 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPolicy() {
-  return <LegalPage title="Privacy Policy." updated="December 15, 2026" sections={sections} />;
+  return <LegalPage title="Privacy Policy." updated="December 29, 2026" sections={sections} />;
 }
