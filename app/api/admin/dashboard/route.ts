@@ -8,6 +8,7 @@ import { version as nextVersion } from 'next/package.json';
 import { auth, db } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/admin-auth';
 import { reportError } from '@/lib/error-log';
+import { HIDDEN_CHECKS_DOC, isHidden, type HiddenChecks } from '@/lib/hidden-checks';
 import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -21,7 +22,8 @@ const MAX_AUTH_USERS = 20_000;
 const DAY = 86_400_000;
 
 type Status = 'ok' | 'warn' | 'fail' | 'unknown';
-interface Check { id: string; label: string; status: Status; detail: string }
+/** items: what a check found, so a hidden one comes back when there's something new (lib/hidden-checks.ts). */
+interface Check { id: string; label: string; status: Status; detail: string; items?: string[]; hidden?: boolean }
 
 function semverAtLeast(v: string, min: string) {
   const a = v.split(/[.-]/).map(Number);
@@ -360,12 +362,14 @@ async function securityChecks(m: Awaited<ReturnType<typeof members>> | null): Pr
   const proSnap = await db.collection('users').where('tier', '==', 'Pro').select('stripeSubscriptionId', 'role').get();
   const unpaidPro = proSnap.docs.filter(d => !d.get('stripeSubscriptionId') && d.get('role') !== 'admin');
   checks.push({ id: 'unpaid-pro', label: 'Every Pro account is paying', status: unpaidPro.length ? 'warn' : 'ok',
+    items: unpaidPro.map(d => d.id),
     detail: unpaidPro.length
       ? `${unpaidPro.length} Pro account${unpaidPro.length === 1 ? ' has' : 's have'} no Stripe subscription: ${unpaidPro.slice(0, 5).map(d => d.id).join(', ')}${unpaidPro.length > 5 ? '…' : ''}`
       : 'Every Pro account (besides admins) has a subscription.' });
 
   if (m) {
     checks.push({ id: 'admins', label: 'Admin accounts', status: m.admins > 1 ? 'warn' : 'ok',
+      items: [`${m.admins} admins`],
       detail: m.admins > 1 ? `${m.admins} accounts are admins. Expected just you.` : `${m.admins} admin account.` });
     checks.push({ id: 'unverified', label: 'Unverified email accounts', status: m.unverifiedOld > 0 ? 'warn' : 'ok',
       detail: m.unverifiedOld
@@ -373,7 +377,11 @@ async function securityChecks(m: Awaited<ReturnType<typeof members>> | null): Pr
         : 'No old unverified accounts.' });
   }
 
-  return checks;
+  // If this can't be read, show everything.
+  const hidden = await db.doc(HIDDEN_CHECKS_DOC).get()
+    .then(d => (d.data() ?? {}) as HiddenChecks)
+    .catch(async (err): Promise<HiddenChecks> => { await reportError('api/admin/dashboard', err, { context: { part: 'hidden checks' } }); return {}; });
+  return checks.map(ch => ({ ...ch, hidden: isHidden(ch, hidden) }));
 }
 
 export async function GET(request: Request) {
