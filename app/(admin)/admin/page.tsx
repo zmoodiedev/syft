@@ -44,7 +44,7 @@ interface Errors {
   recent: ErrorLog[];
 }
 interface Service { name: string; purpose: string; ok: boolean; ms: number | null; error: string | null; keyOnly?: boolean; off?: boolean }
-interface Check { id: string; label: string; status: Status; detail: string }
+interface Check { id: string; label: string; status: Status; detail: string; items?: string[]; hidden?: boolean }
 interface AiSpend {
   today: number; d7: number; d30: number; calls30: number; input30: number; output30: number; truncated: boolean;
   byFeature: Record<string, { calls: number; cost: number }>;
@@ -416,6 +416,7 @@ export default function AdminDashboardPage() {
   const [state, setState] = useState<'loading' | 'ready' | 'denied'>('loading');
   const [refreshing, setRefreshing] = useState(false);
   const [, setTick] = useState(0);
+  const [hideError, setHideError] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -443,6 +444,25 @@ export default function AdminDashboardPage() {
     return () => { clearInterval(id); clearInterval(tick); };
   }, [load]);
 
+  const setHidden = async (check: Check, hidden: boolean) => {
+    if (!user) return;
+    const apply = (value: boolean) => setData(d => d && { ...d, security: { ...d.security, data: d.security.data?.map(x => (x.id === check.id ? { ...x, hidden: value } : x)) ?? null } });
+    setHideError(false);
+    apply(hidden);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin/hide-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: check.id, hidden, items: check.items ?? [] }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+    } catch {
+      apply(!hidden);
+      setHideError(true);
+    }
+  };
+
   const active = useActiveSection(state === 'ready');
 
   // Anyone who isn't an admin gets the site's normal 404, with nothing to say a page is here.
@@ -453,7 +473,8 @@ export default function AdminDashboardPage() {
   if (state !== 'ready' || !data) return <main className="min-h-screen bg-mint" />;
 
   const { members: m, content: c, activity: a, errors: e, services: s, security: sec, ai, deploy } = data;
-  const checks = sec.data ?? [];
+  const checks = (sec.data ?? []).filter(x => !x.hidden);
+  const hiddenChecks = (sec.data ?? []).filter(x => x.hidden);
   const okChecks = checks.filter(x => x.status === 'ok').length;
   const failing = checks.filter(x => x.status === 'fail').length;
   const warning = checks.filter(x => x.status === 'warn').length;
@@ -642,9 +663,29 @@ export default function AdminDashboardPage() {
                         <StatusPill status={ch.status} />
                       </div>
                       {ch.status !== 'ok' && <p className="text-xs text-moss mt-1 break-words">{ch.detail}</p>}
+                      {ch.status === 'warn' && (
+                        <button type="button" onClick={() => setHidden(ch, true)} aria-label={`Hide: ${ch.label}`} className="mt-1 py-1 text-xs font-bold text-garden hover:underline">Hide</button>
+                      )}
                     </li>
                   ))}
                 </ul>
+              )}
+              {hideError && <p role="alert" className="mt-3 text-xs text-paprika-deep">That didn&apos;t save. Try again?</p>}
+              {hiddenChecks.length > 0 && (
+                <details className="mt-4 border-t border-spruce/10 pt-3">
+                  <summary className="cursor-pointer text-xs font-bold text-moss">{hiddenChecks.length} hidden</summary>
+                  <ul className="mt-2 space-y-2">
+                    {hiddenChecks.map(ch => (
+                      <li key={ch.id} className="px-3 py-1.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-sm text-moss">{ch.label}</span>
+                          <button type="button" onClick={() => setHidden(ch, false)} aria-label={`Show again: ${ch.label}`} className="shrink-0 py-1 text-xs font-bold text-garden hover:underline">Show again</button>
+                        </div>
+                        <p className="text-xs text-moss/80 break-words">{ch.detail}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </Card>
 
