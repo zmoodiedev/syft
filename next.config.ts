@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The admin dashboard compares the live Firestore rules with this file.
+  outputFileTracingIncludes: { '/api/admin/dashboard': ['./firestore.rules'] },
   // Only allow images from known sources
   images: {
+    // Every quality a <Image> asks for has to be listed (75 is the default).
+    qualities: [75, 85],
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },   // Google profile photos
@@ -28,6 +32,22 @@ const nextConfig: NextConfig = {
   },
 
   transpilePackages: ['framer-motion'],
+
+  // Basic hardening for every response. (A full Content-Security-Policy is a separate job:
+  // it has to allow Firebase, Stripe, Cloudinary, Google Analytics and the Font Awesome kit.)
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' },
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+      ],
+    }];
+  },
 };
 
 export default nextConfig;

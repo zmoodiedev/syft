@@ -1,54 +1,35 @@
 'use client';
 
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import Link from 'next/link';
+import { startTransition, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import ErrorScreen from '@/app/components/ErrorScreen';
+import { reportClientError } from '@/app/lib/report-client-error';
 
-export default function GlobalError({
+export default function Error({
   error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+
   useEffect(() => {
     console.error(error);
+    reportClientError(error);
   }, [error]);
 
+  // refresh() re-fetches server components, so a server error gets a real second try.
+  const retry = () => startTransition(() => { router.refresh(); reset(); });
+
   return (
-    <div className="min-h-screen bg-eggshell flex items-center justify-center px-4 py-16">
-      <motion.div
-        className="w-full max-w-md text-center"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="w-16 h-16 rounded-2xl bg-cast-iron flex items-center justify-center mx-auto mb-6">
-          <span className="text-2xl select-none">🍳</span>
-        </div>
-
-        <h1 className="text-2xl font-bold text-cast-iron mb-2">
-          Something went wrong
-        </h1>
-        <p className="text-steel text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-          An unexpected error occurred. Try again, or head back home if the problem persists.
-        </p>
-
-        <div className="flex items-center justify-center gap-3">
-          <button
-            onClick={reset}
-            className="px-5 py-2.5 bg-light-green text-white text-sm font-semibold rounded-xl hover:bg-green transition-colors"
-          >
-            Try again
-          </button>
-          <Link
-            href="/"
-            className="px-5 py-2.5 bg-white border border-gray-200 text-steel text-sm font-semibold rounded-xl hover:border-gray-300 transition-colors"
-          >
-            Go home
-          </Link>
-        </div>
-      </motion.div>
-    </div>
+    <ErrorScreen
+      art="chef"
+      title="Something burned."
+      body="This page hit an error on our end. We've been told about it. Give it another go."
+      primary={{ label: 'Try again', onClick: retry }}
+      secondary={{ label: 'Back to home', href: '/' }}
+      footnote={error.digest ? <>If it keeps happening, <a href="/contact" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">tell us</a> and include code <code className="font-mono text-spruce">{error.digest}</code>.</> : undefined}
+    />
   );
 }

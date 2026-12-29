@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useFriends } from '../context/FriendsContext';
 import { useAuth } from '../context/AuthContext';
-import Button from './Button';
 import UpgradeModal from './UpgradeModal';
 import { toast } from 'react-hot-toast';
 import Image from 'next/image';
@@ -85,90 +84,77 @@ export default function AddFriend() {
             onClose={() => setShowUpgradeModal(false)}
             reason="social_features"
         />
-        <div className="py-6">
-            <div className="flex items-center justify-between mb-6 flex-col md:flex-row">
-                <h2 className="text-xl font-bold">Add Friends</h2>
-            </div>
+        <div className="rounded-[6px] bg-pistachio-soft border border-spruce/10 p-6 sm:p-8">
+            <h2 className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] mb-1">Find a friend</h2>
+            <p className="text-sm text-moss mb-5">Search by name or email.</p>
 
-            <div className="relative mb-6 flex flex-col md:flex-row space-y-4 md:space-y-0">
+            <form
+                onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
+                className="flex flex-col sm:flex-row gap-3 mb-5"
+            >
+                <label htmlFor="friend-search" className="sr-only">Name or email</label>
                 <input
+                    id="friend-search"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                    placeholder="Search by email or name..."
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg md:rounded-r-none md:rounded-l-lg focus:outline-none focus:ring-2 focus:ring-light-green"
+                    placeholder="Name or email"
+                    className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
                 />
-                <Button
-                    variant="primary"
+                <button
+                    type="submit"
                     disabled={isSearching}
-                    onClick={handleSearch}
-                    className="rounded-lg md:rounded-l-none md:rounded-r-lg"
+                    className="inline-flex items-center justify-center rounded-full bg-garden text-white px-6 py-3 font-bold transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
                 >
                     Search
-                </Button>
-            </div>
+                </button>
+            </form>
 
             {error && (
-                <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg">
+                <div role="alert" className="mb-4 rounded-xl border-l-4 border-paprika bg-paprika/10 px-4 py-3 text-sm text-spruce">
                     {error}
                 </div>
             )}
 
-            <div className="space-y-4">
-                {isSearching && (
-                    <>
-                        {[...Array(3)].map((_, i) => (
-                            <div key={i} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg animate-pulse">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-gray-200 rounded-full flex-shrink-0" />
-                                    <div className="w-32 h-4 bg-gray-200 rounded-full" />
-                                </div>
-                                <div className="w-24 h-9 bg-gray-200 rounded-lg" />
-                            </div>
-                        ))}
-                    </>
-                )}
+            <ul>
+                {isSearching && [...Array(3)].map((_, i) => (
+                    <li key={i} className="flex items-center gap-3 py-3 border-b border-spruce/10 animate-pulse">
+                        <div className="w-10 h-10 bg-spruce/10 rounded-full shrink-0" />
+                        <div className="w-32 h-4 bg-spruce/10 rounded-full" />
+                    </li>
+                ))}
 
                 {!isSearching && searchResults.map((result) => (
-                    <div
-                        key={result.id}
-                        className="flex items-center justify-between p-4 bg-gray-50 rounded-lg flex-col md:flex-row"
-                    >
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="w-10 h-10 bg-light-green/10 rounded-full flex items-center justify-center overflow-hidden">
-                                {result.photoURL ? (
-                                    <Image 
-                                        src={result.photoURL} 
-                                        alt={result.displayName || 'User'} 
-                                        width={40} 
-                                        height={40}
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    <span className="text-light-green font-medium">
-                                        {result.displayName?.charAt(0) || '?'}
-                                    </span>
-                                )}
-                            </div>
-                            <div>
-                                <h3 className="font-medium">{result.displayName || 'No Name'}</h3>
-                            </div>
+                    <li key={result.id} className="flex items-center gap-3 py-3 border-b border-spruce/10">
+                        <div className="w-10 h-10 bg-pistachio/70 rounded-full flex items-center justify-center overflow-hidden shrink-0">
+                            {result.photoURL ? (
+                                <Image
+                                    src={result.photoURL}
+                                    alt=""
+                                    width={40}
+                                    height={40}
+                                    className="h-full w-full object-cover"
+                                />
+                            ) : (
+                                <span className="font-display font-semibold text-garden" aria-hidden="true">
+                                    {result.displayName?.charAt(0).toUpperCase() || '?'}
+                                </span>
+                            )}
                         </div>
-                        <Button
-                            variant="outline"
+                        <p className="flex-1 min-w-0 font-bold text-spruce truncate">{result.displayName || 'No name'}</p>
+                        <button
                             onClick={() => handleSendRequest(result.id)}
-                            className="w-full md:w-auto"
+                            className="shrink-0 inline-flex items-center rounded-full border-2 border-spruce/15 text-spruce px-3.5 py-1.5 text-sm font-bold transition-colors hover:border-spruce/40"
                         >
-                            Add Friend
-                        </Button>
-                    </div>
+                            Add friend
+                        </button>
+                    </li>
                 ))}
-                
-                {!isSearching && searchResults.length === 0 && searchQuery && hasSearched && !error && (
-                    <p className="text-center text-gray-500 py-4">No users found matching &quot;{searchQuery}&quot;</p>
-                )}
-            </div>
+            </ul>
+
+            {!isSearching && searchResults.length === 0 && searchQuery && hasSearched && !error && (
+                <p className="text-sm text-moss">Nobody matches &quot;{searchQuery}&quot;.</p>
+            )}
         </div>
         </>
     );

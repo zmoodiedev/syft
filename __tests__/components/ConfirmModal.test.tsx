@@ -60,9 +60,9 @@ describe('ConfirmModal', () => {
   it('disables both buttons and shows loading state when loading=true', () => {
     render(<ConfirmModal {...baseProps} confirmLabel="Delete" loading={true} />);
     const cancelBtn = screen.getByText('Cancel');
-    const deleteBtn = screen.getByText('Deleting...');
+    const confirmBtn = screen.getByText('Working...');
     expect(cancelBtn).toBeDisabled();
-    expect(deleteBtn).toBeDisabled();
+    expect(confirmBtn).toBeDisabled();
   });
 
   it('calls onClose when the X icon button is clicked', () => {

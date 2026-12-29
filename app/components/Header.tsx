@@ -10,19 +10,22 @@ export default function Header() {
     const pathname = usePathname();
     const isHomePage = pathname === '/';
     const [mounted, setMounted] = useState(false);
-    
 
     useEffect(() => {
         setMounted(true);
         return () => setMounted(false);
     }, []);
 
+    // Home floats over the hero; every other page gets a paper bar with a hairline rule.
+    const shell = `w-full h-[var(--header-height)] px-4 py-4 z-[100] ${
+        isHomePage ? 'absolute' : 'relative bg-mint border-b border-spruce/10'
+    }`;
 
     if (!mounted) {
         return (
-            <header className={`w-full h-[var(--header-height)] p-4 z-[100] ${!isHomePage ? 'bg-white' : ''} ${isHomePage ? 'absolute' : ''}`}>
-                <div className="w-full container mx-auto flex flex-row items-center h-full gap-6">
-                    <div className="h-[57px] w-[100px]" />
+            <header className={shell}>
+                <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
+                    <div className="h-[44px] sm:h-[52px] aspect-[1021/472]" />
                     <div className="h-[40px] w-[100px]" />
                 </div>
             </header>
@@ -30,10 +33,10 @@ export default function Header() {
     }
 
     return (
-        <header className={`w-full h-[var(--header-height)] p-4 z-[100] ${!isHomePage ? 'bg-white border-b border-gray-100 shadow-sm' : ''} ${isHomePage ? 'absolute' : ''}`}>
-            <div className="w-full container mx-auto flex flex-row items-center h-full gap-6">
-                <Link href="/">
-                    <Logo className="h-[36px] w-auto text-cast-iron" />
+        <header className={shell}>
+            <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
+                <Link href="/" aria-label="Syft home" className="shrink-0 transition-opacity hover:opacity-80">
+                    <Logo className="h-[44px] sm:h-[52px] w-auto" />
                 </Link>
 
                 <Navbar />

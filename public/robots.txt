@@ -9,7 +9,6 @@ Allow: /privacy-policy
 Allow: /cookie-preferences
 
 # Private app routes
-Disallow: /admin/
 Disallow: /api/
 Disallow: /billing
 Disallow: /add-recipe

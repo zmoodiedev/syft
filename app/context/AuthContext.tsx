@@ -6,6 +6,7 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signInWithPopup,
+    signInWithCredential,
     getRedirectResult,
     GoogleAuthProvider,
     signOut,
@@ -14,9 +15,23 @@ import {
     sendEmailVerification
 } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
+import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GOOGLE_ERROR } from '../lib/nativeGoogle';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
+
+/** Sends our own styled verification email. Falls back to Firebase's plain one if that fails. */
+async function sendVerification(user: User) {
+    try {
+        const token = await user.getIdToken();
+        const res = await fetch('/api/auth/send-verification', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok || res.status === 429) return;
+    } catch {}
+    await sendEmailVerification(user);
+}
 
 interface AuthContextType {
     user: User | null;
@@ -24,7 +39,8 @@ interface AuthContextType {
     loading: boolean;
     signUp: (email: string, password: string, displayName?: string, tier?: 'Free' | 'Pro', billingCycle?: 'monthly' | 'yearly') => Promise<void>;
     signIn: (email: string, password: string) => Promise<void>;
-    signInWithGoogle: () => Promise<void>;
+    /** onSigningIn fires once Google has handed back an account, while Syft finishes signing in. */
+    signInWithGoogle: (onSigningIn?: () => void) => Promise<void>;
     logout: () => Promise<void>;
     resendVerificationEmail: () => Promise<void>;
 }
@@ -64,16 +80,11 @@ const createUserProfile = async (
 
         await setDoc(userRef, profileData);
 
-        // Fire and forget — never block or break signup
-        fetch('/api/users/notify-signup', {
+        // Fire and forget, never block or break signup. The server reads the details itself.
+        user.getIdToken().then(token => fetch('/api/users/notify-signup', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                displayName: profileData.displayName,
-                email: profileData.email,
-                tier: profileData.pendingTier ?? 'Free',
-            }),
-        }).catch(() => {});
+            headers: { Authorization: `Bearer ${token}` },
+        })).catch(() => {});
     }
 };
 
@@ -147,13 +158,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUserProfile(null);
                 if (pathname !== '/login' &&
                     pathname !== '/' &&
+                    pathname !== '/welcome' &&
                     pathname !== '/pricing' &&
                     pathname !== '/about' &&
+                    pathname !== '/roadmap' &&
                     pathname !== '/contact' &&
                     pathname !== '/terms-of-service' &&
                     pathname !== '/privacy-policy' &&
                     pathname !== '/cookie-preferences' &&
-                    pathname !== '/roadmap' &&
+                    pathname !== '/forgot-password' &&
+                    pathname !== '/auth/action' &&
                     !pathname.includes('/signup') &&
                     !pathname.includes('/recipes/') &&
                     !pathname.includes('/profile/')) {
@@ -169,17 +183,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, [router, pathname]);
 
-    const signInWithGoogle = async () => {
+    // Backing out of Google always surfaces as this code, which the sign-in screens ignore.
+    const cancelled = () => Object.assign(new Error('Cancelled.'), { code: 'auth/cancelled-popup-request' });
+
+    const signInWithGoogle = async (onSigningIn?: () => void) => {
         const provider = new GoogleAuthProvider();
 
         try {
-            const result = await signInWithPopup(auth, provider);
+            let result;
+            if (hasNativeGoogle()) {
+                // Inside the Android app: Google blocks its page in WebViews, so use Android's account picker.
+                const credential = await nativeGoogleCredential();
+                if (!credential) throw cancelled();
+                onSigningIn?.();
+                result = await signInWithCredential(auth, credential);
+            } else {
+                result = await signInWithPopup(auth, provider);
+                onSigningIn?.();
+            }
             await createUserProfile(result.user);
             const profile = await fetchUserProfile(result.user.uid);
             if (profile) setUserProfile(profile);
         } catch (error) {
             const code = (error as { code?: string }).code;
-            if (code === 'auth/cancelled-popup-request') return;
+            if (code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') throw cancelled();
+            if (code === NATIVE_GOOGLE_ERROR) throw error;
             if (code === 'auth/account-exists-with-different-credential') {
                 throw new Error('An account with this email already exists. Please sign in with your email and password instead.');
             }
@@ -197,7 +225,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (displayName) {
                 await updateProfile(result.user, { displayName });
             }
-            await sendEmailVerification(result.user);
+            await sendVerification(result.user);
             await createUserProfile(result.user, displayName, tier, billingCycle);
             const profile = await fetchUserProfile(result.user.uid);
             if (profile) {
@@ -207,7 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn: async (email: string, password: string) => {
             const result = await signInWithEmailAndPassword(auth, email, password);
             if (!result.user.emailVerified) {
-                try { await sendEmailVerification(result.user); } catch {}
+                try { await sendVerification(result.user); } catch {}
                 await signOut(auth);
                 throw new Error('email-not-verified');
             }
@@ -220,11 +248,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         logout: async () => {
             await signOut(auth);
+            await nativeGoogleSignOut();
             setUserProfile(null);
         },
         resendVerificationEmail: async () => {
             if (auth.currentUser) {
-                await sendEmailVerification(auth.currentUser);
+                await sendVerification(auth.currentUser);
             }
         },
     };

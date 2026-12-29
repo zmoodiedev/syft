@@ -1,45 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db, auth } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { auth, db } from '@/lib/firebase-admin';
+import { areFriends, friendShare, pendingRequest, publicIdentity } from '@/lib/relations';
+import { checkRateLimit, notifyLimit } from '@/lib/rate-limit';
 
+export const runtime = 'nodejs';
+
+/**
+ * Creates a notification for someone else. Each type needs a real relationship behind it
+ * (a pending request, a friendship, an actual share), and names, photos and recipe names
+ * come from the database rather than the request, so nobody can notify strangers or put
+ * words in someone else's mouth.
+ */
 export async function POST(req: NextRequest) {
   const token = req.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  let fromUserId: string;
+  let caller: string;
   try {
-    const decoded = await auth.verifyIdToken(token);
-    fromUserId = decoded.uid;
+    caller = (await auth.verifyIdToken(token)).uid;
   } catch {
     return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
   }
 
-  const body = await req.json();
-  const { userId, type, fromUserName, fromUserPhoto, relatedItemId, relatedItemName, recipeId } = body;
+  const limited = await checkRateLimit(notifyLimit, caller);
+  if (limited) return limited;
 
-  if (!userId || !type) {
-    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-  }
+  const body = await req.json().catch(() => ({}));
+  const userId = typeof body.userId === 'string' ? body.userId : '';
+  const type = typeof body.type === 'string' ? body.type : '';
+  const relatedItemId = typeof body.relatedItemId === 'string' ? body.relatedItemId : undefined;
+  if (!userId || !type) return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
 
-  if (body.fromUserId !== fromUserId) {
-    return NextResponse.json({ error: 'fromUserId mismatch' }, { status: 403 });
+  // Who the notification is "from", and any extra fields, decided per type.
+  let from = caller;
+  const extra: Record<string, unknown> = {};
+
+  switch (type) {
+    case 'friend_request':
+    case 'friend_request_gated': {
+      const request = await pendingRequest(caller, userId, relatedItemId);
+      if (!request) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      extra.relatedItemId = request.id;
+      break;
+    }
+    case 'friend_request_pending': {
+      // A note to yourself that your request to someone is waiting on them.
+      const other = typeof body.fromUserId === 'string' ? body.fromUserId : '';
+      if (userId !== caller || !(await pendingRequest(caller, other))) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      from = other;
+      break;
+    }
+    case 'friend_accept':
+    case 'follow': {
+      if (!(await areFriends(caller, userId))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      break;
+    }
+    case 'recipe_share': {
+      const share = await friendShare(caller, userId, relatedItemId);
+      if (!share) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      const s = share as Record<string, unknown>;
+      extra.relatedItemId = share.id;
+      extra.relatedItemName = (s.recipeName as string | undefined) ?? null;
+      extra.recipeId = (s.recipeId as string | undefined) ?? null;
+      break;
+    }
+    default:
+      return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
   }
 
   try {
-    const notification: Record<string, unknown> = {
+    const who = await publicIdentity(from);
+    const ref = await db.collection('notifications').add({
       userId,
       type,
-      fromUserId,
-      fromUserName: fromUserName ?? null,
-      fromUserPhoto: fromUserPhoto ?? null,
+      fromUserId: from,
+      fromUserName: who.name,
+      fromUserPhoto: who.photo,
       isRead: false,
       createdAt: FieldValue.serverTimestamp(),
-    };
-    if (relatedItemId !== undefined) notification.relatedItemId = relatedItemId;
-    if (relatedItemName !== undefined) notification.relatedItemName = relatedItemName;
-    if (recipeId !== undefined) notification.recipeId = recipeId;
-
-    const ref = await db.collection('notifications').add(notification);
+      ...extra,
+    });
     return NextResponse.json({ id: ref.id });
   } catch (error) {
     console.error('Error creating notification:', error);

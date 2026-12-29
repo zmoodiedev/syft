@@ -3,50 +3,58 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { COOKIE_CONSENT_EVENT, CookieChoice, getCookieChoice, setCookieChoice } from '@/app/lib/consent';
 
-const STORAGE_KEY = 'syft_cookie_consent';
+
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!localStorage.getItem(STORAGE_KEY)) setVisible(true);
+    const sync = () => setVisible(!getCookieChoice());
+    sync();
+    // Chosen on the cookie page instead: hide the banner.
+    window.addEventListener(COOKIE_CONSENT_EVENT, sync);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, sync);
   }, []);
 
-  const accept = () => {
-    localStorage.setItem(STORAGE_KEY, 'accepted');
+  const choose = (choice: CookieChoice) => {
     setVisible(false);
+    setCookieChoice(choice);
   };
 
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <motion.section
+          aria-label="Cookies"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed bottom-4 left-4 z-50 w-72 bg-white rounded-2xl shadow-lg border border-gray-100 p-4"
+          className="fixed z-50 left-3 right-3 bottom-[calc(var(--app-bottom,0px)+max(0.75rem,env(safe-area-inset-bottom)))] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[22rem] rounded-2xl bg-pistachio-soft border-2 border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] p-4 sm:p-5"
         >
-          <p className="text-sm font-semibold text-cast-iron mb-1">Cookies</p>
-          <p className="text-xs text-steel leading-relaxed mb-4">
-            We use cookies to keep you signed in and understand how Syft is used. No ads, ever.
-          </p>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={accept}
-              className="flex-1 bg-light-green text-white text-xs font-semibold py-2 rounded-xl hover:bg-green transition-colors"
-            >
-              Got it
-            </button>
-            <Link
-              href="/cookie-preferences"
-              className="text-xs text-steel hover:text-cast-iron transition-colors whitespace-nowrap"
-            >
-              Learn more
+          <p className="text-sm text-spruce leading-relaxed">
+            <span className="font-bold">Cookies keep you signed in.</span> With your OK, Google Analytics also shows us how Syft gets used. No ads, ever.{' '}
+            <Link href="/cookie-preferences" className="font-bold underline decoration-garden decoration-2 underline-offset-4 hover:decoration-spruce">
+              What we use
             </Link>
+          </p>
+          <div className="mt-3.5 flex items-center gap-4">
+            <button
+              onClick={() => choose('accepted')}
+              className="rounded-full bg-garden text-white px-5 py-2 text-sm font-bold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
+            >
+              Sounds good
+            </button>
+            <button
+              onClick={() => choose('essential')}
+              className="text-sm font-bold text-moss hover:text-spruce transition-colors"
+            >
+              Essentials only
+            </button>
           </div>
-        </motion.div>
+        </motion.section>
       )}
     </AnimatePresence>
   );

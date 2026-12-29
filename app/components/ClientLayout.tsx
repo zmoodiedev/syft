@@ -1,5 +1,6 @@
 'use client';
 
+import NavProgress from './NavProgress';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../context/AuthContext';
 import { FriendsProvider } from '../context/FriendsContext';
@@ -32,13 +33,14 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
       <TitleNotifications />
       <CookieConsent />
       <PushNotificationPrompt />
+      <NavProgress />
       <Toaster
         position="top-center"
         toastOptions={{
           style: {
             background: '#FFFFFF',
-            color: '#2C1A0E',
-            boxShadow: '0 8px 24px rgba(44, 26, 14, 0.12)',
+            color: 'var(--color-spruce)',
+            boxShadow: '0 8px 24px rgba(var(--shadow-rgb), 0.12)',
             padding: '12px 16px',
             borderRadius: '14px',
             fontSize: '14px',
@@ -46,22 +48,22 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
           },
           success: {
             style: {
-              background: '#6B9E78',
+              background: 'var(--color-garden)',
               color: 'white',
             },
             iconTheme: {
               primary: 'white',
-              secondary: '#6B9E78',
+              secondary: 'var(--color-garden)',
             },
           },
           error: {
             style: {
-              background: '#D4883A',
+              background: 'var(--color-paprika-deep)',
               color: 'white',
             },
             iconTheme: {
               primary: 'white',
-              secondary: '#D4883A',
+              secondary: 'var(--color-paprika-deep)',
             },
           },
           duration: 4000,

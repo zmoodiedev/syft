@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Syft brand (2026 refresh). Same values as app/globals.css. -->
+    <color name="syft_mint">#F7F3E9</color>
+    <color name="syft_garden">#28483E</color>
+    <color name="syft_spruce">#25332E</color>
+    <color name="colorPrimary">#28483E</color>
+    <color name="colorPrimaryDark">#25332E</color>
+    <color name="colorAccent">#C88B4D</color>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <!-- The app itself. Syft is always light, so this doesn't follow the phone's dark mode:
+         mint behind the status and navigation bars, with dark icons on them. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/syft_mint</item>
+        <item name="android:statusBarColor">@color/syft_mint</item>
+        <item name="android:navigationBarColor">@color/syft_mint</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- Launch screen: the S mark on Garden, then the app theme above. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/syft_garden</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

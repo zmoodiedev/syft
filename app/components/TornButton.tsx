@@ -54,7 +54,7 @@ export default function TornButton({
       >
         <div className={[
           'w-full h-full rounded-2xl',
-          isPrimary ? 'bg-tomato' : 'bg-white border-2 border-stone-300',
+          isPrimary ? 'bg-garden' : 'bg-white border-2 border-spruce/25',
         ].join(' ')} />
       </div>
 
@@ -63,15 +63,15 @@ export default function TornButton({
         className="absolute inset-0 pointer-events-none"
         style={{
           filter: isPrimary
-            ? 'url(#torn-btn-a) drop-shadow(0 6px 18px rgba(212,136,58,0.4))'
-            : 'url(#torn-btn-b) drop-shadow(0 4px 12px rgba(44,26,14,0.10))',
+            ? 'url(#torn-btn-a) drop-shadow(0 6px 18px rgba(15,107,72,0.4))'
+            : 'url(#torn-btn-b) drop-shadow(0 4px 12px rgba(13,63,47,0.10))',
           transform: isPrimary ? 'skewY(-2deg)' : 'skewY(1.5deg)',
         }}
         aria-hidden="true"
       >
         <div className={[
           'w-full h-full rounded-2xl',
-          isPrimary ? 'bg-tomato' : 'bg-white border-2 border-stone-200',
+          isPrimary ? 'bg-garden' : 'bg-white border-2 border-spruce/15',
         ].join(' ')} />
       </div>
 
@@ -81,7 +81,7 @@ export default function TornButton({
         'transition-opacity w-full text-center',
         isPrimary
           ? 'text-white group-hover:opacity-90'
-          : 'text-cast-iron font-semibold group-hover:opacity-75',
+          : 'text-spruce font-semibold group-hover:opacity-75',
       ].join(' ')}>
         {children}
       </span>

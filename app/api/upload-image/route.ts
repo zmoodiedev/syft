@@ -1,4 +1,5 @@
 import 'server-only';
+import { reportError } from '@/lib/error-log';
 import { NextRequest, NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
 import { auth } from '@/lib/firebase-admin';
@@ -84,6 +85,8 @@ export async function POST(request: NextRequest) {
       width: 1200,
       crop: 'limit',
       flags: 'strip_profile', // Strip EXIF/IPTC/XMP (incl. GPS)
+      // Who uploaded it: /api/delete-image only deletes images tagged with your own account.
+      tags: [`uid_${userId}`],
       timeout: 60000,
     };
 
@@ -136,7 +139,7 @@ export async function POST(request: NextRequest) {
     console.log('Image uploaded successfully:', result.secure_url);
     return NextResponse.json({ imageUrl: result.secure_url });
   } catch (error) {
-    console.error('Error uploading image:', error);
+    await reportError('api/upload-image', error);
     const message = error instanceof Error
       ? error.message
       : (typeof error === 'object' && error !== null && 'message' in error)

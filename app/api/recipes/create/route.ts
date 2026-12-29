@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { reportError } from '@/lib/error-log';
 import { db, auth } from '@/lib/firebase-admin';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -43,8 +44,15 @@ export async function POST(request: Request) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { userId: _ignored, id: _id, ...recipeFields } = body;
 
+    // Every recipe needs a visibility: the Firestore rules decide who can read it from this.
+    // Anything missing or unknown becomes friends-only. sharedWith and locked never carry over.
+    const vis = String(recipeFields.visibility ?? '').toLowerCase();
+    delete recipeFields.sharedWith;
+    delete recipeFields.locked;
+
     const docRef = await db.collection('recipes').add({
       ...recipeFields,
+      visibility: vis === 'private' || vis === 'public' ? vis : 'friends',
       userId,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
@@ -52,7 +60,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ id: docRef.id, count: count + 1, limit });
   } catch (error) {
-    console.error('Error creating recipe:', error);
+    await reportError('api/recipes/create', error);
     return NextResponse.json({ error: 'Failed to create recipe' }, { status: 500 });
   }
 }

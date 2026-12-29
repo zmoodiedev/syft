@@ -3,6 +3,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { auth, db } from '@/lib/firebase-admin';
 import { stripe } from '@/lib/stripe';
 import { logEvent } from '@/lib/analytics-server';
+import { deleteSharesForRecipes, deleteSharesForUser } from '@/lib/sharedRecipe';
 
 export const runtime = 'nodejs';
 
@@ -87,18 +88,21 @@ export async function DELETE(request: Request) {
         recipeBatch.delete(d.ref);
       }
       if (!recipesSnap.empty) await recipeBatch.commit();
+      if (!recipesSnap.empty) {
+        try {
+          await deleteSharesForRecipes(recipesSnap.docs.map(d => d.id));
+        } catch (err) {
+          console.error('Error deleting shares of recipes during account deletion:', err);
+        }
+      }
     } catch (err) {
       console.error('Error deleting recipes during account deletion:', err);
     }
 
     try {
-      // Delete shared recipe links
-      const sharedSnap = await db.collection('sharedRecipes').where('userId', '==', userId).get();
-      if (!sharedSnap.empty) {
-        const sharedBatch = db.batch();
-        for (const d of sharedSnap.docs) sharedBatch.delete(d.ref);
-        await sharedBatch.commit();
-      }
+      // Delete every share they sent or received (shares store senderId/receiverId, not userId).
+      // Shares of their recipes sent by others were removed with the recipes above.
+      await deleteSharesForUser(userId);
     } catch (err) {
       console.error('Error deleting shared recipes during account deletion:', err);
     }

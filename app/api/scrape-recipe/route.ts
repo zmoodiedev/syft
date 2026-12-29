@@ -3,8 +3,10 @@ import * as cheerio from 'cheerio';
 import { auth } from '@/lib/firebase-admin';
 import Anthropic from '@anthropic-ai/sdk';
 import { lookup } from 'dns/promises';
-import { isIP } from 'net';
-import { scraperLimit, checkRateLimit } from '@/lib/rate-limit';
+import { BlockList, isIP } from 'net';
+import { scraperLimit, scraperDailyLimit, IMPORTS_PER_DAY, checkRateLimit } from '@/lib/rate-limit';
+import { recordAiUsage, type AiFeature } from '@/lib/ai-usage';
+import { reportError } from '@/lib/error-log';
 
 export const runtime = 'nodejs';
 
@@ -34,7 +36,6 @@ const RECIPE_TOOL: Anthropic.Tool = {
             },
             instructions: { type: 'array', items: { type: 'string' } },
             imageUrl:     { type: 'string' },
-            categories:   { type: 'array', items: { type: 'string' } },
         },
         required: ['name', 'ingredients', 'instructions'],
     },
@@ -72,7 +73,7 @@ function extractPageText($: ReturnType<typeof cheerio.load>): string {
         .slice(0, 15000);
 }
 
-async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: string): Promise<Recipe> {
+async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: string, userId: string): Promise<Recipe> {
     const pageText = extractPageText($);
 
     if (pageText.length < 100) {
@@ -82,16 +83,31 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
         );
     }
 
-    const response = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
-        tools: [RECIPE_TOOL],
-        tool_choice: { type: 'tool', name: 'extract_recipe' },
-        messages: [{
-            role: 'user',
-            content: `Extract the recipe from this webpage text using the extract_recipe tool.\n\nSource URL: ${sourceUrl}\n\n${pageText}`,
-        }],
-    });
+    return extractFromText(pageText, sourceUrl, 'webpage text', userId);
+}
+
+/** Pulls a recipe out of plain text (a page's text, or whatever the user pasted). */
+async function extractFromText(text: string, sourceUrl: string, kind: 'webpage text' | 'text the user copied from a recipe page', userId: string): Promise<Recipe> {
+    const pageText = text;
+    let response: Anthropic.Message;
+    try {
+        response = await anthropic.messages.create({
+            model: 'claude-haiku-5-5',
+            max_tokens: 4096,
+            tools: [RECIPE_TOOL],
+            tool_choice: { type: 'tool', name: 'extract_recipe' },
+            messages: [{
+                role: 'user',
+                content: `Extract the recipe from this ${kind} using the extract_recipe tool. Ignore anything that isn't part of the recipe, like ads, comments and other recipes.\n\n${sourceUrl ? `Source URL: ${sourceUrl}\n\n` : ''}${pageText}`,
+            }],
+        });
+    } catch (err) {
+        // Don't show the provider's raw error (keys, request ids) to the user.
+        console.error('Recipe extraction failed:', err);
+        throw new Error('We couldn\'t read that recipe right now. Try again in a minute, or scan a screenshot instead.');
+    }
+    const feature: AiFeature = kind === 'webpage text' ? 'import' : 'paste';
+    await recordAiUsage(feature, response.model, response.usage, userId);
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
     if (!toolUse) {
@@ -101,7 +117,7 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
     const r = toolUse.input as {
         name: string; servings?: string; prepTime?: string; cookTime?: string;
         ingredients: { amount: string; unit: string; item: string }[];
-        instructions: string[]; imageUrl?: string; categories?: string[];
+        instructions: string[]; imageUrl?: string;
     };
 
     if (!r.name || (!r.ingredients?.length && !r.instructions?.length)) {
@@ -116,24 +132,55 @@ async function extractWithClaude($: ReturnType<typeof cheerio.load>, sourceUrl: 
         ingredients:  r.ingredients  || [],
         instructions: r.instructions || [],
         imageUrl:     r.imageUrl,
-        categories:   r.categories   || [],
         sourceUrl,
     };
 }
 
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-function isPrivateIP(ip: string): boolean {
-  if (ip === '127.0.0.1' || ip === '::1' || ip === '0.0.0.0' || ip === '::') return true;
-  if (ip === '169.254.169.254') return true; // cloud metadata endpoint
-  const parts = ip.split('.').map(Number);
-  if (parts.length === 4) {
-    if (parts[0] === 10) return true;
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 192 && parts[1] === 168) return true;
-    if (parts[0] === 0) return true;
+/** The site refused to serve the page to our server. The user's own browser can still open it. */
+class SiteBlockedError extends Error {
+    constructor(public host: string, message: string) { super(message); this.name = 'SiteBlockedError'; }
+}
+const BLOCKING_STATUSES = new Set([401, 402, 403, 406, 429, 451, 503]);
+
+// Addresses the server must never be sent to: loopback, private networks, link-local
+// (cloud metadata), carrier-grade NAT, multicast and reserved ranges, IPv4 and IPv6.
+const BLOCKED = new BlockList();
+for (const [net, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
+] as const) BLOCKED.addSubnet(net, bits, 'ipv4');
+for (const [net, bits] of [
+  ['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96],
+] as const) BLOCKED.addSubnet(net, bits, 'ipv6');
+
+function isPrivateIP(raw: string): boolean {
+  const ip = raw.replace(/^\[|\]$/g, '');
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return BLOCKED.check(mapped[1], 'ipv4');
+  const v = isIP(ip);
+  if (v === 4) return BLOCKED.check(ip, 'ipv4');
+  if (v === 6) return BLOCKED.check(ip, 'ipv6');
+  return true;
+}
+
+/**
+ * fetch() that checks every hop. Redirects are followed by hand so a public page can't
+ * bounce the server to a private address. Returns the response and the final URL.
+ */
+async function safeFetch(rawUrl: string, init: RequestInit, maxRedirects = 5): Promise<{ response: Response; url: string }> {
+  let url = await validateRecipeUrl(rawUrl);
+  for (let hop = 0; ; hop++) {
+    const response = await fetch(url, { ...init, redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (response.status >= 300 && response.status < 400 && location) {
+      if (hop >= maxRedirects) throw new Error('Too many redirects.');
+      url = await validateRecipeUrl(new URL(location, url).href);
+      continue;
+    }
+    return { response, url };
   }
-  return false;
 }
 
 async function validateRecipeUrl(rawUrl: string): Promise<string> {
@@ -148,7 +195,7 @@ async function validateRecipeUrl(rawUrl: string): Promise<string> {
     throw new Error('Only HTTP and HTTPS URLs are supported.');
   }
 
-  const hostname = parsed.hostname;
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname)) {
     if (isPrivateIP(hostname)) throw new Error('This URL cannot be accessed.');
   } else {
@@ -184,62 +231,76 @@ function isTikTokUrl(url: string): boolean {
     }
 }
 
-async function extractFromTikTok(url: string): Promise<Recipe> {
-    // Short URLs (vm.tiktok.com, tiktok.com/t/) don't work with oEmbed.
-    // Follow redirects first to get the canonical video URL.
+const BROWSER_UA =
+    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+/** The caption from a TikTok page, for when oEmbed leaves it out. Empty if there isn't one. */
+function captionFromTikTokPage(html: string): string {
+    // The page's own data has the full caption; the meta description is a fallback.
+    const data = html.match(/"desc"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (data) {
+        try { const s = JSON.parse(`"${data[1]}"`).trim(); if (s) return s; } catch { /* fall through */ }
+    }
+    const $ = cheerio.load(html);
+    return (
+        $('meta[property="og:description"]').attr('content') ||
+        $('meta[name="description"]').attr('content') ||
+        ''
+    ).trim();
+}
+
+async function extractFromTikTok(url: string, userId: string): Promise<Recipe> {
+    // Short links (vt./vm.tiktok.com, tiktok.com/t/) don't work with oEmbed. Follow them like a
+    // browser would (TikTok sends bots elsewhere), keep the page for later, and clean the address:
+    // tracking parameters confuse oEmbed, and it only knows photo posts by their /video/ address.
     let canonicalUrl = url;
+    let pageHtml = '';
     try {
-        const headRes = await fetch(url, {
-            method: 'HEAD',
-            redirect: 'follow',
-            headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Syftbot/1.0)' },
-            signal: AbortSignal.timeout(8000),
+        const { response, url: finalUrl } = await safeFetch(url, {
+            headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+            signal: AbortSignal.timeout(10000),
         });
-        if (headRes.url) canonicalUrl = headRes.url;
+        canonicalUrl = finalUrl;
+        if (response.ok) pageHtml = (await response.text()).slice(0, 3_000_000);
     } catch {
         // Fall back to the original URL
     }
+    try {
+        const u = new URL(canonicalUrl);
+        canonicalUrl = `https://www.tiktok.com${u.pathname.replace('/photo/', '/video/')}`;
+    } catch { /* keep it as is */ }
 
-    let oembedRes: Response;
+    let oembedRes: Response | null;
     try {
         oembedRes = await fetch(
             `https://www.tiktok.com/oembed?url=${encodeURIComponent(canonicalUrl)}`,
             {
-                headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Syftbot/1.0)' },
+                headers: { 'User-Agent': BROWSER_UA },
                 signal: AbortSignal.timeout(10000),
             }
         );
     } catch {
-        throw new Error(
-            'Could not reach TikTok to fetch the video description. Check your connection and try again.'
-        );
+        oembedRes = null;
     }
 
-    if (!oembedRes.ok) {
-        throw new Error(
-            'Could not fetch the TikTok video info. The video may be private, deleted, or unavailable.'
-        );
+    let oembed: { title?: string; author_name?: string; thumbnail_url?: string } = {};
+    if (oembedRes?.ok) {
+        try { oembed = await oembedRes.json(); } catch { /* use the page instead */ }
     }
-
-    let oembed: { title?: string; author_name?: string; thumbnail_url?: string };
-    try {
-        oembed = await oembedRes.json();
-    } catch {
-        throw new Error(
-            'TikTok returned an unexpected response. The video may be private or region-restricted.'
-        );
-    }
-    const description = oembed.title?.trim() || '';
+    // oEmbed sometimes leaves the caption out (photo posts especially). The page has it.
+    const description = oembed.title?.trim() || (pageHtml ? captionFromTikTokPage(pageHtml) : '');
 
     if (!description) {
         throw new Error(
-            'This TikTok video has no caption. Add the recipe text manually using Bulk Entry.'
+            oembedRes?.ok
+                ? 'We couldn’t find the caption on this TikTok. Copy it from the app and paste it instead.'
+                : 'We couldn’t reach this TikTok. It may be private or deleted. Copy the caption and paste it instead.'
         );
     }
 
     const response = await anthropic.messages.create({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1024,
+        model: 'claude-haiku-5-5',
+        max_tokens: 4096,
         tools: [RECIPE_TOOL],
         tool_choice: { type: 'tool', name: 'extract_recipe' },
         messages: [{
@@ -247,6 +308,7 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
             content: `Extract the recipe from this TikTok video caption.\n\nCreator: @${oembed.author_name || 'unknown'}\n\nCaption:\n${description}`,
         }],
     });
+    await recordAiUsage('tiktok', response.model, response.usage, userId);
 
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
     if (!toolUse) {
@@ -256,7 +318,7 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
     const r = toolUse.input as {
         name: string; servings?: string; prepTime?: string; cookTime?: string;
         ingredients: { amount: string; unit: string; item: string }[];
-        instructions: string[]; imageUrl?: string; categories?: string[];
+        instructions: string[]; imageUrl?: string;
     };
 
     if (!r.name || (!r.ingredients?.length && !r.instructions?.length)) {
@@ -273,7 +335,6 @@ async function extractFromTikTok(url: string): Promise<Recipe> {
         ingredients:  r.ingredients  || [],
         instructions: r.instructions || [],
         imageUrl:     r.imageUrl || oembed.thumbnail_url,
-        categories:   r.categories   || [],
         sourceUrl:    url,
     };
 }
@@ -300,7 +361,6 @@ interface Recipe {
     ingredients: RecipeIngredient[];
     instructions: string[];
     imageUrl?: string;
-    categories: string[];
     sourceUrl: string;
 }
 
@@ -316,6 +376,9 @@ interface JsonLdRecipe {
     recipeCategory?: string | string[];
 }
 
+// Each import costs money, so without a working limit they stop.
+const IMPORTS_DOWN = 'Imports are down right now. Try again later, or type this one in.';
+
 export async function POST(request: Request) {
     const token = request.headers.get('Authorization')?.split('Bearer ')[1];
     if (!token) {
@@ -329,11 +392,33 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const rateLimitRes = await checkRateLimit(scraperLimit, userId);
+    const rateLimitRes = await checkRateLimit(scraperLimit, userId, undefined, IMPORTS_DOWN);
     if (rateLimitRes) return rateLimitRes;
+    const dailyLimitRes = await checkRateLimit(scraperDailyLimit, userId,
+        `You've imported ${IMPORTS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`, IMPORTS_DOWN);
+    if (dailyLimitRes) return dailyLimitRes;
 
     try {
-        const { url: rawUrl } = await request.json();
+        const body = await request.json();
+
+        // Text mode: the user copied the recipe from a page we couldn't fetch. Nothing is fetched;
+        // the link only travels along as the recipe's source.
+        if (typeof body.text === 'string') {
+            const text = body.text.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+            if (text.length < 40) throw new Error('That\'s not much to go on. Copy the whole recipe, ingredients and steps, and paste it again.');
+            if (text.length > 60000) throw new Error('That\'s a lot of text. Copy just the recipe part of the page and try again.');
+            let sourceUrl = '';
+            if (typeof body.sourceUrl === 'string') {
+                try {
+                    const u = new URL(body.sourceUrl);
+                    if (u.protocol === 'http:' || u.protocol === 'https:') sourceUrl = u.href;
+                } catch { /* no source then */ }
+            }
+            const recipe = await extractFromText(text.slice(0, 20000), sourceUrl, 'text the user copied from a recipe page', userId);
+            return NextResponse.json(recipe);
+        }
+
+        const rawUrl = body.url;
 
         // Validate URL and block SSRF
         const url = await validateRecipeUrl(rawUrl);
@@ -344,15 +429,13 @@ export async function POST(request: Request) {
         );
 
         if (isBlockedWebsite) {
-            throw new Error(
-                `This website (${new URL(url).hostname}) is known to block automated recipe scraping. ` +
-                'Please copy the recipe manually or try a different recipe website.'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `${host} doesn't let Syft fetch its recipes.`);
         }
 
         // TikTok pages are JS-rendered — use oEmbed to get the caption instead
         if (isTikTokUrl(url)) {
-            const recipe = await extractFromTikTok(url);
+            const recipe = await extractFromTikTok(url, userId);
             return NextResponse.json(recipe);
         }
 
@@ -370,17 +453,15 @@ export async function POST(request: Request) {
         // Fetch the webpage content with a timeout and redirect handling
         let response: Response;
         try {
-            response = await fetch(url, {
+            ({ response } = await safeFetch(url, {
                 headers,
-                redirect: 'follow',
                 cache: 'no-store',
                 signal: AbortSignal.timeout(15000),
-            });
-        } catch {
-            throw new Error(
-                `Could not connect to ${new URL(url).hostname}. The site may be blocking automated access. ` +
-                'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
-            );
+            }));
+        } catch (err) {
+            if (err instanceof Error && err.message === 'This URL cannot be accessed.') throw err;
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `Syft couldn't reach ${host}. The site may be blocking us.`);
         }
 
         const contentLength = Number(response.headers.get('content-length') ?? 0);
@@ -389,10 +470,11 @@ export async function POST(request: Request) {
         }
 
         if (!response.ok) {
-            throw new Error(
-                `${new URL(url).hostname} returned an error (${response.status}). ` +
-                'The page may require a login or be blocking automated access.'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            if (BLOCKING_STATUSES.has(response.status)) {
+                throw new SiteBlockedError(host, `${host} won't let Syft fetch this page.`);
+            }
+            throw new Error(`${host} returned an error (${response.status}). Check the link and try again.`);
         }
 
         const html = await response.text();
@@ -403,10 +485,8 @@ export async function POST(request: Request) {
             html.includes('bot detection') ||
             html.includes('security check') ||
             html.includes('redirect count exceeded')) {
-            throw new Error(
-                `${new URL(url).hostname} blocked automated access. ` +
-                'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
-            );
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            throw new SiteBlockedError(host, `${host} won't let Syft fetch this page.`);
         }
 
         // Load the HTML into cheerio
@@ -486,16 +566,12 @@ export async function POST(request: Request) {
                 ingredients,
                 instructions,
                 imageUrl: typeof recipe.image === 'string' ? recipe.image : recipe.image?.url,
-                categories: Array.isArray(recipe.recipeCategory) 
-                    ? recipe.recipeCategory 
-                    : recipe.recipeCategory ? [recipe.recipeCategory] : [],
                 sourceUrl: url
             };
         } else {
             // Fallback to HTML parsing if JSON-LD is not available
             const ingredients: RecipeIngredient[] = [];
             const instructions: string[] = [];
-            const categories: string[] = [];
 
             // Common selectors for recipe ingredients
             $('li[class*="ingredient"], .ingredient-item, .ingredients li, [class*="ingredients__item"], .mntl-structured-ingredients__list-item, [class*="recipe-ingredients"] li, [class*="recipe__ingredients"] li').each((_, el) => {
@@ -898,14 +974,6 @@ export async function POST(request: Request) {
                            $('[class*="recipe__image"]').attr('src') ||
                            $('meta[property="og:image"]').attr('content');
 
-            // Try to find recipe categories
-            $('[class*="category"], [class*="tag"], [itemprop="recipeCategory"], [class*="recipe-category"], [class*="recipe__category"]').each((_, el) => {
-                const text = $(el).text().trim();
-                if (text) {
-                    categories.push(text);
-                }
-            });
-
             recipeData = {
                 name,
                 servings,
@@ -914,23 +982,31 @@ export async function POST(request: Request) {
                 ingredients,
                 instructions,
                 imageUrl,
-                categories,
                 sourceUrl: url
             };
         }
 
         // If cheerio parsing came up empty, let Claude have a go at the raw page text
         if (!recipeData.name || (!recipeData.ingredients.length && !recipeData.instructions.length)) {
-            recipeData = await extractWithClaude($, url);
+            recipeData = await extractWithClaude($, url, userId);
         }
 
         return NextResponse.json(recipeData);
     } catch (error) {
-        console.error('Error scraping recipe:', error);
+        // Blocked sites are expected; the rest are worth a look. Host only, never the full URL.
+        await reportError('api/scrape-recipe', error, {
+            level: error instanceof SiteBlockedError ? 'warn' : 'error',
+            context: { host: error instanceof SiteBlockedError ? error.host : null },
+        });
         
+        // The site refused us: tell the page, so it can offer the paste fallback.
+        if (error instanceof SiteBlockedError) {
+            return NextResponse.json({ error: error.message, blocked: true, host: error.host }, { status: 422 });
+        }
+
         // Format the error message for consistent frontend handling
         const errorMessage = error instanceof Error ? error.message : 'Failed to scrape recipe';
-        
+
         return NextResponse.json(
             { error: errorMessage },
             { status: 500 }

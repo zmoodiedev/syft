@@ -23,8 +23,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-192x192.png',
+      icon: '/android-chrome-192x192.png',
+      badge: '/notification-badge.png',
       data: { url },
       vibrate: [100, 50, 100],
     })

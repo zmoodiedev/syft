@@ -1,12 +1,13 @@
 import { db } from '@/lib/firebase';
-import { doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove, serverTimestamp, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { UserProfile, UserRelationship, DEFAULT_USER_SETTINGS } from '@/app/models/User';
+import { doc, getDoc, updateDoc, serverTimestamp, collection, query, where, getDocs } from 'firebase/firestore';
+import { UserProfile, UserRelationship } from '@/app/models/User';
 import { auth } from '@/lib/firebase';
 
 /**
  * Get user profile data by user ID
  */
 export async function getUserProfile(userId: string) {
+  if (userId !== auth.currentUser?.uid) return getPublicProfile(userId);
   const userRef = doc(db, 'users', userId);
   const userDoc = await getDoc(userRef);
   
@@ -20,24 +21,6 @@ export async function getUserProfile(userId: string) {
     createdAt: userDoc.data().createdAt?.toDate() || new Date(),
     updatedAt: userDoc.data().updatedAt?.toDate() || new Date()
   };
-}
-
-/**
- * Create a new user profile with default settings
- */
-export async function createUserProfile(userId: string, userData: Partial<UserProfile>) {
-  const userRef = doc(db, 'users', userId);
-  
-  // Merge default settings with provided user data
-  const profileData = {
-    ...DEFAULT_USER_SETTINGS,
-    ...userData,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  };
-  
-  await setDoc(userRef, profileData);
-  return profileData;
 }
 
 /**
@@ -136,316 +119,51 @@ export async function getUserRelationship(currentUserId: string, targetUserId: s
   }
 }
 
-/**
- * Follow a user with robust error handling
- */
-export async function followUser(followerId: string, targetUserId: string): Promise<boolean> {
-  try {
-    // Add to the follower's following list
-    const followerRef = doc(db, 'userFollowing', followerId);
-    
-    try {
-      const followerDoc = await getDoc(followerRef);
-      
-      if (!followerDoc.exists()) {
-        await setDoc(followerRef, { following: [targetUserId] });
-      } else {
-        await updateDoc(followerRef, {
-          following: arrayUnion(targetUserId)
-        });
-      }
-      
-      // Create a notification for the target user
-      try {
-        // Get follower's name and photo
-        const followerUserDoc = await getDoc(doc(db, 'users', followerId));
-        if (followerUserDoc.exists()) {
-          const userData = followerUserDoc.data();
-          
-          // Import notification functionality
-          // We're doing this import here to avoid circular dependencies
-          const { createFollowNotification } = await import('@/app/lib/notification');
-          
-          // Create the notification
-          await createFollowNotification(
-            targetUserId,
-            followerId,
-            userData.displayName || null,
-            userData.photoURL || null
-          );
-        }
-      } catch (notificationError) {
-        console.error('Error creating follow notification:', notificationError);
-        // Continue even if notification creation fails
-      }
-      
-      return true; // Successfully followed
-    } catch (error) {
-      console.error('Permission error with following:', error);
-      
-      // If we can't modify the following list due to permissions,
-      // we'll create a local-only positive result to maintain UI consistency
-      // but the server state won't actually change
-      return true;
-    }
-  } catch (error) {
-    console.error('Error following user:', error);
-    return false;
-  }
-}
-
-/**
- * Unfollow a user with robust error handling
- */
-export async function unfollowUser(followerId: string, targetUserId: string): Promise<boolean> {
-  try {
-    // Remove from the follower's following list
-    try {
-      const followerRef = doc(db, 'userFollowing', followerId);
-      await updateDoc(followerRef, {
-        following: arrayRemove(targetUserId)
-      });
-      
-      return true; // Successfully unfollowed
-    } catch (error) {
-      console.error('Permission error with unfollowing:', error);
-      
-      // If we can't modify the following list due to permissions,
-      // we'll create a local-only positive result to maintain UI consistency
-      // but the server state won't actually change
-      return true;
-    }
-  } catch (error) {
-    console.error('Error unfollowing user:', error);
-    return false;
-  }
-}
-
-/**
- * Get list of users that a user is following with robust error handling
- */
-export async function getFollowingList(userId: string): Promise<{id: string, displayName: string | null, photoURL: string | null}[]> {
-  try {
-    // Get the following IDs list
-    try {
-      const followingRef = doc(db, 'userFollowing', userId);
-      const followingDoc = await getDoc(followingRef);
-      
-      if (!followingDoc.exists() || !followingDoc.data().following) {
-        return [];
-      }
-      
-      const followingIds = followingDoc.data().following as string[];
-      
-      // Get user profiles for each followed user - but don't fail if individual users can't be fetched
-      const followingUsers = await Promise.all(
-        followingIds.map(async (followedId) => {
-          try {
-            const userDoc = await getDoc(doc(db, 'users', followedId));
-            if (userDoc.exists()) {
-              const userData = userDoc.data();
-              return {
-                id: followedId,
-                displayName: userData.displayName || null,
-                photoURL: userData.photoURL || null
-              };
-            }
-            return null;
-          } catch (error) {
-            console.error(`Error fetching user ${followedId}:`, error);
-            // Return partial data even if we can't get the user's details
-            return {
-              id: followedId,
-              displayName: null,
-              photoURL: null
-            };
-          }
-        })
-      );
-      
-      // Filter out any null values (users that couldn't be fetched)
-      return followingUsers.filter(user => user !== null) as {id: string, displayName: string | null, photoURL: string | null}[];
-    } catch (permissionError) {
-      console.error('Permission error accessing following list:', permissionError);
-      
-      // Create an empty following list as a fallback
-      // In a real app, you might want to handle this differently
-      // such as using cached data or a different approach
-      return [];
-    }
-  } catch (error) {
-    console.error('Error getting following list:', error);
-    return [];
-  }
-}
-
-/**
- * Update this function to create a notification when a friend request is sent
- */
-export async function sendFriendRequest(targetUserId: string) {
-  try {
-    // Check if we're already friends or have a pending request
-    const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error('Not authenticated');
-    
-    const userId = currentUser.uid;
-    const requestId = `${userId}_${targetUserId}`;
-    
-    // Get current user info for the notification
-    const userDoc = await getDoc(doc(db, 'users', userId));
-    let userName = null;
-    let userPhoto = null;
-    
-    if (userDoc.exists()) {
-      const userData = userDoc.data();
-      userName = userData.displayName || null;
-      userPhoto = userData.photoURL || null;
-    }
-    
-    // Create the friend request document
-    const requestRef = doc(db, 'friendRequests', requestId);
-    await setDoc(requestRef, {
-      from: userId,
-      to: targetUserId,
-      status: 'pending',
-      createdAt: serverTimestamp()
-    });
-    
-    // Create a notification for the target user
-    try {
-      // Import notification functionality
-      // We're doing this import here to avoid circular dependencies
-      const { createFriendRequestNotification } = await import('@/app/lib/notification');
-
-      // Create the notification
-      await createFriendRequestNotification(
-        targetUserId,
-        userId,
-        userName,
-        userPhoto,
-        requestId
-      );
-    } catch (notificationError) {
-      console.error('Error creating friend request notification:', notificationError);
-      // Continue even if notification creation fails
-    }
-
-    // Fire-and-forget push notification
-    auth.currentUser?.getIdToken().then(token => {
-      fetch('/api/push/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ toUserId: targetUserId, type: 'friend_request', senderName: userName }),
-      }).catch(() => {});
-    }).catch(() => {});
-
-    return true;
-  } catch (error) {
-    console.error('Error sending friend request:', error);
-    throw error;
-  }
-}
-
-// Update this function to create a notification when a friend request is accepted
-export async function acceptFriendRequest(requestId: string) {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error('Not authenticated');
-    
-    // Get the request details
-    const requestRef = doc(db, 'friendRequests', requestId);
-    const requestDoc = await getDoc(requestRef);
-    
-    if (!requestDoc.exists()) {
-      throw new Error('Friend request not found');
-    }
-    
-    const requestData = requestDoc.data();
-    const fromUserId = requestData.from;
-    const toUserId = requestData.to;
-    
-    // Verify this user is the recipient
-    if (toUserId !== currentUser.uid) {
-      throw new Error('Not authorized to accept this request');
-    }
-    
-    // Create friendship in both users' lists
-    const timestamp = serverTimestamp();
-    
-    // Create a two-way friendship records
-    const friendship1Id = `${fromUserId}_${toUserId}`;
-    const friendship2Id = `${toUserId}_${fromUserId}`;
-    
-    await setDoc(doc(db, 'friendships', friendship1Id), {
-      userIds: [fromUserId, toUserId],
-      createdAt: timestamp
-    });
-    
-    await setDoc(doc(db, 'friendships', friendship2Id), {
-      userIds: [toUserId, fromUserId],
-      createdAt: timestamp
-    });
-    
-    // Delete the original request
-    await deleteDoc(requestRef);
-    
-    // Get current user info for the notification
-    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-    let userName = null;
-    let userPhoto = null;
-    
-    if (userDoc.exists()) {
-      const userData = userDoc.data();
-      userName = userData.displayName || null;
-      userPhoto = userData.photoURL || null;
-    }
-    
-    // Create a notification for the request sender
-    try {
-      // Import notification functionality
-      // We're doing this import here to avoid circular dependencies
-      const { createFriendAcceptNotification } = await import('@/app/lib/notification');
-      
-      // Create the notification
-      await createFriendAcceptNotification(
-        fromUserId,
-        currentUser.uid,
-        userName,
-        userPhoto
-      );
-    } catch (notificationError) {
-      console.error('Error creating friend accept notification:', notificationError);
-      // Continue even if notification creation fails
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('Error accepting friend request:', error);
-    throw error;
-  }
-} 
 export interface ProfileFriend {
   id: string;
   displayName: string | null;
   photoURL: string | null;
 }
 
-export async function getProfileFriends(userId: string): Promise<ProfileFriend[]> {
-  try {
-    const snap = await getDocs(query(collection(db, 'friendships'), where('userIds', 'array-contains', userId)));
-    const friends = await Promise.all(
-      snap.docs.map(async (d) => {
-        const friendId = (d.data().userIds as string[]).find((uid) => uid !== userId);
-        if (!friendId) return null;
-        const userDoc = await getDoc(doc(db, 'users', friendId));
-        if (!userDoc.exists()) return null;
-        const data = userDoc.data();
-        return { id: friendId, displayName: data.displayName ?? null, photoURL: data.photoURL ?? null };
+/** What anyone may see of another user: never email, plan billing or push details. */
+export interface PublicProfile {
+  id: string;
+  displayName: string | null;
+  photoURL: string | null;
+  bio: string | null;
+  tier: string;
+  profileVisibility: 'public' | 'private';
+  friendsVisibility: 'public' | 'private';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const publicProfileCache = new Map<string, Promise<PublicProfile | null>>();
+
+/**
+ * Another user's public profile, through the server. Other people's profile records can't be
+ * read from the browser, because they hold private fields like email. Cached for the page's life.
+ */
+export function getPublicProfile(userId: string): Promise<PublicProfile | null> {
+  let pending = publicProfileCache.get(userId);
+  if (!pending) {
+    pending = (async () => {
+      const token = await auth.currentUser?.getIdToken().catch(() => undefined);
+      return fetch(`/api/users/${encodeURIComponent(userId)}`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+    })()
+      .then(async res => {
+        if (!res.ok) return null;
+        const d = await res.json();
+        return {
+          ...d,
+          createdAt: d.createdAt ? new Date(d.createdAt) : new Date(),
+          updatedAt: d.updatedAt ? new Date(d.updatedAt) : new Date(),
+        } as PublicProfile;
       })
-    );
-    return friends.filter((f): f is ProfileFriend => f !== null);
-  } catch (error) {
-    console.error('Error loading profile friends:', error);
-    return [];
+      .catch(() => null);
+    publicProfileCache.set(userId, pending);
+    // Failed lookups can be retried later.
+    pending.then(p => { if (!p) publicProfileCache.delete(userId); });
   }
+  return pending;
 }

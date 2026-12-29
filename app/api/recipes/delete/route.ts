@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db, auth } from '@/lib/firebase-admin';
 import { v2 as cloudinary } from 'cloudinary';
+import { deleteSharesForRecipes } from '@/lib/sharedRecipe';
 
 export const runtime = 'nodejs';
 
@@ -55,7 +56,13 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    if (recipeData.imageUrl) {
+    // Saved copies keep the original photo URL, so only delete the photo if nothing else uses it.
+    const photoInUse = recipeData.imageUrl
+      ? !(await db.collection('recipes').where('imageUrl', '==', recipeData.imageUrl).limit(2).get())
+          .docs.every(d => d.id === recipeId)
+      : false;
+
+    if (recipeData.imageUrl && !photoInUse) {
       const publicId = extractPublicId(recipeData.imageUrl);
       if (publicId) {
         try {
@@ -64,6 +71,13 @@ export async function DELETE(request: Request) {
           console.error('Error deleting recipe image from Cloudinary:', err);
         }
       }
+    }
+
+    // Links and friend shares of this recipe would only show "doesn't work" now.
+    try {
+      await deleteSharesForRecipes([recipeId]);
+    } catch (err) {
+      console.error('Error deleting shares of recipe:', err);
     }
 
     await recipeRef.delete();

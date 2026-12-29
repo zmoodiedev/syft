@@ -6,10 +6,10 @@ import TornButton from "./TornButton";
 export default function CTA() {
   return (
     <>
-      <div className="bg-eggshell">
+      <div className="bg-mint">
         <svg
           viewBox="0 0 1440 80"
-          fill="#D4883A"
+          fill="#0F6B48"
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="none"
           className="w-full block"
@@ -19,7 +19,7 @@ export default function CTA() {
         </svg>
       </div>
 
-      <section className="bg-tomato pt-12 lg:pt-26 relative">
+      <section className="bg-garden pt-12 lg:pt-26 relative">
         <div className="container mx-auto px-6 pb-24 lg:pb-32 max-w-3xl text-center">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
@@ -49,7 +49,7 @@ export default function CTA() {
 
         <svg
           viewBox="0 0 1440 80"
-          fill="#FAF6EE"
+          fill="#F4FAEE"
           xmlns="http://www.w3.org/2000/svg"
           preserveAspectRatio="none"
           className="w-full block"

@@ -3,10 +3,19 @@ import type { NextRequest } from 'next/server';
 
 const COMING_SOON = process.env.COMING_SOON === 'true';
 
-export function middleware(request: NextRequest) {
-  if (!COMING_SOON) return NextResponse.next();
+// The Android app adds "SyftApp/" to its user agent (see app/hooks/useInApp.ts).
+const IN_APP = /\bSyftApp\//;
 
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // The app opens to its own start screen, not the marketing page. A rewrite keeps the URL
+  // (and the staging bypass query the app starts with) as it is.
+  if (pathname === '/' && IN_APP.test(request.headers.get('user-agent') ?? '')) {
+    return NextResponse.rewrite(new URL('/welcome', request.url));
+  }
+
+  if (!COMING_SOON) return NextResponse.next();
 
   // Pass through: the splash page itself, legal pages, static files, and API routes
   if (

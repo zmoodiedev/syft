@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { reportError } from '@/lib/error-log';
 import Anthropic from '@anthropic-ai/sdk';
 import { auth } from '@/lib/firebase-admin';
-import { visionLimit, checkRateLimit } from '@/lib/rate-limit';
+import { visionLimit, visionDailyLimit, SCANS_PER_DAY, checkRateLimit } from '@/lib/rate-limit';
+import { recordAiUsage } from '@/lib/ai-usage';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +41,9 @@ const EXTRACT_TOOL: Anthropic.Tool = {
   },
 };
 
+// Each scan costs money, so without a working limit they stop.
+const SCANS_DOWN = 'Photo scans are down right now. Try again later, or type this one in.';
+
 export async function POST(request: NextRequest) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) {
@@ -52,8 +57,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const rateLimitRes = await checkRateLimit(visionLimit, userId);
+  const rateLimitRes = await checkRateLimit(visionLimit, userId, undefined, SCANS_DOWN);
   if (rateLimitRes) return rateLimitRes;
+  const dailyLimitRes = await checkRateLimit(visionDailyLimit, userId,
+    `You've scanned ${SCANS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`, SCANS_DOWN);
+  if (dailyLimitRes) return dailyLimitRes;
 
   try {
     const formData = await request.formData();
@@ -78,8 +86,8 @@ export async function POST(request: NextRequest) {
       : 'image/jpeg';
 
     const response = await client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
+      model: 'claude-haiku-5-5',
+      max_tokens: 4096,
       tools: [EXTRACT_TOOL],
       tool_choice: { type: 'tool', name: 'extract_recipe' },
       messages: [{
@@ -97,6 +105,8 @@ export async function POST(request: NextRequest) {
       }],
     });
 
+    await recordAiUsage('scan', response.model, response.usage, userId);
+
     const toolUse = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
 
     if (!toolUse) {
@@ -108,8 +118,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ recipe: toolUse.input });
   } catch (error) {
-    console.error('Error in vision-to-recipe:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json({ error: `Failed to process image: ${message}` }, { status: 500 });
+    await reportError('api/vision-to-recipe', error);
+    // Don't show the provider's raw error (keys, request ids) to the user.
+    return NextResponse.json({ error: 'We couldn\'t read that photo right now. Try again in a minute.' }, { status: 500 });
   }
 }

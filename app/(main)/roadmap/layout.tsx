@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Roadmap — Syft',
-  description: "See what's shipped and what's coming next. Syft is built in public.",
+  title: 'Syft roadmap',
+  description: "What's being built for Syft right now, and what's coming after that.",
   openGraph: {
-    title: 'Roadmap — Syft',
-    description: "See what's shipped and what's coming next. Syft is built in public.",
+    title: 'Syft roadmap',
+    description: "What's being built for Syft right now, and what's coming after that.",
     url: 'https://syft.cooking/roadmap',
   },
 };

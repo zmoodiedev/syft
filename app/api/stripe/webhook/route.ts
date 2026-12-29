@@ -4,6 +4,7 @@ import { stripe } from '@/lib/stripe';
 import { db } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logEvent } from '@/lib/analytics-server';
+import { reportError } from '@/lib/error-log';
 
 // Raw body required for Stripe signature verification
 export const runtime = 'nodejs';
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
       process.env.STRIPE_WEBHOOK_SECRET!
     );
   } catch (err) {
-    console.error('Webhook signature verification failed:', err);
+    await reportError('api/stripe/webhook', err, { level: 'warn', context: { stage: 'signature' } });
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   }
 
@@ -150,6 +151,7 @@ export async function POST(request: Request) {
           subscriptionStatus: 'active',
           billingCycle: interval === 'year' ? 'yearly' : 'monthly',
           currentPeriodEnd: periodEnd ? new Date(periodEnd * 1000) : null,
+          cancelAtPeriodEnd: false,
           pendingTier: FieldValue.delete(),
           pendingBillingCycle: FieldValue.delete(),
           subscriptionLapsedAt: FieldValue.delete(),
@@ -192,6 +194,8 @@ export async function POST(request: Request) {
           subscriptionStatus: status,
           billingCycle: interval === 'year' ? 'yearly' : 'monthly',
           currentPeriodEnd: updPeriodEnd ? new Date(updPeriodEnd * 1000) : null,
+          // Set when they cancel in the Stripe portal: still Pro until currentPeriodEnd.
+          cancelAtPeriodEnd: !!subscription.cancel_at_period_end || !!subscription.cancel_at,
           updatedAt: new Date(),
         });
 
@@ -214,6 +218,7 @@ export async function POST(request: Request) {
           subscriptionStatus: 'canceled',
           stripeSubscriptionId: FieldValue.delete(),
           currentPeriodEnd: FieldValue.delete(),
+          cancelAtPeriodEnd: FieldValue.delete(),
           billingCycle: FieldValue.delete(),
           subscriptionLapsedAt: new Date(),
           updatedAt: new Date(),
@@ -233,7 +238,7 @@ export async function POST(request: Request) {
       }
     }
   } catch (error) {
-    console.error(`Error handling Stripe event "${event.type}":`, error);
+    await reportError('api/stripe/webhook', error, { context: { eventType: event.type, eventId: event.id } });
     return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 });
   }
 

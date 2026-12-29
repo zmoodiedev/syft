@@ -18,25 +18,25 @@ const STATES: { id: State; label: string; description: string; color: string }[]
     id: 'pro-active',
     label: 'Pro — active',
     description: 'Normal paying subscriber. No banners.',
-    color: 'bg-light-green/10 border-light-green/30 text-light-green',
+    color: 'bg-garden/10 border-garden/30 text-garden',
   },
   {
     id: 'pro-past-due',
     label: 'Pro — past due',
     description: 'Payment failed, Stripe retrying. Amber warning on billing page. Tier stays Pro.',
-    color: 'bg-amber-50 border-amber-200 text-amber-700',
+    color: 'bg-butter/50 border-butter text-paprika-deep',
   },
   {
     id: 'lapsed',
     label: 'Lapsed (canceled)',
     description: 'Subscription ended. Tier drops to Free. Lapsed banners shown. Overflow recipes locked.',
-    color: 'bg-red-50 border-red-200 text-red-700',
+    color: 'bg-paprika/10 border-paprika/30 text-paprika-deep',
   },
   {
     id: 'free-never-paid',
     label: 'Free — never paid',
     description: 'Genuine free user. Standard recipe-limit nudge banner.',
-    color: 'bg-stone-50 border-stone-200 text-steel',
+    color: 'bg-mint border-spruce/15 text-moss',
   },
 ];
 
@@ -140,19 +140,19 @@ function TestSubscriptionPanel() {
   };
 
   return (
-    <div className="min-h-screen bg-eggshell">
+    <div className="min-h-screen bg-mint">
       <div className="container mx-auto px-6 py-10 max-w-2xl">
 
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 bg-amber-100 text-amber-700 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+          <div className="inline-flex items-center gap-2 bg-butter text-paprika-deep text-xs font-semibold px-3 py-1 rounded-full mb-4">
             DEV ONLY
           </div>
-          <h1 className="text-2xl font-bold text-cast-iron">Subscription state tester</h1>
-          <p className="text-sm text-steel mt-1">
+          <h1 className="text-2xl font-bold text-spruce">Subscription state tester</h1>
+          <p className="text-sm text-moss mt-1">
             Writes directly to your Firestore user doc. Reload the app after switching states to see the changes.
           </p>
           {user && (
-            <p className="text-xs text-steel/50 mt-2 font-mono">uid: {user.uid}</p>
+            <p className="text-xs text-moss/50 mt-2 font-mono">uid: {user.uid}</p>
           )}
         </div>
 
@@ -177,8 +177,8 @@ function TestSubscriptionPanel() {
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl border border-stone-100 shadow-sm p-5 mb-6">
-          <p className="text-sm font-semibold text-cast-iron mb-3">Pages to check</p>
+        <div className="bg-white rounded-2xl border border-spruce/10 shadow-sm p-5 mb-6">
+          <p className="text-sm font-semibold text-spruce mb-3">Pages to check</p>
           <div className="space-y-2">
             {[
               { path: '/recipes', note: 'LapsedBanner vs RecipeLimitBanner vs nothing' },
@@ -192,15 +192,15 @@ function TestSubscriptionPanel() {
                 rel="noreferrer"
                 className="flex items-start gap-3 group"
               >
-                <span className="text-xs font-mono text-light-green group-hover:underline flex-shrink-0">{path}</span>
-                <span className="text-xs text-steel/60">{note}</span>
+                <span className="text-xs font-mono text-garden group-hover:underline flex-shrink-0">{path}</span>
+                <span className="text-xs text-moss/60">{note}</span>
               </a>
             ))}
           </div>
         </div>
 
         {log.length > 0 && (
-          <div className="bg-cast-iron rounded-2xl p-4">
+          <div className="bg-spruce rounded-2xl p-4">
             <p className="text-xs font-semibold text-white/50 mb-2 uppercase tracking-wider">Log</p>
             <div className="space-y-1">
               {log.map((entry, i) => (
