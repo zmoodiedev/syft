@@ -57,6 +57,12 @@ function readShare(searchParams: URLSearchParams): ShareData | undefined {
   };
 }
 
+/** The tab to open on: the one a share needs, or Import for ?method=link, otherwise the blank form. */
+function startingMethod(searchParams: URLSearchParams, shareData?: ShareData): MethodId {
+  if (!shareData) return searchParams.get('method') === 'link' ? 'link' : 'manual';
+  return shareData.urlToImport ? 'link' : 'paste';
+}
+
 function AddRecipeContent() {
   const { user, userProfile } = useAuth();
   const router = useRouter();
@@ -64,7 +70,7 @@ function AddRecipeContent() {
   // What another app shared, read on the first draw: a shared link shows the reading screen
   // straight away, so there's no flash of the empty page before it.
   const shareData = useMemo(() => readShare(searchParams), [searchParams]);
-  const [method, setMethod] = useState<MethodId>(() => (shareData && !shareData.urlToImport ? 'paste' : 'link'));
+  const [method, setMethod] = useState<MethodId>(() => startingMethod(searchParams, shareData));
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const dirtyRef = useRef(false);
 
@@ -79,8 +85,8 @@ function AddRecipeContent() {
 
   // Another share while already here (a new set of query params): switch to the right tab.
   useEffect(() => {
-    if (shareData) setMethod(shareData.urlToImport ? 'link' : 'paste');
-  }, [shareData]);
+    if (shareData) setMethod(startingMethod(searchParams, shareData));
+  }, [searchParams, shareData]);
 
   const choose = (id: MethodId) => {
     if (id === method) return;

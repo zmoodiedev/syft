@@ -82,7 +82,7 @@ export default function SaveToSyftPage() {
           </p>
           <p className="mt-3 text-moss leading-relaxed">
             Nothing is saved until you check it and hit save. On your phone, use{' '}
-            <Link href="/add-recipe" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Import a link</Link>{' '}
+            <Link href="/add-recipe?method=link" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Import a link</Link>{' '}
             instead. If a site won&rsquo;t let us in, you can paste the recipe there.
           </p>
         </motion.section>
