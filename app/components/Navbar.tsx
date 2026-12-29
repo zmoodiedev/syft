@@ -189,7 +189,7 @@ export default function Navbar() {
                 ) : (
                     <>
                         {!inApp && <li><NavLink href="/pricing" active={pathname === '/pricing'}>Pricing</NavLink></li>}
-                        <li><NavLink href="/about" active={pathname === '/about'}>About</NavLink></li>
+                        <li><NavLink href="/about" active={pathname === '/about'}>Who we are</NavLink></li>
                     </>
                 )}
             </ul>
