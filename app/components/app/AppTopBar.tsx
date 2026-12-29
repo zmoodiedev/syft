@@ -52,7 +52,7 @@ export default function AppTopBar() {
     <>
       <header className="bg-mint px-5 pt-3 pb-1 flex items-center justify-between">
         <Link href="/recipes" aria-label="My recipes">
-          <Logo className="h-[38px] w-auto text-garden" />
+          <Logo className="h-[38px] w-auto" />
         </Link>
         <button
           type="button"

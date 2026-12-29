@@ -19,7 +19,7 @@ const ART = {
 } as const;
 
 const stamp =
-  'group inline-flex items-center justify-between gap-4 rounded-full bg-garden text-white pl-7 pr-2 py-2 text-base font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 hover:bg-spruce hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'group inline-flex items-center justify-between gap-4 rounded-full bg-garden text-white pl-7 pr-2 py-2 text-base font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 hover:bg-spruce hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const quiet =
   'inline-flex items-center justify-center rounded-full px-5 py-3.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-[6px] hover:decoration-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
@@ -86,7 +86,7 @@ export default function ErrorScreen({
             href="/"
             className="absolute top-5 left-6 z-20 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lemon"
           >
-            <Logo className="h-9 w-auto text-white" accent="lemon" />
+            <Logo className="h-9 w-auto" variant="reversed" />
           </Link>
 
           {code && (
@@ -121,7 +121,7 @@ export default function ErrorScreen({
               height={img.h}
               priority
               sizes="(max-width: 1024px) 80vw, 420px"
-              className={`w-auto object-contain object-bottom drop-shadow-[0_14px_16px_rgba(13,63,47,0.25)] ${
+              className={`w-auto object-contain object-bottom drop-shadow-[0_14px_16px_rgba(var(--shadow-rgb),0.25)] ${
                 art === 'chef' ? 'h-[56%] max-h-[20rem]' : 'h-[54%] max-h-[19rem]'
               }`}
             />

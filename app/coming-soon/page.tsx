@@ -27,10 +27,10 @@ export default function ComingSoonPage() {
         className="mb-6"
       >
         <Image
-          src="/images/branding/logo_syft_garden.png"
+          src="/images/branding/syft-wordmark-colour.svg"
           alt="Syft"
-          width={120}
-          height={88}
+          width={160}
+          height={74}
           priority
         />
       </motion.div>

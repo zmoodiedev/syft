@@ -359,7 +359,7 @@ function Sidebar({ active, badges }: { active: SectionId; badges: Partial<Record
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-spruce text-white">
       <div className="px-6 pt-7 pb-6 flex items-center gap-3">
-        <Logo className="h-[34px] w-auto text-white" accent="lemon" />
+        <Logo className="h-[34px] w-auto" variant="reversed" />
         <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white/80">Admin</span>
       </div>
       <nav className="flex-1 px-3 space-y-6 overflow-y-auto" aria-label="Admin">
@@ -483,7 +483,7 @@ export default function AdminDashboardPage() {
         <header className="sticky top-0 z-20 bg-mint/85 backdrop-blur border-b border-spruce/10">
           <div className="px-4 sm:px-8 h-16 flex items-center gap-4">
             <Link href="/recipes" className="lg:hidden" aria-label="Back to Syft">
-              <Logo className="h-[26px] w-auto text-garden" />
+              <Logo className="h-[26px] w-auto" />
             </Link>
             <div className="hidden sm:flex items-center gap-2 text-sm text-moss">
               <span>Admin</span><span aria-hidden>›</span><span className="font-bold text-spruce">Dashboard</span>

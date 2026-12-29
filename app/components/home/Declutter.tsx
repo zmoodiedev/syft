@@ -67,7 +67,7 @@ function SyftRecipe() {
           </div>
 
 
-          <div className="hidden @sm:block shrink-0 w-24 @md:w-32 relative rotate-[1.5deg] bg-white p-1.5 rounded-[4px] border border-spruce/10 shadow-[0_20px_40px_-20px_rgba(13,63,47,0.55)]">
+          <div className="hidden @sm:block shrink-0 w-24 @md:w-32 relative rotate-[1.5deg] bg-white p-1.5 rounded-[4px] border border-spruce/10 shadow-[0_20px_40px_-20px_rgba(var(--shadow-rgb),0.55)]">
             <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3 bg-pistachio border border-garden/20 z-10" />
             <div className="aspect-[4/5] rounded-[2px] bg-gradient-to-br from-butter via-pistachio-soft to-garden/30" />
           </div>
@@ -184,7 +184,7 @@ export default function Declutter() {
           className="lg:col-span-6 lg:col-start-7"
           aria-hidden="true"
         >
-          <div className="rounded-2xl bg-white border border-spruce/10 shadow-[0_30px_70px_-30px_rgba(13,63,47,0.35)] overflow-hidden">
+          <div className="rounded-2xl bg-white border border-spruce/10 shadow-[0_30px_70px_-30px_rgba(var(--shadow-rgb),0.35)] overflow-hidden">
             <div className="flex items-center gap-2 px-4 py-3 border-b border-spruce/10 bg-mint">
               <span className="w-2.5 h-2.5 rounded-full bg-spruce/15" />
               <span className="w-2.5 h-2.5 rounded-full bg-spruce/15" />
@@ -339,7 +339,7 @@ export default function Declutter() {
                     className="absolute inset-x-0 bottom-0"
                   >
                     <span className="absolute -top-4 right-3 h-4 px-2 rounded-t-md bg-white border border-b-0 border-spruce/15 text-[0.55rem] text-moss flex items-center">✕</span>
-                    <div className="bg-white border-t border-spruce/15 shadow-[0_-6px_16px_-8px_rgba(13,63,47,0.25)] px-4 py-2.5 flex items-center gap-3">
+                    <div className="bg-white border-t border-spruce/15 shadow-[0_-6px_16px_-8px_rgba(var(--shadow-rgb),0.25)] px-4 py-2.5 flex items-center gap-3">
                       <span className="shrink-0 w-9 h-9 rounded-md bg-butter flex items-center justify-center font-display font-bold text-paprika-deep text-sm">%</span>
                       <p className="flex-1 min-w-0 text-[0.68rem] text-spruce leading-snug">
                         <span className="font-bold">Mixing bowls 60% off.</span> Today only! Ends in 02:14:09

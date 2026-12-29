@@ -24,7 +24,7 @@ import { toast } from 'react-hot-toast';
 import { useInApp } from '@/app/hooks/useInApp';
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillOutline =
   'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2.5 font-bold transition-colors hover:border-spruce/50 disabled:opacity-60 disabled:hover:border-spruce/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const RECIPES_PAGE = 12;
@@ -70,7 +70,7 @@ function sortFriends<T extends { displayName: string | null }>(list: T[]): T[] {
 /** The big profile portrait: a print taped to the page. */
 function Portrait({ src, name }: { src?: string | null; name: string }) {
   return (
-    <div className="relative shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-pistachio-soft ring-[6px] ring-mint shadow-[0_18px_40px_-20px_rgba(13,63,47,0.6)]">
+    <div className="relative shrink-0 w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-pistachio-soft ring-[6px] ring-mint shadow-[0_18px_40px_-20px_rgba(var(--shadow-rgb),0.6)]">
       {src ? (
         <Image src={src} alt={name} fill sizes="144px" className="object-cover" priority />
       ) : (
@@ -680,7 +680,7 @@ export default function ProfilePage() {
                     {active && (
                       <motion.span
                         layoutId="profile-tab"
-                        className="absolute inset-0 rounded-full bg-white border border-spruce/10 shadow-[0_6px_16px_-8px_rgba(13,63,47,0.35)]"
+                        className="absolute inset-0 rounded-full bg-white border border-spruce/10 shadow-[0_6px_16px_-8px_rgba(var(--shadow-rgb),0.35)]"
                         transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
                         aria-hidden="true"
                       />
@@ -902,7 +902,7 @@ export default function ProfilePage() {
                                       {friendMenuFor === friend.id && (
                                         <div
                                           role="menu"
-                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] p-1.5"
+                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] p-1.5"
                                         >
                                           <Link
                                             role="menuitem"

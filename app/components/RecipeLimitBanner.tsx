@@ -41,7 +41,7 @@ export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: Reci
         onClick={onUpgradeClick}
         className={`shrink-0 self-start sm:self-auto rounded-full px-5 py-2.5 font-bold transition-all duration-300 hover:-translate-y-0.5 ${
           isUrgent
-            ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)]'
+            ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)]'
             : 'border-2 border-spruce/20 text-spruce hover:border-spruce/50'
         }`}
       >

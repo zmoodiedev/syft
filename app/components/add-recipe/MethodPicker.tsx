@@ -30,7 +30,7 @@ export default function MethodPicker({ method, onChoose }: { method: MethodId; o
             onClick={() => onChoose(m.id)}
             className={`group text-left rounded-2xl border-2 px-3.5 py-4 sm:p-5 flex flex-col items-start transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${
               active
-                ? 'bg-white border-spruce shadow-[0_18px_40px_-24px_rgba(13,63,47,0.5)]'
+                ? 'bg-white border-spruce shadow-[0_18px_40px_-24px_rgba(var(--shadow-rgb),0.5)]'
                 : 'border-spruce/10 hover:border-spruce/30 hover:bg-white/60'
             }`}
           >

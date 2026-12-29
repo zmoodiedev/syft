@@ -952,7 +952,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
                 transition={{ duration: 0.2 }}
-                className="inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur border border-spruce/10 px-3.5 py-1.5 text-sm whitespace-nowrap shadow-[0_10px_24px_-14px_rgba(13,63,47,0.4)]"
+                className="inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur border border-spruce/10 px-3.5 py-1.5 text-sm whitespace-nowrap shadow-[0_10px_24px_-14px_rgba(var(--shadow-rgb),0.4)]"
               >
                 {submitAttempted && (nameError || ingredientsMissing || stepsMissing) ? (
                   <><span className="w-2 h-2 rounded-full bg-paprika" aria-hidden="true" /><span className="font-bold text-paprika-deep">A few things are missing.</span></>
@@ -962,7 +962,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               </motion.p>
             ) : null}
           </AnimatePresence>
-          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(13,63,47,0.45)] pl-5 pr-2 py-2">
+          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] pl-5 pr-2 py-2">
             {onCancel && (
               <button type="button" onClick={onCancel} className="px-2 font-bold text-moss hover:text-spruce transition-colors">
                 Cancel

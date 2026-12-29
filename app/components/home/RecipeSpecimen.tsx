@@ -47,7 +47,7 @@ export default function RecipeSpecimen() {
         initial={{ opacity: 0, y: 30, rotate: 0 }}
         animate={{ opacity: 1, y: 0, rotate: -0.75 }}
         transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        className="relative bg-white rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-25px_rgba(13,63,47,0.35)] px-7 py-8 sm:px-10 sm:py-10"
+        className="relative bg-white rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-25px_rgba(var(--shadow-rgb),0.35)] px-7 py-8 sm:px-10 sm:py-10"
         aria-label="Example of a recipe saved in Syft"
       >
         <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-spruce mb-5">
@@ -113,7 +113,7 @@ export default function RecipeSpecimen() {
           height={903}
           priority
           sizes="(min-width: 1024px) 210px, 180px"
-          className="w-full h-auto drop-shadow-[0_18px_20px_rgba(13,63,47,0.25)]"
+          className="w-full h-auto drop-shadow-[0_18px_20px_rgba(var(--shadow-rgb),0.25)]"
         />
       </motion.div>
     </div>

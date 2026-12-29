@@ -90,7 +90,7 @@ export default function RecipeCard({ recipe, priority = false }: RecipeCardProps
           href={`/recipes/${recipe.id}`}
           className="group block rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
         >
-          <div className={`${frame} transition-shadow duration-300 group-hover:shadow-[0_24px_40px_-24px_rgba(13,63,47,0.5)]`}>
+          <div className={`${frame} transition-shadow duration-300 group-hover:shadow-[0_24px_40px_-24px_rgba(var(--shadow-rgb),0.5)]`}>
             <Photo recipe={recipe} priority={priority} />
             {isOwner && isPrivate && (
               <span

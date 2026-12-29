@@ -2,12 +2,12 @@
 <resources>
 
     <!-- Syft brand (2026 refresh). Same values as app/globals.css. -->
-    <color name="syft_mint">#F4FAEE</color>
-    <color name="syft_garden">#0F6B48</color>
-    <color name="syft_spruce">#0D3F2F</color>
-    <color name="colorPrimary">#0F6B48</color>
-    <color name="colorPrimaryDark">#0D3F2F</color>
-    <color name="colorAccent">#FFD84A</color>
+    <color name="syft_mint">#F7F3E9</color>
+    <color name="syft_garden">#28483E</color>
+    <color name="syft_spruce">#25332E</color>
+    <color name="colorPrimary">#28483E</color>
+    <color name="colorPrimaryDark">#25332E</color>
+    <color name="colorAccent">#C88B4D</color>
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">

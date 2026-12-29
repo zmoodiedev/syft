@@ -152,7 +152,7 @@ export default function ImportLink({
         <button
           type="submit"
           disabled={loading || !url.trim()}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
           {loading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
           {loading ? 'Importing...' : 'Import'}

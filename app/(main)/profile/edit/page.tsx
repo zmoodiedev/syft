@@ -36,7 +36,7 @@ const inputClass =
 const pillOutline =
   'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/50 disabled:opacity-50';
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
@@ -314,7 +314,7 @@ export default function EditProfilePage() {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     aria-label="Change photo"
-                    className="group block w-full aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(13,63,47,0.55)] border border-spruce/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+                    className="group block w-full aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(var(--shadow-rgb),0.55)] border border-spruce/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                   >
                     <span className="relative block h-full w-full rounded-[3px] overflow-hidden bg-pistachio/70">
                       {photo ? (
@@ -491,7 +491,7 @@ export default function EditProfilePage() {
             transition={{ duration: 0.25 }}
             className="fixed inset-x-0 bottom-[calc(var(--app-bottom,0px)+1rem)] z-40 px-4 pointer-events-none"
           >
-            <div className="pointer-events-auto mx-auto w-full sm:w-fit flex items-center justify-end gap-x-4 rounded-full bg-white border border-spruce/10 shadow-[0_20px_50px_-20px_rgba(13,63,47,0.5)] pl-6 pr-2 py-2">
+            <div className="pointer-events-auto mx-auto w-full sm:w-fit flex items-center justify-end gap-x-4 rounded-full bg-white border border-spruce/10 shadow-[0_20px_50px_-20px_rgba(var(--shadow-rgb),0.5)] pl-6 pr-2 py-2">
               <p className="mr-auto sm:mr-0 text-sm text-moss">Unsaved changes</p>
               <button type="button" onClick={discard} disabled={saving} className="text-sm font-bold text-moss hover:text-spruce transition-colors px-2">
                 Discard

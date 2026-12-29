@@ -28,7 +28,7 @@ export default function Closing() {
           whileInView={{ opacity: 1, y: 0, rotate: -1 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="relative w-full max-w-xl bg-white rounded-[6px] border border-spruce/10 shadow-[0_40px_80px_-30px_rgba(13,63,47,0.5)] px-8 py-12 sm:px-14 sm:py-16 text-center"
+          className="relative w-full max-w-xl bg-white rounded-[6px] border border-spruce/10 shadow-[0_40px_80px_-30px_rgba(var(--shadow-rgb),0.5)] px-8 py-12 sm:px-14 sm:py-16 text-center"
         >
           {/* Tape */}
           <span
