@@ -35,7 +35,7 @@ export default function RecipeLimitBanner({ count, limit, onUpgradeClick }: Reci
             style={{ width: `${fillPct}%` }}
           />
         </div>
-        {!inApp && <p className="mt-1.5 text-sm text-moss">Pro has no limit.</p>}
+        <p className="mt-1.5 text-sm text-moss">Pro has no limit.{inApp && ' You can get it on the Syft website.'}</p>
       </div>
       {!inApp && <button
         onClick={onUpgradeClick}

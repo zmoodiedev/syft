@@ -428,7 +428,7 @@ export default function EditProfilePage() {
               <p className="mt-1 text-moss">
                 {profile.tier === 'Beta Tester'
                   ? 'Everything in Pro, on the house. Thanks for testing.'
-                  : isPro ? 'Unlimited recipes, friends and sharing.' : inApp ? 'Up to 15 recipes.' : 'Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.'}
+                  : isPro ? 'Unlimited recipes, friends and sharing.' : `Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.${inApp ? ' You can get it on the Syft website.' : ''}`}
               </p>
             </div>
             {inApp ? null : profile.tier === 'Pro' ? (
