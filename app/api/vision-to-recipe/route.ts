@@ -41,6 +41,9 @@ const EXTRACT_TOOL: Anthropic.Tool = {
   },
 };
 
+// Each scan costs money, so without a working limit they stop.
+const SCANS_DOWN = 'Photo scans are down right now. Try again later, or type this one in.';
+
 export async function POST(request: NextRequest) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) {
@@ -54,10 +57,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const rateLimitRes = await checkRateLimit(visionLimit, userId);
+  const rateLimitRes = await checkRateLimit(visionLimit, userId, undefined, SCANS_DOWN);
   if (rateLimitRes) return rateLimitRes;
   const dailyLimitRes = await checkRateLimit(visionDailyLimit, userId,
-    `You've scanned ${SCANS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`);
+    `You've scanned ${SCANS_PER_DAY} recipes today, which is the daily limit. Try again tomorrow, or type this one in.`, SCANS_DOWN);
   if (dailyLimitRes) return dailyLimitRes;
 
   try {
