@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FiUserPlus, FiUserCheck, FiX, FiArrowRight, FiMoreHorizontal, FiSearch, FiChevronDown } from 'react-icons/fi';
+import { FiClock, FiUserPlus, FiUserCheck, FiX, FiArrowRight, FiMoreHorizontal, FiSearch, FiChevronDown } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
@@ -18,6 +18,7 @@ import { UserProfile, UserRelationship, UserStats, Notification } from '@/app/mo
 import { Recipe } from '@/app/models/Recipe';
 import { InkButton } from '@/app/components/editorial/ui';
 import NotificationItem from '@/app/components/NotificationItem';
+import CategoryCard from '@/app/components/CategoryCard';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
 import { toast } from 'react-hot-toast';
@@ -142,7 +143,7 @@ export default function ProfilePage() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
   const { user, userProfile } = useAuth();
-  const { sendFriendRequest, friends, outgoingRequests, cancelFriendRequest, removeFriend } = useFriends();
+  const { sendFriendRequest, friends, outgoingRequests, cancelFriendRequest, removeFriend, loading: friendsLoading } = useFriends();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [userStats, setUserStats] = useState<UserStats>({
     recipeCount: 0,
@@ -317,6 +318,18 @@ export default function ProfilePage() {
     loadProfileData();
   }, [id, user, isOwnProfile]);
   
+  /** Fetches your totals and recipes again, so the page is right after you save a recipe or your friends change. */
+  const refreshOwnData = useCallback(async () => {
+    if (!user || !isOwnProfile) return;
+    try {
+      const [stats, latest] = await Promise.all([getUserStats(user.uid), getVisibleUserRecipes(user.uid, user.uid)]);
+      setUserStats(stats);
+      setRecipes(latest);
+    } catch (error) {
+      console.error('Error refreshing profile:', error);
+    }
+  }, [user, isOwnProfile]);
+
   // Search and filters run over the whole cookbook, which is loaded up front.
   const recipeHaystacks = useMemo(() => new Map(recipes.map(r => [r, recipeHaystack(r)])), [recipes]);
   const recipeCategoryCounts = useMemo(() => categoryCounts(recipes), [recipes]);
@@ -324,6 +337,21 @@ export default function ProfilePage() {
     () => filterRecipes(recipes as (Recipe & { createdAt?: Date | null })[], { search: recipeSearch, categories: recipeCats, sort: recipeSort, haystacks: recipeHaystacks }),
     [recipes, recipeSearch, recipeCats, recipeSort, recipeHaystacks],
   );
+  // The same conditions the Recipes tab uses to show its category filter.
+  const canFilterByCategory = recipes.length >= 6 && recipeCategoryCounts.length > 1;
+  // Your categories with how many recipes use each and a photo, a different one each where possible.
+  const customCategories = profile?.customCategories;
+  const categoryCards = useMemo(() => {
+    const used = new Set<string>();
+    return (customCategories ?? []).map(name => {
+      const key = name.toLowerCase();
+      const filed = recipes.filter(r => (r.categories ?? []).some(c => c.toLowerCase() === key));
+      const photos = filed.flatMap(r => (r.imageUrl ? [r.imageUrl] : []));
+      const photo = photos.find(p => !used.has(p)) ?? photos[0] ?? null;
+      if (photo) used.add(photo);
+      return { name, key, count: filed.length, photo };
+    });
+  }, [customCategories, recipes]);
   useEffect(() => { setShownRecipes(RECIPES_PAGE); }, [recipeSearch, recipeCats, recipeSort]);
   const recipesFiltered = recipeSearch.trim() !== '' || recipeCats.length > 0;
   const clearRecipeFilters = () => { setRecipeSearch(''); setRecipeCats([]); };
@@ -389,6 +417,16 @@ export default function ProfilePage() {
     // friendRecipeCounts is read only to skip ids already fetched
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, user, friendIdsKey]);
+
+  // The friends list is live but the totals aren't, so fetch them again when it changes:
+  // you accept or remove someone, or they accept you.
+  const lastFriendIds = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOwnProfile || friendsLoading) return;
+    const before = lastFriendIds.current;
+    lastFriendIds.current = friendIdsKey;
+    if (before !== null && before !== friendIdsKey) refreshOwnData();
+  }, [isOwnProfile, friendsLoading, friendIdsKey, refreshOwnData]);
 
   // Close a friend's menu on outside click or Escape.
   useEffect(() => {
@@ -537,7 +575,7 @@ export default function ProfilePage() {
 
   // Prefer photos from further down the cookbook so the cover doesn't repeat the first cards.
   // Prefer photos from past the first row of cards, so the cover doesn't repeat them.
-  const withPhotos = recipes.filter(r => r.imageUrl).map(r => r.imageUrl as string);
+  const withPhotos = [...new Set(recipes.filter(r => r.imageUrl).map(r => r.imageUrl as string))];
   const coverPhotos = withPhotos.length >= 9 ? withPhotos.slice(4, 9) : withPhotos.slice(0, 5);
 
   const tabs = ([
@@ -859,7 +897,7 @@ export default function ProfilePage() {
                     const canSeeFriends = isOwnProfile || profile.friendsVisibility === 'public' || !!relationship?.isFriend;
                     if (canSeeFriends && displayFriends.length > 0) {
                       return (
-                        <ul className="border-t-2 border-spruce">
+                        <ul className="space-y-3">
                           {sortFriends(displayFriends).map(friend => {
                             const name = friend.displayName || 'Someone';
                             const count = friendRecipeCounts[friend.id];
@@ -869,12 +907,12 @@ export default function ProfilePage() {
                               since ? `Friends since ${since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : null,
                             ].filter(Boolean).join(' · ');
                             return (
-                              <li key={friend.id} className="relative flex items-center gap-2 border-b border-spruce/15">
+                              <li key={friend.id} className="relative flex items-center gap-1 rounded-2xl border border-spruce/10 bg-white pr-3 shadow-sm transition-colors hover:border-spruce/25 sm:pr-4">
                                 <Link
                                   href={`/profile/${friend.id}`}
-                                  className="group flex items-center gap-4 flex-1 min-w-0 py-4 -ml-3 pl-3 pr-2 rounded-xl transition-colors hover:bg-pistachio-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
+                                  className="group flex items-center gap-3 sm:gap-4 flex-1 min-w-0 p-4 pr-2 sm:p-5 sm:pr-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
                                 >
-                                  <Avatar src={friend.photoURL} name={name} size={52} />
+                                  <Avatar src={friend.photoURL} name={name} size={48} />
                                   <span className="flex-1 min-w-0">
                                     <span className="block font-display font-semibold text-xl leading-tight tracking-[-0.015em] text-spruce truncate">
                                       {name}
@@ -968,17 +1006,25 @@ export default function ProfilePage() {
                   {isOwnProfile && outgoingRequests.length > 0 && (
                     <div className="mt-12">
                       <h2 className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] mb-4">Waiting to hear back</h2>
-                      <ul className="border-t border-spruce/15">
+                      <ul className="space-y-3">
                         {outgoingRequests.map(request => (
-                          <li key={request.id} className="flex items-center gap-4 py-4 border-b border-spruce/15">
-                            <Avatar src={request.receiverPhotoURL} name={request.receiverName || 'User'} size={44} />
+                          <li key={request.id} className="flex items-center gap-3 sm:gap-4 rounded-2xl border border-spruce/10 bg-white/40 p-4 sm:p-5">
+                            <span className="relative shrink-0">
+                              <Avatar src={request.receiverPhotoURL} name={request.receiverName || 'User'} size={48} />
+                              <span
+                                className="absolute -bottom-1.5 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-garden text-white ring-2 ring-white"
+                                aria-hidden="true"
+                              >
+                                <FiClock className="h-3 w-3" />
+                              </span>
+                            </span>
                             <div className="flex-1 min-w-0">
                               <p className="font-bold text-spruce truncate">{request.receiverName || 'User'}</p>
                               <p className="text-sm text-moss">Request sent</p>
                             </div>
                             <button
                               onClick={() => cancelFriendRequest(request.id)}
-                              className="shrink-0 text-sm font-bold text-moss hover:text-garden transition-colors px-2 py-1"
+                              className={`shrink-0 ${pillSmall}`}
                             >
                               Cancel
                             </button>
@@ -999,52 +1045,51 @@ export default function ProfilePage() {
           )}
 
           {activeTab === 'categories' && isOwnProfile && (
-            <div className="max-w-2xl">
+            <div>
               <h2 className="font-display font-semibold text-spruce text-3xl tracking-[-0.02em] mb-2">Your categories</h2>
-              <p className="text-moss mb-7">These show up as options when you add or edit a recipe.</p>
-
-              {(profile.customCategories || []).length > 0 ? (
-                <ul className="flex flex-wrap gap-2.5 mb-8">
-                  {(profile.customCategories || []).map(cat => (
-                    <li
-                      key={cat}
-                      className="flex items-center gap-2 rounded-full bg-white border border-spruce/15 pl-4 pr-1.5 py-1.5 font-bold text-spruce"
-                    >
-                      {cat}
-                      <button
-                        onClick={() => setCategoryToRemove(cat)}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-moss hover:text-garden hover:bg-pistachio/50 transition-colors"
-                        aria-label={`Remove ${cat}`}
-                      >
-                        <FiX className="w-4 h-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-spruce mb-8">No custom categories yet. Add your first below.</p>
-              )}
+              <p className="text-moss mb-5">These show up as options when you add or edit a recipe.</p>
 
               <form
                 onSubmit={(e) => { e.preventDefault(); handleAddCategory(); }}
-                className="flex flex-col sm:flex-row gap-3"
+                className="mb-6 rounded-2xl border border-spruce/10 bg-pistachio-soft p-4 sm:p-5"
               >
-                <label htmlFor="new-category" className="sr-only">New category name</label>
-                <input
-                  id="new-category"
-                  type="text"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="Weeknight dinners, Grandma's..."
-                  className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
-                />
-                <button type="submit" className={pillInk} disabled={!newCategory.trim()}>Add category</button>
+                <label htmlFor="new-category" className="block mb-2.5 font-bold text-spruce">Add a category</label>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    id="new-category"
+                    type="text"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    placeholder="Weeknight dinners, Grandma's..."
+                    className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
+                  />
+                  <button type="submit" className={pillInk} disabled={!newCategory.trim()}>Add category</button>
+                </div>
               </form>
+
+              {categoryCards.length > 0 ? (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {categoryCards.map(cat => (
+                    <CategoryCard
+                      key={cat.name}
+                      name={cat.name}
+                      count={cat.count}
+                      photo={cat.photo}
+                      onRemove={() => setCategoryToRemove(cat.name)}
+                      onOpen={canFilterByCategory && cat.count > 0
+                        ? () => { setRecipeSearch(''); setRecipeCats([cat.key]); setActiveTab('recipes'); }
+                        : undefined}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-moss">No categories yet. Add your first one above.</p>
+              )}
             </div>
           )}
 
           {activeTab === 'notifications' && (
-            <div ref={notificationsRef} className="max-w-3xl">
+            <div ref={notificationsRef}>
               <div className="flex items-baseline justify-between gap-4 mb-5">
                 <h2 className="font-display font-semibold text-spruce text-3xl tracking-[-0.02em]">Notifications</h2>
                 {notifications.length > 0 && unreadNotificationCount > 0 && (
@@ -1062,13 +1107,14 @@ export default function ProfilePage() {
                 )}
               </div>
               {notifications.length > 0 ? (
-                <div className="border-t-2 border-spruce">
+                <ul className="space-y-3">
                   {notifications.map(notification => (
                     <NotificationItem
                       key={notification.id}
                       notification={notification}
+                      onSaved={refreshOwnData}
                       onDelete={(id) => {
-                        setNotifications(notifications.filter(n => n.id !== id));
+                        setNotifications(prev => prev.filter(n => n.id !== id));
                         if (!notification.isRead) {
                           // Tell the navbar outside the state updater: updaters run during
                           // render, and the navbar can't be updated while this page renders.
@@ -1079,7 +1125,7 @@ export default function ProfilePage() {
                       }}
                     />
                   ))}
-                </div>
+                </ul>
               ) : (
                 <p className="py-10 border-t-2 border-spruce text-moss">You&apos;re all caught up.</p>
               )}
