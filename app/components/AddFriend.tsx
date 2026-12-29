@@ -84,7 +84,7 @@ export default function AddFriend() {
             onClose={() => setShowUpgradeModal(false)}
             reason="social_features"
         />
-        <div className="rounded-[6px] bg-pistachio-soft border border-spruce/10 p-6 sm:p-8">
+        <div className="rounded-2xl bg-pistachio-soft border border-spruce/10 p-6 sm:p-8">
             <h2 className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em] mb-1">Find a friend</h2>
             <p className="text-sm text-moss mb-5">Search by name or email.</p>
 
@@ -116,16 +116,16 @@ export default function AddFriend() {
                 </div>
             )}
 
-            <ul>
+            <ul className="space-y-2">
                 {isSearching && [...Array(3)].map((_, i) => (
-                    <li key={i} className="flex items-center gap-3 py-3 border-b border-spruce/10 animate-pulse">
+                    <li key={i} className="flex items-center gap-3 rounded-xl bg-white/60 p-3 animate-pulse">
                         <div className="w-10 h-10 bg-spruce/10 rounded-full shrink-0" />
                         <div className="w-32 h-4 bg-spruce/10 rounded-full" />
                     </li>
                 ))}
 
                 {!isSearching && searchResults.map((result) => (
-                    <li key={result.id} className="flex items-center gap-3 py-3 border-b border-spruce/10">
+                    <li key={result.id} className="flex items-center gap-3 rounded-xl border border-spruce/10 bg-white p-3">
                         <div className="w-10 h-10 bg-pistachio/70 rounded-full flex items-center justify-center overflow-hidden shrink-0">
                             {result.photoURL ? (
                                 <Image
