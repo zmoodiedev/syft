@@ -82,7 +82,7 @@ export default function AppWelcome() {
           {...rise(0.35)}
           className="font-display font-semibold text-spruce text-[2.15rem] leading-[1.02] tracking-[-0.03em] text-balance"
         >
-          Your recipes, minus the life story.
+          Your recipes, minus the clutter.
         </motion.h1>
         <motion.p {...rise(0.42)} className="mt-3 text-moss leading-relaxed max-w-sm">
           Save any recipe without the ads and the essay. Cook from a clean page.

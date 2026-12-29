@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 const principles = [
   {
     title: 'Ruthlessly clean',
-    body: 'No ads. No sponsored content. No life story before the recipe. Just the food you came for.',
+    body: 'No ads. No sponsored content. No clutter before the recipe. Just the food you came for.',
   },
   {
     title: 'Private by default',

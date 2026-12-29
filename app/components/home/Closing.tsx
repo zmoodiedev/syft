@@ -2,9 +2,12 @@
 
 import Image from 'next/image';
 import { motion } from 'framer-motion';
+import { useAuth } from '@/app/context/AuthContext';
 import { InkButton } from '@/app/components/editorial/ui';
 
 export default function Closing() {
+  const { user } = useAuth();
+
   return (
     <section className="relative overflow-hidden bg-pistachio-soft">
       <div className="absolute inset-0">
@@ -37,9 +40,11 @@ export default function Closing() {
             Start your cookbook.
           </h2>
           <p className="text-moss text-lg leading-relaxed max-w-sm mx-auto mb-10">
-            Stop losing good dinners to open tabs and screenshots. Your first 15 recipes are on us.
+            Stop losing good dinners to open tabs and screenshots.{!user && ' Your first 15 recipes are on us.'}
           </p>
-          <InkButton href="/signup">Get started free</InkButton>
+          <InkButton href={user ? '/add-recipe' : '/signup'}>
+            {user ? 'Add a recipe' : 'Get started free'}
+          </InkButton>
         </motion.div>
       </div>
     </section>

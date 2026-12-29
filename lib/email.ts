@@ -145,7 +145,7 @@ export function sendVerificationEmail(to: string, link: string, name?: string) {
     heading: first ? `Welcome to Syft, ${first}.` : 'Welcome to Syft.',
     paragraphs: [
       `Confirm ${to} is yours and you're in.`,
-      'Then save your first recipe. Paste a link from any recipe site and Syft keeps the ingredients and steps, minus the life story.',
+      'Then save your first recipe. Paste a link from any recipe site and Syft keeps the ingredients and steps, minus the clutter.',
     ],
     button: { label: 'Confirm my email', href: link },
     footnote: "Didn't sign up? Ignore this and nothing happens.",

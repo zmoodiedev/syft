@@ -66,7 +66,7 @@ function SyftRecipe() {
             </div>
           </div>
 
-          {/* Taped photo, same as the recipe page */}
+
           <div className="hidden @sm:block shrink-0 w-24 @md:w-32 relative rotate-[1.5deg] bg-white p-1.5 rounded-[4px] border border-spruce/10 shadow-[0_20px_40px_-20px_rgba(13,63,47,0.55)]">
             <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 -rotate-2 w-12 h-3 bg-pistachio border border-garden/20 z-10" />
             <div className="aspect-[4/5] rounded-[2px] bg-gradient-to-br from-butter via-pistachio-soft to-garden/30" />
@@ -137,7 +137,7 @@ export default function Declutter() {
 
   useEffect(() => {
     if (!inView) return;
-    const t = setTimeout(() => setClean(true), 4000);
+    const t = setTimeout(() => setClean(true), 1400);
     return () => clearTimeout(t);
   }, [inView]);
 
@@ -156,7 +156,7 @@ export default function Declutter() {
             You came for the recipe.
           </h2>
           <p className="text-lg text-moss leading-relaxed max-w-md mb-4">
-            Not the life story. Not the pop-up, the autoplay video, or the nine ads between you and the flour.
+            Not the blog. Not the pop-up, the autoplay video, or the nine ads between you and the flour.
           </p>
           <p className="text-lg text-moss leading-relaxed max-w-md mb-10">
             Syft reads the page so you don&apos;t have to, and keeps only the part you were looking for.
