@@ -295,6 +295,8 @@ async function services() {
     name, purpose, ok: set, ms: null, error: set ? null : 'Key is not set', keyOnly: true,
   });
 
+  const webPush = !!(env.VAPID_PRIVATE_KEY && env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
+
   return [
     svc('Firestore', firestore, 'Database'),
     svc('Stripe', stripe, 'Payments'),
@@ -302,7 +304,10 @@ async function services() {
     svc('Cloudinary', cloudinary, 'Images'),
     keyOnly('Anthropic', !!env.ANTHROPIC_API_KEY, 'Recipe reading'),
     keyOnly('Resend', !!env.RESEND_API_KEY, 'Email'),
-    keyOnly('Web push', !!(env.VAPID_PRIVATE_KEY && env.NEXT_PUBLIC_VAPID_PUBLIC_KEY), 'Notifications'),
+    // Left off on staging on purpose: it shares the live database, so test pushes would reach real people.
+    env.VERCEL_ENV === 'preview' && !webPush
+      ? { name: 'Web push', purpose: 'Notifications', ok: true, ms: null, error: null, off: true }
+      : keyOnly('Web push', webPush, 'Notifications'),
   ];
 }
 
