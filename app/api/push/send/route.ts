@@ -4,6 +4,7 @@ import { auth, db } from '@/lib/firebase-admin';
 import webpush from 'web-push';
 import { friendShare, pendingRequest, publicIdentity } from '@/lib/relations';
 import { checkRateLimit, notifyLimit } from '@/lib/rate-limit';
+import { sendToApp } from '@/lib/app-push';
 import { FieldValue } from 'firebase-admin/firestore';
 
 // Configure lazily: calling setVapidDetails at module load crashes `next build`
@@ -51,44 +52,35 @@ export async function POST(req: NextRequest) {
   }
   const senderName = (await publicIdentity(caller)).name;
 
-  const userDoc = await db.collection('users').doc(toUserId).get();
-  if (!userDoc.exists) return NextResponse.json({ ok: true });
+  // Both open the notifications tab, where you can accept, save or decline.
+  const url = `/profile/${toUserId}?tab=notifications`;
+  const message = type === 'friend_request'
+    ? { title: 'New friend request', body: `${senderName || 'Someone'} wants to be your friend on Syft.`, url }
+    : { title: 'Recipe shared with you', body: `${senderName || 'A friend'} shared "${recipeName || 'a recipe'}" with you.`, url };
 
-  const userData = userDoc.data()!;
-  if (!userData.pushNotificationsEnabled || !userData.pushSubscription) {
-    return NextResponse.json({ ok: true });
-  }
+  await Promise.all([sendToBrowser(toUserId, message), sendToApp(toUserId, message)]);
+  return NextResponse.json({ ok: true });
+}
+
+/** Web push, for the website installed on a phone or computer. */
+async function sendToBrowser(toUserId: string, message: { title: string; body: string; url: string }) {
+  const userData = (await db.collection('users').doc(toUserId).get()).data();
+  if (!userData?.pushNotificationsEnabled || !userData.pushSubscription) return;
 
   let subscription: webpush.PushSubscription;
   try {
     subscription = JSON.parse(userData.pushSubscription);
   } catch {
-    return NextResponse.json({ ok: true });
+    return;
   }
-
-  const messages: Record<string, { title: string; body: string; url: string }> = {
-    friend_request: {
-      title: 'New friend request',
-      body: `${senderName || 'Someone'} wants to be your friend on Syft.`,
-      url: `/profile/${toUserId}?tab=friends`,
-    },
-    recipe_share: {
-      title: 'Recipe shared with you',
-      body: `${senderName || 'A friend'} shared "${recipeName || 'a recipe'}" with you.`,
-      url: '/recipes',
-    },
-  };
-
-  const payload = messages[type];
-  if (!payload) return NextResponse.json({ error: 'Unknown type' }, { status: 400 });
 
   if (!configureVapid()) {
     console.warn('Push not sent: VAPID keys are not configured in this environment.');
-    return NextResponse.json({ ok: true });
+    return;
   }
 
   try {
-    await webpush.sendNotification(subscription, JSON.stringify(payload));
+    await webpush.sendNotification(subscription, JSON.stringify(message));
   } catch (err: unknown) {
     // Expired or invalid subscription — clean up so we don't keep trying
     const statusCode = (err as { statusCode?: number }).statusCode;
@@ -99,6 +91,4 @@ export async function POST(req: NextRequest) {
       });
     }
   }
-
-  return NextResponse.json({ ok: true });
 }

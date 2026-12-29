@@ -47,6 +47,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(RecipeReaderPlugin.class);
+        registerPlugin(PushPlugin.class);
         super.onCreate(savedInstanceState);
         bypass = getBridge().getConfig().getPluginConfiguration("SyftApp").getString("vercelBypass", null);
         if (bypass != null && bypass.isEmpty()) bypass = null;
@@ -84,7 +85,9 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
+        MessagingService.createChannel(this);
         handleShare(getIntent());
+        handleNotificationTap(getIntent());
     }
 
     @Override
@@ -92,6 +95,19 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleShare(intent);
+        handleNotificationTap(intent);
+    }
+
+    /** Opens the page a tapped notification is about. */
+    private void handleNotificationTap(Intent intent) {
+        if (intent == null) return;
+        String path = intent.getStringExtra(MessagingService.PATH);
+        // Handled once: not again on rotation, or when the app is reopened from Recents.
+        intent.removeExtra(MessagingService.PATH);
+        if (path == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        // Any app can start this activity, so only ever open a page on our own site.
+        if (!path.startsWith("/") || path.startsWith("//") || path.contains("\\")) return;
+        go(origin() + path);
     }
 
     /** "Share > Save to Syft" from another app. */

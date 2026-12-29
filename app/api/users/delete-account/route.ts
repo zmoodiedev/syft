@@ -3,6 +3,8 @@ import { v2 as cloudinary } from 'cloudinary';
 import { auth, db } from '@/lib/firebase-admin';
 import { stripe } from '@/lib/stripe';
 import { logEvent } from '@/lib/analytics-server';
+import { removeAllDevices } from '@/lib/app-push';
+import { reportError } from '@/lib/error-log';
 import { deleteSharesForRecipes, deleteSharesForUser } from '@/lib/sharedRecipe';
 
 export const runtime = 'nodejs';
@@ -143,6 +145,13 @@ export async function DELETE(request: Request) {
       }
     } catch (err) {
       console.error('Error deleting notifications during account deletion:', err);
+    }
+
+    try {
+      // Forget their phones
+      await removeAllDevices(userId);
+    } catch (err) {
+      await reportError('api/users/delete-account', err);
     }
 
     try {
