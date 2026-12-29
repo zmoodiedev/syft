@@ -48,7 +48,11 @@ export default function ContactPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), email: email.trim(), message: `Topic: ${current.label}\n\n${message.trim()}` }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error ?? 'That didn’t send. The problem is on our end, so please try again later.');
+        return;
+      }
       setSentTo(email.trim());
       setMessage('');
     } catch {
