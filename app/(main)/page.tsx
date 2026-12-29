@@ -1,6 +1,5 @@
 import { Metadata } from 'next';
 import HomeMotion from '@/app/components/home/HomeMotion';
-import HomeRedirect from '@/app/components/HomeRedirect';
 import HomeHero from '@/app/components/home/HomeHero';
 import Declutter from '@/app/components/home/Declutter';
 import Contents from '@/app/components/home/Contents';
@@ -17,7 +16,6 @@ export default function Home() {
   return (
     <HomeMotion>
       <div className="home-wrap">
-        <HomeRedirect />
         <HomeHero />
         <Declutter />
         <Contents />

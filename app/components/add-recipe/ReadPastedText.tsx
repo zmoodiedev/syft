@@ -75,7 +75,7 @@ export default function ReadPastedText({
           type="button"
           onClick={read}
           disabled={reading || !text.trim()}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
           {reading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
           {reading ? 'Reading...' : 'Pull out the recipe'}

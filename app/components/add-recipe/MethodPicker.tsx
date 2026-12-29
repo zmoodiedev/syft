@@ -4,10 +4,10 @@ import { FiLink, FiCamera, FiClipboard, FiEdit3 } from 'react-icons/fi';
 import { MethodId } from '@/app/components/add-recipe/shared';
 
 const METHODS: { id: MethodId; icon: React.ElementType; title: string; note: string }[] = [
+  { id: 'manual', icon: FiEdit3,     title: 'Type it in',     note: 'Start from a blank page' },
   { id: 'link',   icon: FiLink,      title: 'Import a link',  note: 'From any recipe site' },
   { id: 'photo',  icon: FiCamera,    title: 'Scan a photo',   note: 'A card, page or screenshot' },
   { id: 'paste',  icon: FiClipboard, title: 'Paste the text', note: 'From a note or caption' },
-  { id: 'manual', icon: FiEdit3,     title: 'Type it in',     note: 'Start from a blank page' },
 ];
 
 /**
@@ -30,7 +30,7 @@ export default function MethodPicker({ method, onChoose }: { method: MethodId; o
             onClick={() => onChoose(m.id)}
             className={`group text-left rounded-2xl border-2 px-3.5 py-4 sm:p-5 flex flex-col items-start transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${
               active
-                ? 'bg-white border-spruce shadow-[0_18px_40px_-24px_rgba(13,63,47,0.5)]'
+                ? 'bg-white border-spruce shadow-[0_18px_40px_-24px_rgba(var(--shadow-rgb),0.5)]'
                 : 'border-spruce/10 hover:border-spruce/30 hover:bg-white/60'
             }`}
           >

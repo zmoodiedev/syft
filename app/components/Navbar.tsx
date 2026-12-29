@@ -201,7 +201,7 @@ export default function Navbar() {
                     <button
                         onClick={handleAddRecipe}
                         aria-current={pathname === '/add-recipe' ? 'page' : undefined}
-                        className="hidden md:inline-flex group items-center gap-2.5 rounded-full bg-garden text-white pl-1.5 pr-5 py-1.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(13,63,47,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+                        className="hidden md:inline-flex group items-center gap-2.5 rounded-full bg-garden text-white pl-1.5 pr-5 py-1.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(var(--shadow-rgb),0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                         data-extension-ignore="true"
                     >
                         <span className="w-7 h-7 rounded-full bg-garden text-white flex items-center justify-center transition-transform duration-300 group-hover:rotate-90">
@@ -247,7 +247,7 @@ export default function Navbar() {
                                     transition={{ duration: 0.18, ease: 'easeOut' }}
                                     data-extension-ignore="true"
                                 >
-                                    <div role="menu" className="paper-grain bg-mint rounded-2xl border border-spruce/10 shadow-[0_24px_48px_-20px_rgba(13,63,47,0.35)] p-2">
+                                    <div role="menu" className="paper-grain bg-mint rounded-2xl border border-spruce/10 shadow-[0_24px_48px_-20px_rgba(var(--shadow-rgb),0.35)] p-2">
                                         <div className="px-4 pt-3 pb-4 mb-1 border-b border-spruce/10">
                                             <p className="font-display text-lg font-semibold text-spruce leading-tight truncate">{displayName}</p>
                                             {userProfile?.displayName && user.email && (
@@ -368,7 +368,7 @@ export default function Navbar() {
                     </Link>
                     <Link
                         href="/signup"
-                        className="inline-flex items-center rounded-full bg-garden text-white px-5 py-2.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(13,63,47,0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+                        className="inline-flex items-center rounded-full bg-garden text-white px-5 py-2.5 text-sm font-bold shadow-[0_10px_24px_-12px_rgba(var(--shadow-rgb),0.6)] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
                     >
                         Sign up
                     </Link>

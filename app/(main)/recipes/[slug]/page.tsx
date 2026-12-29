@@ -76,7 +76,7 @@ const SCALES = [0.5, 1, 2, 3] as const;
 const scaleLabel = (f: number) => (f === 0.5 ? '½×' : `${f}×`);
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillOutline =
   'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-4 sm:px-5 py-2 font-bold transition-colors hover:border-spruce/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
@@ -652,7 +652,7 @@ export default function RecipeDetail() {
                   transition={{ duration: 0.7, delay: 0.1 }}
                   className="lg:col-span-5 relative order-first lg:order-none max-w-md lg:max-w-none"
                 >
-                  <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-spruce/10 shadow-[0_40px_80px_-36px_rgba(13,63,47,0.55)]">
+                  <div className="relative rotate-[1.5deg] bg-white p-2.5 sm:p-3 rounded-[6px] border border-spruce/10 shadow-[0_40px_80px_-36px_rgba(var(--shadow-rgb),0.55)]">
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-pistachio border border-garden/20 z-10" aria-hidden="true" />
                     <div className="relative aspect-[4/3] lg:aspect-[4/5] overflow-hidden rounded-[3px] bg-pistachio-soft">
                       {failedImage === recipe.imageUrl ? (

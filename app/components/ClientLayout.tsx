@@ -40,7 +40,7 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
           style: {
             background: '#FFFFFF',
             color: 'var(--color-spruce)',
-            boxShadow: '0 8px 24px rgba(13,63,47, 0.12)',
+            boxShadow: '0 8px 24px rgba(var(--shadow-rgb), 0.12)',
             padding: '12px 16px',
             borderRadius: '14px',
             fontSize: '14px',

@@ -47,7 +47,7 @@ export default function AppWelcome() {
           transition={{ duration: 0.6, delay: 0.15, ease }}
           className="absolute inset-x-0 top-0 h-[42%] z-10 flex items-center justify-center pt-2"
         >
-          <Logo className="h-[min(112px,72%)] w-auto text-white" accent="lemon" />
+          <Logo className="h-[min(112px,72%)] w-auto" variant="reversed" />
         </motion.div>
 
         {/* Lemon sun the dogs sit in front of */}
@@ -82,7 +82,7 @@ export default function AppWelcome() {
           {...rise(0.35)}
           className="font-display font-semibold text-spruce text-[2.15rem] leading-[1.02] tracking-[-0.03em] text-balance"
         >
-          Your recipes, minus the life story.
+          Your recipes, minus the clutter.
         </motion.h1>
         <motion.p {...rise(0.42)} className="mt-3 text-moss leading-relaxed max-w-sm">
           Save any recipe without the ads and the essay. Cook from a clean page.
@@ -91,7 +91,7 @@ export default function AppWelcome() {
         <motion.div {...rise(0.5)} className="mt-6 flex flex-col gap-2 max-w-sm">
           <Link
             href="/signup"
-            className="flex items-center justify-between rounded-full bg-garden text-white pl-7 pr-2 py-2 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spruce"
+            className="flex items-center justify-between rounded-full bg-garden text-white pl-7 pr-2 py-2 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spruce"
           >
             Create an account
             <span className="w-11 h-11 rounded-full bg-lemon text-spruce flex items-center justify-center">

@@ -50,7 +50,7 @@ function formatDate(raw: DateLike): string | null {
 }
 
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillOutline =
   'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2.5 font-bold transition-colors hover:border-spruce/50 disabled:opacity-50';
 

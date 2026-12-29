@@ -25,7 +25,7 @@ export default function LapsedBanner({ lockedCount, onReactivateClick }: LapsedB
       </div>
       <button
         onClick={onReactivateClick}
-        className="shrink-0 self-start sm:self-auto rounded-full bg-garden text-white px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 hover:-translate-y-0.5"
+        className="shrink-0 self-start sm:self-auto rounded-full bg-garden text-white px-5 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 hover:-translate-y-0.5"
       >
         Reactivate Pro
       </button>

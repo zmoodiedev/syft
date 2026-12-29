@@ -213,7 +213,7 @@ export default function ContactPage() {
               className="hidden lg:block mt-14 relative w-72 -rotate-2"
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 rotate-3 w-20 h-6 bg-pistachio border border-garden/20 z-10" aria-hidden="true" />
-              <div className="bg-white p-2.5 rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-30px_rgba(13,63,47,0.5)]">
+              <div className="bg-white p-2.5 rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-30px_rgba(var(--shadow-rgb),0.5)]">
                 <Image
                   src="/images/branding/ollie_arthur.png"
                   alt="Ollie and Arthur, the Syft corgis"

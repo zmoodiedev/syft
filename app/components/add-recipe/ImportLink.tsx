@@ -111,7 +111,7 @@ export default function ImportLink({
     <div className="max-w-3xl">
       {(loading || waiting) && <ReadingRecipe host={url || initialUrl ? hostOf(url || initialUrl || '') : undefined} />}
       <PanelIntro title="Import a link.">
-        Paste the address of any recipe page. We&apos;ll pull out the ingredients and steps and leave the life story behind.
+        Paste the address of any recipe page. We&apos;ll pull out the ingredients and steps and leave the clutter behind.
       </PanelIntro>
 
       {error && (
@@ -152,7 +152,7 @@ export default function ImportLink({
         <button
           type="submit"
           disabled={loading || !url.trim()}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
         >
           {loading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
           {loading ? 'Importing...' : 'Import'}
@@ -178,12 +178,12 @@ export default function ImportLink({
           <p className="mt-5 text-sm text-moss" aria-live="polite">
             {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
               <>
-                Works with most recipe sites and TikTok. Even quicker: on the recipe page in Chrome, tap{' '}
+                Works with most recipe sites and TikTok (as long as the recipe is in the description). Even quicker: on the recipe page in Chrome, tap{' '}
                 <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.
               </>
             ) : (
               <>
-                Works with most recipe sites and TikTok. You can tidy anything up before saving.
+                Works with most recipe sites and TikTok (as long as the recipe is in the description). You can tidy anything up before saving.
                 <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
               </>
             )}

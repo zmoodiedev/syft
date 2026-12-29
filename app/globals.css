@@ -63,26 +63,33 @@
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
 
-  --color-background: #F4FAEE;
-  --color-foreground: #0D3F2F;
-
-  /* Brand palette (2026 refresh) */
-  --color-garden: #0F6B48;     /* primary: buttons, links, the logo */
-  --color-spruce: #0D3F2F;     /* headings, dark text, dark sections */
-  --color-lemon: #FFD84A;      /* highlights and accents */
-  --color-butter: #FFEFA3;     /* warm section backgrounds */
-  --color-pistachio: #D0EDB4;  /* soft green backgrounds, chips */
-  --color-pistachio-soft: #ECF8E1; /* Pistachio at 40% on white, but solid: panels, banners */
-
-  /* Supporting colours, sampled from the brand sheet */
-  --color-moss: #435D52;       /* body text */
-  --color-mint: #F4FAEE;       /* page background */
-  --color-paprika: #E35910;    /* the logo's orange; warnings and errors */
-  --color-paprika-deep: #B5440A; /* Paprika dark enough for small text: error messages */
-
   --font-display: var(--font-baloo_2);
   --font-body: var(--font-jakarta);
+}
 
+@theme static {
+  --color-background: #F7F3E9;
+  --color-foreground: #25332E;
+
+  /* Brand palette: Herb & Stone. The names describe roles and predate it, so "lemon" is now
+     copper, "pistachio" sage and "mint" cream. */
+  --color-garden: #28483E;     /* primary: buttons, links, the logo */
+  --color-spruce: #25332E;     /* headings, dark text, dark sections */
+  --color-lemon: #C88B4D;      /* highlights and accents */
+  --color-butter: #EBD5BA;     /* warm section backgrounds */
+  --color-pistachio: #A8B49A;  /* soft green backgrounds, chips */
+  --color-pistachio-soft: #E6E8DB; /* pale sage, solid: panels, banners */
+
+  /* Supporting colours */
+  --color-moss: #35463E;       /* body text */
+  --color-mint: #F7F3E9;       /* page background */
+  --color-paprika: #C2412D;    /* warnings and errors */
+  --color-paprika-deep: #A03222; /* Paprika dark enough for small text: error messages */
+}
+
+/* Spruce as r,g,b, for tinted shadows: rgba(var(--shadow-rgb),0.5) */
+:root {
+  --shadow-rgb: 37,51,46;
 }
 
 @layer components {

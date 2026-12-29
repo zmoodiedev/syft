@@ -42,7 +42,7 @@ export default function HomeHero() {
               </motion.span>
             </span>
             <br />
-            life story.
+            clutter.
           </motion.h1>
 
           <motion.p {...rise(0.2)} className="text-lg lg:text-xl text-moss max-w-[30rem] leading-relaxed mb-11">
@@ -53,11 +53,13 @@ export default function HomeHero() {
             <InkButton href={user ? '/add-recipe' : '/login'}>
               {user ? 'Add a recipe' : 'Start your cookbook'}
             </InkButton>
-            <p className="text-sm text-moss leading-snug">
-              Free for your first 15 recipes.
-              <br />
-              No card needed.
-            </p>
+            {!user && (
+              <p className="text-sm text-moss leading-snug">
+                Free for your first 15 recipes.
+                <br />
+                No card needed.
+              </p>
+            )}
           </motion.div>
 
           {canInstall && (

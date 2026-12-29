@@ -36,7 +36,7 @@ export default function AppTabBar({ uid, activityCount }: { uid: string; activit
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-0 inset-x-0 z-[90] bg-white border-t border-spruce/10 shadow-[0_-12px_30px_-22px_rgba(13,63,47,0.45)] pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 inset-x-0 z-[90] bg-white border-t border-spruce/10 shadow-[0_-12px_30px_-22px_rgba(var(--shadow-rgb),0.45)] pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="grid grid-cols-5 h-16 max-w-lg mx-auto">
         {tabs.map(({ key, label, href, icon: Icon, badge }) => {
@@ -50,7 +50,7 @@ export default function AppTabBar({ uid, activityCount }: { uid: string; activit
                   aria-current={active ? 'page' : undefined}
                   className="-mt-5 flex flex-col items-center gap-2"
                 >
-                  <span className="w-14 h-14 rounded-full bg-garden text-white flex items-center justify-center ring-4 ring-white shadow-[0_10px_20px_-8px_rgba(13,63,47,0.6)]">
+                  <span className="w-14 h-14 rounded-full bg-garden text-white flex items-center justify-center ring-4 ring-white shadow-[0_10px_20px_-8px_rgba(var(--shadow-rgb),0.6)]">
                     <Icon className="w-6 h-6" strokeWidth={2.5} aria-hidden="true" />
                   </span>
                   <span className={`text-[0.7rem] font-bold leading-none ${active ? 'text-garden' : 'text-moss'}`}>{label}</span>

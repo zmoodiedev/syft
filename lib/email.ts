@@ -8,11 +8,11 @@ const FROM = 'Syft <noreply@syft.cooking>';
 
 // Email clients ignore CSS variables and web fonts, so the palette is spelled out here.
 const C = {
-  spruce: '#0D3F2F',
-  moss: '#435D52',
-  garden: '#0F6B48',
-  mint: '#F4FAEE',
-  line: '#D9E3D0',
+  spruce: '#25332E',
+  moss: '#35463E',
+  garden: '#28483E',
+  mint: '#F7F3E9',
+  line: '#DFDBCB',
 };
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "'Nunito', 'Segoe UI', Helvetica, Arial, sans-serif";
@@ -145,7 +145,7 @@ export function sendVerificationEmail(to: string, link: string, name?: string) {
     heading: first ? `Welcome to Syft, ${first}.` : 'Welcome to Syft.',
     paragraphs: [
       `Confirm ${to} is yours and you're in.`,
-      'Then save your first recipe. Paste a link from any recipe site and Syft keeps the ingredients and steps, minus the life story.',
+      'Then save your first recipe. Paste a link from any recipe site and Syft keeps the ingredients and steps, minus the clutter.',
     ],
     button: { label: 'Confirm my email', href: link },
     footnote: "Didn't sign up? Ignore this and nothing happens.",

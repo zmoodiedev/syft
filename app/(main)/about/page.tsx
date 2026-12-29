@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 const principles = [
   {
     title: 'Ruthlessly clean',
-    body: 'No ads. No sponsored content. No life story before the recipe. Just the food you came for.',
+    body: 'No ads. No sponsored content. No clutter before the recipe. Just the food you came for.',
   },
   {
     title: 'Private by default',
@@ -120,7 +120,7 @@ export default function WhoWeAre() {
             width={776}
             height={903}
             sizes="160px"
-            className="w-32 sm:w-40 h-auto shrink-0 drop-shadow-[0_14px_16px_rgba(13,63,47,0.2)]"
+            className="w-32 sm:w-40 h-auto shrink-0 drop-shadow-[0_14px_16px_rgba(var(--shadow-rgb),0.2)]"
           />
           <div className="text-center sm:text-left pb-2">
             <p className="font-display text-2xl lg:text-3xl font-semibold text-spruce leading-snug mb-4 max-w-xl text-balance">

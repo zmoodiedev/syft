@@ -61,7 +61,7 @@ export default function SaveToSyftPage() {
               href="#"
               draggable
               onClick={e => { e.preventDefault(); setHint('Drag it onto your bookmarks bar. Clicking it here won’t do anything.'); }}
-              className="inline-flex cursor-grab items-center gap-2 rounded-full bg-garden text-white px-7 py-3.5 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] active:cursor-grabbing"
+              className="inline-flex cursor-grab items-center gap-2 rounded-full bg-garden text-white px-7 py-3.5 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] active:cursor-grabbing"
             >
               <FiBookmark className="w-5 h-5" aria-hidden="true" />
               Save to Syft
@@ -82,7 +82,7 @@ export default function SaveToSyftPage() {
           </p>
           <p className="mt-3 text-moss leading-relaxed">
             Nothing is saved until you check it and hit save. On your phone, use{' '}
-            <Link href="/add-recipe" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Import a link</Link>{' '}
+            <Link href="/add-recipe?method=link" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Import a link</Link>{' '}
             instead. If a site won&rsquo;t let us in, you can paste the recipe there.
           </p>
         </motion.section>

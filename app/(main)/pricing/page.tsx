@@ -231,7 +231,7 @@ function PricingPageContent() {
                   disabled={isButtonDisabled(plan.id)}
                   className={`justify-self-start md:justify-self-end md:w-44 rounded-full px-6 py-3 text-sm font-bold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed enabled:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden ${
                     featured
-                      ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)]'
+                      ? 'bg-garden text-white shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)]'
                       : 'border-2 border-spruce/20 text-spruce enabled:hover:border-spruce'
                   }`}
                 >

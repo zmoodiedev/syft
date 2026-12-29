@@ -25,7 +25,7 @@ export default function Header() {
         return (
             <header className={shell}>
                 <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
-                    <div className="h-[52px] sm:h-[60px] aspect-[1301/957]" />
+                    <div className="h-[44px] sm:h-[52px] aspect-[1021/472]" />
                     <div className="h-[40px] w-[100px]" />
                 </div>
             </header>
@@ -36,7 +36,7 @@ export default function Header() {
         <header className={shell}>
             <div className="container mx-auto max-w-7xl px-2 flex flex-row items-center h-full gap-8">
                 <Link href="/" aria-label="Syft home" className="shrink-0 transition-opacity hover:opacity-80">
-                    <Logo className="h-[52px] sm:h-[60px] w-auto text-garden" />
+                    <Logo className="h-[44px] sm:h-[52px] w-auto" />
                 </Link>
 
                 <Navbar />

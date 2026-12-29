@@ -107,7 +107,7 @@ export default function Footer() {
       <div className="relative border-t border-white/15">
         <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-white/45">
           <Link href="/" aria-label="Syft home" className="text-white hover:opacity-80 transition-opacity">
-            <Logo className="h-9 w-auto" accent="lemon" />
+            <Logo className="h-9 w-auto" variant="reversed" />
           </Link>
           <span>© {new Date().getFullYear()} Syft</span>
         </div>

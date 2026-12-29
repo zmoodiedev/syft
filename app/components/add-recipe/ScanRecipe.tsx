@@ -129,7 +129,7 @@ export default function ScanRecipe({
       {phase === 'reading' ? (
         <div className="relative overflow-hidden rounded-3xl border border-spruce/10 bg-white p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6" role="status" aria-live="polite">
           {preview && (
-            <div className="relative w-40 h-48 shrink-0 rounded-xl overflow-hidden bg-pistachio-soft -rotate-2 shadow-[0_18px_40px_-20px_rgba(13,63,47,0.5)]">
+            <div className="relative w-40 h-48 shrink-0 rounded-xl overflow-hidden bg-pistachio-soft -rotate-2 shadow-[0_18px_40px_-20px_rgba(var(--shadow-rgb),0.5)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={preview} alt="" className="w-full h-full object-cover" />
               <span className="absolute inset-x-0 h-10 bg-gradient-to-b from-transparent via-garden/35 to-transparent top-0 motion-safe:animate-[scanline_1.8s_ease-in-out_infinite]" aria-hidden="true" />
@@ -158,7 +158,7 @@ export default function ScanRecipe({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-transform hover:-translate-y-0.5"
             >
               <FiImage className="w-4 h-4" aria-hidden="true" />
               Choose a photo

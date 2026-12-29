@@ -41,8 +41,8 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
     ],
     apple: '/apple-touch-icon.png',
   },
@@ -95,7 +95,7 @@ export default function RootLayout({
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="theme-color" content="#F4FAEE" />
+        <meta name="theme-color" content="#F7F3E9" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <Script
           src="https://kit.fontawesome.com/843ef57212.js"

@@ -193,7 +193,7 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
           <button
             onClick={handleUpgrade}
             disabled={loading}
-            className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(13,63,47,0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+            className="mt-5 w-full inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white py-3.5 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
           >
             {loading ? <><Spinner /> Opening checkout...</> : `Go Pro, ${cycle}`}
           </button>
