@@ -43,28 +43,27 @@ const COPY: Record<UpgradeReason, { title: string; body: string }> = {
   },
 };
 
-// Inside the Android app there's no checkout (Play only allows Play billing), so say what the
-// limit is and leave it there.
+// The Android app can say Pro is on our website, but can't link to it (see useInApp).
 const APP_COPY: Record<UpgradeReason, { title: string; body: string }> = {
   recipe_limit: {
     title: 'Your cookbook is full.',
-    body: 'A free account holds 15 recipes. Delete one to make room for a new one.',
+    body: 'A free account holds 15 recipes. Pro has no limit, and you can get it on the Syft website.',
   },
   social_features: {
     title: 'Friends are on Pro.',
-    body: 'Friends and their cookbooks are part of Syft Pro, which isn’t available in the app.',
+    body: 'Add friends, see their cookbooks and send each other recipes. You can get Pro on the Syft website.',
   },
   recipe_sharing: {
     title: 'Sharing is on Pro.',
-    body: 'Sending recipes and share links are part of Syft Pro, which isn’t available in the app.',
+    body: 'Send recipes to friends, or share a link anyone can open. You can get Pro on the Syft website.',
   },
   reactivate: {
     title: 'Pro has ended.',
-    body: 'Recipes past the first 15 are read-only for now. Everything is still there.',
+    body: 'Recipes past the first 15 are read-only for now. You can restart Pro on the Syft website.',
   },
   upgrade: {
     title: 'Syft Pro.',
-    body: 'Syft Pro isn’t available in the app.',
+    body: 'Unlimited recipes, friends and sharing. You can get it on the Syft website.',
   },
 };
 
