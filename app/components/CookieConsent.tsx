@@ -3,12 +3,17 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { COOKIE_CONSENT_EVENT, CookieChoice, getCookieChoice, setCookieChoice } from '@/app/lib/consent';
-
-
+import { useInApp } from '@/app/hooks/useInApp';
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
+  const inApp = useInApp();
+  // It would cover both buttons on the app's start screen, so it waits for the next one.
+  // Analytics stays off until there's an answer either way.
+  const onStartScreen = inApp && (pathname === '/' || pathname === '/welcome');
 
   useEffect(() => {
     const sync = () => setVisible(!getCookieChoice());
@@ -25,7 +30,7 @@ export default function CookieConsent() {
 
   return (
     <AnimatePresence>
-      {visible && (
+      {visible && !onStartScreen && (
         <motion.section
           aria-label="Cookies"
           initial={{ opacity: 0, y: 16 }}

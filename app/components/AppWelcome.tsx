@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
 import Logo from '@/app/components/Logo';
 import { ArrowIcon } from '@/app/components/editorial/ui';
+import { BANANA_BREAD, Brushed, RecipePaper } from '@/app/components/editorial/paper';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const rise = (delay: number) => ({
@@ -18,8 +19,8 @@ const rise = (delay: number) => ({
 
 /**
  * What the app opens to instead of the website's home page. Signed in, it goes straight to
- * the cookbook. Signed out: a Garden cover with Ollie and Arthur (it picks up from the Garden
- * launch screen), then the pitch and two ways in.
+ * the cookbook. Signed out: the home page's hero in one screen, framed in cream because the
+ * phone's status and navigation bars are cream too, then the two ways in.
  */
 export default function AppWelcome() {
   const { user } = useAuth();
@@ -32,80 +33,64 @@ export default function AppWelcome() {
   if (user) return null;
 
   return (
-    <main className="min-h-[100dvh] bg-mint flex flex-col pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-      {/* Cover */}
-      <motion.section
-        initial={{ opacity: 0, scale: 1.03 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6, ease }}
-        className="relative mx-3 flex-1 min-h-[15rem] rounded-[2rem] bg-garden overflow-hidden"
-      >
-        {/* The logo sits centred in the green above the sun, sized to that space */}
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15, ease }}
-          className="absolute inset-x-0 top-0 h-[42%] z-10 flex items-center justify-center pt-2"
-        >
-          <Logo className="h-[min(112px,72%)] w-auto" variant="reversed" />
+    <main className="h-[100dvh] min-h-[32rem] bg-mint flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <section className="paper-grain mx-3 flex-1 min-h-0 flex flex-col rounded-[2rem] bg-pistachio overflow-hidden px-6 pt-[clamp(1rem,3dvh,1.75rem)]">
+        <motion.div {...rise(0)}>
+          <Logo className="h-[clamp(2.5rem,7dvh,3.5rem)] w-auto" />
         </motion.div>
 
-        {/* Lemon sun the dogs sit in front of */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.1, ease }}
-          className="absolute left-1/2 -translate-x-1/2 bottom-[-34%] h-[92%] aspect-square rounded-full bg-lemon"
-          aria-hidden="true"
-        />
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.25, ease }}
-          className="absolute inset-x-0 bottom-0 flex justify-center px-6"
-        >
-          <Image
-            src="/images/branding/ollie_arthur.png"
-            alt="Ollie and Arthur, the Syft corgis"
-            width={1006}
-            height={728}
-            priority
-            sizes="(max-width: 640px) 90vw, 420px"
-            className="w-full max-w-[24rem] max-h-[min(30dvh,82%)] object-contain object-bottom"
-          />
-        </motion.div>
-      </motion.section>
-
-      {/* Pitch and ways in */}
-      <div className="px-6 pt-6">
         <motion.h1
-          {...rise(0.35)}
-          className="font-display font-semibold text-spruce text-[2.15rem] leading-[1.02] tracking-[-0.03em] text-balance"
+          {...rise(0.1)}
+          className="mt-[clamp(0.75rem,3dvh,1.75rem)] font-display font-semibold text-spruce text-[clamp(2.1rem,min(12.5vw,6.6dvh),4rem)] leading-[0.95] tracking-[-0.035em]"
         >
-          Your recipes, minus the clutter.
+          Your recipes,
+          <br />
+          <Brushed><em className="font-normal">minus the</em></Brushed>
+          <br />
+          clutter.
         </motion.h1>
-        <motion.p {...rise(0.42)} className="mt-3 text-moss leading-relaxed max-w-sm">
-          Save any recipe without the ads and the essay. Cook from a clean page.
-        </motion.p>
 
-        <motion.div {...rise(0.5)} className="mt-6 flex flex-col gap-2 max-w-sm">
-          <Link
-            href="/signup"
-            className="flex items-center justify-between rounded-full bg-garden text-white pl-7 pr-2 py-2 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spruce"
+        {/* The recipe page runs off the bottom of the panel, with the corgis sat in front */}
+        <div className="relative flex-1 min-h-0 mt-[clamp(1.25rem,4dvh,2.25rem)]">
+          <div className="absolute top-0 left-1/2 w-[23rem] -translate-x-1/2 scale-[0.72] origin-top">
+            <RecipePaper recipe={BANANA_BREAD} />
+          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.45, ease }}
+            className="absolute inset-x-0 bottom-0 z-10 h-[54%] flex justify-center"
           >
-            Create an account
-            <span className="w-11 h-11 rounded-full bg-lemon text-spruce flex items-center justify-center">
-              <ArrowIcon className="w-5 h-5" />
-            </span>
-          </Link>
-          <Link
-            href="/login"
-            className="flex items-center justify-center rounded-full py-3.5 font-bold text-spruce focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spruce"
-          >
-            I already have an account
-          </Link>
-        </motion.div>
-      </div>
+            <Image
+              src="/images/branding/ollie_arthur.png"
+              alt="Ollie and Arthur, the Syft corgis"
+              width={1006}
+              height={728}
+              priority
+              sizes="(max-width: 640px) 80vw, 420px"
+              className="h-full w-auto object-contain object-bottom drop-shadow-[0_14px_16px_rgba(var(--shadow-rgb),0.25)]"
+            />
+          </motion.div>
+        </div>
+      </section>
+
+      <motion.div {...rise(0.3)} className="w-full max-w-md mx-auto px-6 pt-5 flex flex-col">
+        <Link
+          href="/signup"
+          className="flex items-center justify-between rounded-full bg-garden text-white pl-7 pr-2 py-2 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+        >
+          Start your cookbook
+          <span className="w-11 h-11 rounded-full bg-lemon text-spruce flex items-center justify-center">
+            <ArrowIcon className="w-5 h-5" />
+          </span>
+        </Link>
+        <Link
+          href="/login"
+          className="mt-1 flex items-center justify-center rounded-full py-3 font-bold text-spruce focus-visible:outline-2 focus-visible:outline-garden"
+        >
+          I already have an account
+        </Link>
+      </motion.div>
     </main>
   );
 }

@@ -2,92 +2,13 @@
 
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-
-const ingredients = [
-  ['115 g', 'butter, browned'],
-  ['3', 'very ripe bananas'],
-  ['150 g', 'brown sugar'],
-  ['2', 'eggs'],
-  ['1 tsp', 'vanilla'],
-  ['190 g', 'flour'],
-  ['1 tsp', 'baking soda'],
-];
-
-const steps = [
-  'Brown the butter until it smells nutty. Let it cool a little.',
-  'Mash the bananas. Whisk in the butter, sugar, eggs and vanilla.',
-  'Fold in the flour and soda. Stop as soon as it comes together.',
-  'Bake at 175°C for 55 to 60 minutes.',
-];
+import { BANANA_BREAD, RecipePaper } from '@/app/components/editorial/paper';
 
 /** The hero's signature piece: a clean recipe page, the way Syft saves it. */
 export default function RecipeSpecimen() {
   return (
     <div className="relative mx-auto w-full max-w-[540px] lg:ml-auto lg:mr-0">
-
-
-      {/* Paper stack behind */}
-      <motion.div
-        initial={{ opacity: 0, rotate: 0 }}
-        animate={{ opacity: 1, rotate: -4 }}
-        transition={{ duration: 0.8, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute inset-0 bg-lemon rounded-[6px] border border-spruce/10 shadow-sm"
-        aria-hidden="true"
-      />
-      <motion.div
-        initial={{ opacity: 0, rotate: 0 }}
-        animate={{ opacity: 1, rotate: 2.5 }}
-        transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-garden)_30%,var(--color-pistachio))] rounded-[6px] border border-spruce/10"
-        aria-hidden="true"
-      />
-
-      {/* The page */}
-      <motion.article
-        initial={{ opacity: 0, y: 30, rotate: 0 }}
-        animate={{ opacity: 1, y: 0, rotate: -0.75 }}
-        transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        className="relative bg-white rounded-[6px] border border-spruce/10 shadow-[0_30px_60px_-25px_rgba(var(--shadow-rgb),0.35)] px-7 py-8 sm:px-10 sm:py-10"
-        aria-label="Example of a recipe saved in Syft"
-      >
-        <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-spruce mb-5">
-          Brown Butter<br />Banana Bread
-        </h3>
-
-        <dl className="grid grid-cols-3 border-y border-spruce/10 divide-x divide-spruce/10 mb-7 text-center">
-          {[['Prep', '15 min'], ['Bake', '1 hr'], ['Serves', '8']].map(([k, v]) => (
-            <div key={k} className="py-3">
-              <dt className="text-xs font-semibold text-moss/80">{k}</dt>
-              <dd className="font-display text-lg text-spruce">{v}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="grid sm:grid-cols-[0.9fr_1.1fr] gap-7 sm:gap-8">
-          <div>
-            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Ingredients</h4>
-            <ul className="space-y-1.5 text-sm text-spruce">
-              {ingredients.map(([qty, item]) => (
-                <li key={item} className="flex gap-2 border-b border-dotted border-spruce/15 pb-1.5">
-                  <span className="w-12 shrink-0 font-bold tabular-nums">{qty}</span>
-                  <span className="text-moss">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="hidden sm:block">
-            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Method</h4>
-            <ol className="space-y-3 text-sm text-moss leading-snug">
-              {steps.map((step, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="font-display italic text-xl leading-none text-spruce/40 w-4 shrink-0">{i + 1}</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-
+      <RecipePaper recipe={BANANA_BREAD} label="Example of a recipe saved in Syft">
         <div className="mt-8 flex justify-start sm:justify-end pr-20 sm:pr-0">
           <span className="inline-flex items-center gap-2 rounded-full border border-garden/15 bg-pistachio/70 px-3.5 py-1.5 text-xs font-bold text-spruce">
             <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true">
@@ -97,7 +18,7 @@ export default function RecipeSpecimen() {
             Screen stays on while you cook
           </span>
         </div>
-      </motion.article>
+      </RecipePaper>
 
       {/* Ollie, sitting by the page */}
       <motion.div
