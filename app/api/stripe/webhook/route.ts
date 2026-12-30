@@ -5,6 +5,7 @@ import { db } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logEvent } from '@/lib/analytics-server';
 import { reportError } from '@/lib/error-log';
+import { publicIdentity } from '@/lib/relations';
 
 // Raw body required for Stripe signature verification
 export const runtime = 'nodejs';
@@ -29,10 +30,11 @@ async function lockOverflowRecipes(userId: string) {
 }
 
 /**
- * Auto-accept any friend requests that were blocked because the receiver was
- * on the Free tier. Called when a user upgrades to Pro.
+ * Friend requests sent to someone on Free are held back. When they get Pro, turn them into
+ * ordinary requests to accept or decline. Never accept for them: the sender sets
+ * `blockedByTier`, and friends can see friends-only recipes.
  */
-async function autoAcceptGatedFriendRequests(userId: string) {
+async function releaseHeldFriendRequests(userId: string) {
   const snap = await db.collection('friendRequests')
     .where('receiverId', '==', userId)
     .where('blockedByTier', '==', true)
@@ -40,50 +42,32 @@ async function autoAcceptGatedFriendRequests(userId: string) {
 
   if (snap.empty) return;
 
+  // The "get Pro to connect" notes, replaced below by ones with Accept and Decline.
+  const oldNotes = await db.collection('notifications')
+    .where('userId', '==', userId)
+    .where('type', '==', 'friend_request_gated')
+    .get();
+
   const batch = db.batch();
+  for (const d of oldNotes.docs) batch.delete(d.ref);
 
   for (const requestDoc of snap.docs) {
-    const req = requestDoc.data();
-
-    // Create the friendship
-    const friendshipRef = db.collection('friendships').doc(`${req.senderId}_${userId}`);
-    batch.set(friendshipRef, {
-      userIds: [req.senderId, userId],
-      createdAt: new Date(),
+    const { senderId } = requestDoc.data();
+    const sender = await publicIdentity(senderId);
+    batch.update(requestDoc.ref, { blockedByTier: FieldValue.delete() });
+    batch.set(db.collection('notifications').doc(), {
+      userId,
+      type: 'friend_request',
+      fromUserId: senderId,
+      fromUserName: sender.name,
+      fromUserPhoto: sender.photo,
+      relatedItemId: requestDoc.id,
+      isRead: false,
+      createdAt: FieldValue.serverTimestamp(),
     });
-
-    // Delete the friend request
-    batch.delete(requestDoc.ref);
   }
 
   await batch.commit();
-
-  // Send notifications outside the batch (addDoc can't be batched)
-  for (const requestDoc of snap.docs) {
-    const req = requestDoc.data();
-
-    // Notify the original sender that the request was accepted
-    await db.collection('notifications').add({
-      userId: req.senderId,
-      type: 'friend_accept',
-      fromUserId: userId,
-      fromUserName: req.receiverName || null,
-      fromUserPhoto: req.receiverPhotoURL || null,
-      isRead: false,
-      createdAt: new Date(),
-    });
-
-    // Clean up the gated notification from the newly upgraded user's inbox
-    const gatedNotifSnap = await db.collection('notifications')
-      .where('userId', '==', userId)
-      .where('type', '==', 'friend_request_gated')
-      .where('fromUserId', '==', req.senderId)
-      .get();
-
-    for (const notifDoc of gatedNotifSnap.docs) {
-      await notifDoc.ref.delete();
-    }
-  }
 }
 
 /** Remove locked flag from all recipes belonging to this user. */
@@ -160,8 +144,8 @@ export async function POST(request: Request) {
 
         // Unlock any recipes locked during a previous downgrade
         await unlockAllRecipes(userId);
-        // Auto-accept any friend requests that were pending due to the free tier
-        await autoAcceptGatedFriendRequests(userId);
+        // Let them answer friend requests that were held back on Free
+        await releaseHeldFriendRequests(userId);
         await logEvent(userId, 'subscription_activated', {
           billingCycle: interval === 'year' ? 'yearly' : 'monthly',
         });
@@ -201,9 +185,9 @@ export async function POST(request: Request) {
 
         if (status === 'active' && prevTier !== 'Pro') {
           // Genuine reactivation from a lapsed state — unlock recipes and
-          // accept any friend requests that were pending during the lapse.
+          // release any friend requests held back during the lapse.
           await unlockAllRecipes(userId);
-          await autoAcceptGatedFriendRequests(userId);
+          await releaseHeldFriendRequests(userId);
         }
         break;
       }

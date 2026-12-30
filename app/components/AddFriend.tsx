@@ -35,6 +35,12 @@ export default function AddFriend() {
             const response = await fetch(`/api/users/search?q=${encodeURIComponent(searchQuery)}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
+            if (response.status === 429 || response.status === 503) {
+                // Searched too much, or search is paused: the server says which.
+                setSearchResults([]);
+                setError((await response.json()).error);
+                return;
+            }
             if (!response.ok) {
                 throw new Error('Search failed');
             }

@@ -3,8 +3,8 @@
  *
  * Tests for POST /api/stripe/webhook
  *
- * Covers signature verification, recipe lock/unlock, auto-accept of gated
- * friend requests, and all Stripe event handlers.
+ * Covers signature verification, recipe lock/unlock, and all Stripe event
+ * handlers. Held-back friend requests are in held-friend-requests.test.ts.
  */
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
@@ -60,22 +60,6 @@ function makeRecipeDocs(count: number) {
   return Array.from({ length: count }, (_, i) => ({ ref: { id: `r${i}` } }));
 }
 
-/**
- * Build a gated friendRequest doc stub.
- * `ref` is used by batch.delete(); `data()` is called to read fields.
- */
-function makeGatedRequestDoc(senderId: string, receiverName = 'Receiver') {
-  const ref = { delete: jest.fn().mockResolvedValue(undefined) };
-  return {
-    ref,
-    data: () => ({
-      senderId,
-      receiverName,
-      receiverPhotoURL: null,
-    }),
-  };
-}
-
 // ─── Collection mock helpers ───────────────────────────────────────────────────
 //
 // Each setup function queues exactly the right number of mockReturnValueOnce
@@ -84,11 +68,7 @@ function makeGatedRequestDoc(senderId: string, receiverName = 'Receiver') {
 // Call order for checkout.session.completed / subscription.updated (upgrade):
 //   1  users.doc().update()                       — set tier to Pro
 //   2  recipes.where().where().get()              — unlockAllRecipes
-//   3  friendRequests.where().where().get()       — autoAcceptGatedFriendRequests
-//   Per gated request (if any):
-//   4  friendships.doc()                          — ref for batch.set
-//   5  notifications.add()                        — friend_accept for sender
-//   6  notifications.where().where().where().get()— find gated notif to clean up
+//   3  friendRequests.where().where().get()       — releaseHeldFriendRequests
 //
 // Call order for subscription.deleted:
 //   1  users.doc().update()                       — set tier to Free
@@ -99,7 +79,7 @@ function makeGatedRequestDoc(senderId: string, receiverName = 'Receiver') {
 //   1  users.doc().get()                          — read prevTier
 //   2  users.doc().update()                       — update tier
 //   3  recipes.where().where().get()              — unlockAllRecipes (if upgrading)
-//   4  friendRequests.where().where().get()       — autoAcceptGatedFriendRequests (if upgrading)
+//   4  friendRequests.where().where().get()       — releaseHeldFriendRequests (if upgrading)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Queue an empty gated-request query (most tests just need this no-op). */
@@ -113,45 +93,10 @@ function queueEmptyGatedRequests() {
   });
 }
 
-/**
- * Queue the per-request Firestore calls for autoAcceptGatedFriendRequests
- * when gatedDocs is non-empty.
- *
- * The implementation has two separate loops:
- *   Loop 1 (batch): db.collection('friendships').doc() — one call per request
- *   Loop 2 (notify): db.collection('notifications').add() + cleanup query — per request
- * So we must queue all friendships calls first, then all notification calls.
- */
-function queueGatedRequestSideEffects(
-  gatedDocs: ReturnType<typeof makeGatedRequestDoc>[],
-  mockAdd: jest.Mock,
-) {
-  // Phase 1 — batch loop: friendships.doc() for each request
-  for (const _ of gatedDocs) {
-    mockCollection.mockReturnValueOnce({
-      doc: jest.fn().mockReturnValue({}),
-    });
-  }
-  // Phase 2 — notification loop: add() + cleanup query for each request
-  for (const _ of gatedDocs) {
-    mockCollection.mockReturnValueOnce({ add: mockAdd });
-    mockCollection.mockReturnValueOnce({
-      where: jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            get: jest.fn().mockResolvedValue({ docs: [] }),
-          }),
-        }),
-      }),
-    });
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 
 function setupDbForCheckoutCompleted({
   lockedDocs  = [] as { ref: { id: string } }[],
-  gatedDocs   = [] as ReturnType<typeof makeGatedRequestDoc>[],
 } = {}) {
   const mockUpdate      = jest.fn().mockResolvedValue(undefined);
   const mockRecipesGet  = jest.fn().mockResolvedValue({
@@ -162,7 +107,6 @@ function setupDbForCheckoutCompleted({
   const mockBatchSet    = jest.fn();
   const mockBatchDelete = jest.fn();
   const mockBatchCommit = jest.fn().mockResolvedValue(undefined);
-  const mockAdd         = jest.fn().mockResolvedValue({ id: 'notif-new' });
 
   // Call 1 — users.doc().update()
   mockCollection.mockReturnValueOnce({
@@ -174,19 +118,8 @@ function setupDbForCheckoutCompleted({
       where: jest.fn().mockReturnValue({ get: mockRecipesGet }),
     }),
   });
-  // Call 3 — autoAcceptGatedFriendRequests: friendRequests query
-  if (gatedDocs.length === 0) {
-    queueEmptyGatedRequests();
-  } else {
-    mockCollection.mockReturnValueOnce({
-      where: jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          get: jest.fn().mockResolvedValue({ empty: false, docs: gatedDocs }),
-        }),
-      }),
-    });
-    queueGatedRequestSideEffects(gatedDocs, mockAdd);
-  }
+  // Call 3 — releaseHeldFriendRequests: friendRequests query
+  queueEmptyGatedRequests();
 
   mockBatch.mockReturnValue({
     update: mockBatchUpdate,
@@ -195,7 +128,7 @@ function setupDbForCheckoutCompleted({
     commit: mockBatchCommit,
   });
 
-  return { mockUpdate, mockBatchUpdate, mockBatchSet, mockBatchDelete, mockBatchCommit, mockAdd };
+  return { mockUpdate, mockBatchUpdate, mockBatchSet, mockBatchDelete, mockBatchCommit };
 }
 
 function setupDbForSubscriptionDeleted({
@@ -222,7 +155,6 @@ function setupDbForSubscriptionDeleted({
 function setupDbForSubscriptionUpdated({
   prevTier    = 'Free',
   lockedDocs  = [] as { ref: { id: string } }[],
-  gatedDocs   = [] as ReturnType<typeof makeGatedRequestDoc>[],
 } = {}) {
   const mockUpdate      = jest.fn().mockResolvedValue(undefined);
   const mockUserGet     = jest.fn().mockResolvedValue({ data: () => ({ tier: prevTier }) });
@@ -234,7 +166,6 @@ function setupDbForSubscriptionUpdated({
   const mockBatchSet    = jest.fn();
   const mockBatchDelete = jest.fn();
   const mockBatchCommit = jest.fn().mockResolvedValue(undefined);
-  const mockAdd         = jest.fn().mockResolvedValue({ id: 'notif-new' });
 
   // Call 1 — read prevTier
   mockCollection.mockReturnValueOnce({ doc: jest.fn().mockReturnValue({ get: mockUserGet }) });
@@ -248,19 +179,8 @@ function setupDbForSubscriptionUpdated({
         where: jest.fn().mockReturnValue({ get: mockRecipesGet }),
       }),
     });
-    // Call 4 — autoAcceptGatedFriendRequests
-    if (gatedDocs.length === 0) {
-      queueEmptyGatedRequests();
-    } else {
-      mockCollection.mockReturnValueOnce({
-        where: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            get: jest.fn().mockResolvedValue({ empty: false, docs: gatedDocs }),
-          }),
-        }),
-      });
-      queueGatedRequestSideEffects(gatedDocs, mockAdd);
-    }
+    // Call 4 — releaseHeldFriendRequests
+    queueEmptyGatedRequests();
   }
 
   mockBatch.mockReturnValue({
@@ -270,7 +190,7 @@ function setupDbForSubscriptionUpdated({
     commit: mockBatchCommit,
   });
 
-  return { mockUpdate, mockBatchUpdate, mockBatchSet, mockBatchDelete, mockBatchCommit, mockAdd };
+  return { mockUpdate, mockBatchUpdate, mockBatchSet, mockBatchDelete, mockBatchCommit };
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -356,44 +276,6 @@ describe('checkout.session.completed', () => {
     expect(mockCollection).not.toHaveBeenCalled();
   });
 
-  it('auto-accepts gated friend requests and creates friendship', async () => {
-    mockConstructEvent.mockReturnValueOnce(completedEvent());
-    const gatedDocs = [makeGatedRequestDoc('sender-1')];
-    const { mockBatchSet, mockBatchDelete, mockBatchCommit } = setupDbForCheckoutCompleted({ gatedDocs });
-
-    const res = await POST(makeWebhookRequest());
-    expect(res.status).toBe(200);
-    expect(mockBatchSet).toHaveBeenCalledTimes(1);
-    expect(mockBatchDelete).toHaveBeenCalledTimes(1);
-    expect(mockBatchCommit).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends a friend_accept notification to the original sender on auto-accept', async () => {
-    mockConstructEvent.mockReturnValueOnce(completedEvent('user-abc'));
-    const gatedDocs = [makeGatedRequestDoc('sender-1', 'New Pro User')];
-    const { mockAdd } = setupDbForCheckoutCompleted({ gatedDocs });
-
-    await POST(makeWebhookRequest());
-    expect(mockAdd).toHaveBeenCalledWith(expect.objectContaining({
-      userId: 'sender-1',
-      type: 'friend_accept',
-      fromUserId: 'user-abc',
-    }));
-  });
-
-  it('auto-accepts multiple gated requests in one upgrade', async () => {
-    mockConstructEvent.mockReturnValueOnce(completedEvent());
-    const gatedDocs = [
-      makeGatedRequestDoc('sender-1'),
-      makeGatedRequestDoc('sender-2'),
-    ];
-    const { mockBatchSet, mockAdd } = setupDbForCheckoutCompleted({ gatedDocs });
-
-    await POST(makeWebhookRequest());
-    expect(mockBatchSet).toHaveBeenCalledTimes(2);
-    expect(mockAdd).toHaveBeenCalledTimes(2);
-  });
-
   it('does nothing with gated requests when there are none', async () => {
     mockConstructEvent.mockReturnValueOnce(completedEvent());
     const { mockBatchSet, mockBatchDelete } = setupDbForCheckoutCompleted();
@@ -402,66 +284,6 @@ describe('checkout.session.completed', () => {
     expect(res.status).toBe(200);
     expect(mockBatchSet).not.toHaveBeenCalled();
     expect(mockBatchDelete).not.toHaveBeenCalled();
-  });
-
-  it('cleans up the gated notification from the upgraded user inbox', async () => {
-    mockConstructEvent.mockReturnValueOnce(completedEvent('user-abc'));
-    const gatedDocs = [makeGatedRequestDoc('sender-1')];
-
-    // Override the gated-notif cleanup query to return a notification to delete
-    const mockNotifDelete = jest.fn().mockResolvedValue(undefined);
-    const gatedNotifDoc = { ref: { delete: mockNotifDelete } };
-
-    // We need to intercept the third notifications collection call (the cleanup query).
-    // Do the standard setup first, then override the last mockReturnValueOnce.
-    // Easiest: wire gatedDocs without side effects, then manually queue the overrides.
-    const mockUpdate  = jest.fn().mockResolvedValue(undefined);
-    const mockBatchSet    = jest.fn();
-    const mockBatchDelete = jest.fn();
-    const mockBatchCommit = jest.fn().mockResolvedValue(undefined);
-    const mockAdd         = jest.fn().mockResolvedValue({ id: 'notif-new' });
-
-    mockRetrieve.mockResolvedValue(fakeSubscription('user-abc'));
-    mockCollection
-      // Call 1: users.doc().update()
-      .mockReturnValueOnce({ doc: jest.fn().mockReturnValue({ update: mockUpdate }) })
-      // Call 2: unlockAllRecipes (empty)
-      .mockReturnValueOnce({
-        where: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            get: jest.fn().mockResolvedValue({ empty: true, docs: [] }),
-          }),
-        }),
-      })
-      // Call 3: friendRequests query — 1 gated request
-      .mockReturnValueOnce({
-        where: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            get: jest.fn().mockResolvedValue({ empty: false, docs: gatedDocs }),
-          }),
-        }),
-      })
-      // Call 4: friendships.doc() — ref for batch.set
-      .mockReturnValueOnce({ doc: jest.fn().mockReturnValue({}) })
-      // Call 5: notifications.add() — friend_accept for sender
-      .mockReturnValueOnce({ add: mockAdd })
-      // Call 6: notifications query — returns 1 gated notif to delete
-      .mockReturnValueOnce({
-        where: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            where: jest.fn().mockReturnValue({
-              get: jest.fn().mockResolvedValue({ docs: [gatedNotifDoc] }),
-            }),
-          }),
-        }),
-      });
-
-    mockBatch.mockReturnValue({
-      set: mockBatchSet, delete: mockBatchDelete, commit: mockBatchCommit,
-    });
-
-    await POST(makeWebhookRequest());
-    expect(mockNotifDelete).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -568,7 +390,7 @@ describe('customer.subscription.updated', () => {
     }));
   });
 
-  it('does not unlock recipes or auto-accept requests when going past_due', async () => {
+  it('does not unlock recipes or touch friend requests when going past_due', async () => {
     mockConstructEvent.mockReturnValueOnce(updatedEvent('user-abc', 'past_due'));
     const { mockBatchUpdate, mockBatchSet } = setupDbForSubscriptionUpdated({ prevTier: 'Pro' });
 
@@ -577,21 +399,7 @@ describe('customer.subscription.updated', () => {
     expect(mockBatchSet).not.toHaveBeenCalled();
   });
 
-  it('auto-accepts gated friend requests when re-activating from Free', async () => {
-    mockConstructEvent.mockReturnValueOnce(updatedEvent());
-    const gatedDocs = [makeGatedRequestDoc('sender-1')];
-    const { mockBatchSet, mockBatchDelete } = setupDbForSubscriptionUpdated({
-      prevTier:  'Free',
-      gatedDocs,
-    });
-
-    const res = await POST(makeWebhookRequest());
-    expect(res.status).toBe(200);
-    expect(mockBatchSet).toHaveBeenCalledTimes(1);
-    expect(mockBatchDelete).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not run auto-accept when already Pro (no tier transition)', async () => {
+  it('does not touch friend requests when already Pro (no tier transition)', async () => {
     mockConstructEvent.mockReturnValueOnce(updatedEvent('user-abc', 'active'));
     const { mockBatchSet } = setupDbForSubscriptionUpdated({ prevTier: 'Pro' });
 
