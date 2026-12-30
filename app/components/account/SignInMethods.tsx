@@ -37,7 +37,7 @@ async function linkGoogle(user: User) {
 import { PasswordField, Spinner } from '@/app/components/editorial/forms';
 
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/15 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/40 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  'inline-flex shrink-0 self-start sm:self-auto items-center justify-center gap-2 rounded-full border-2 border-spruce/15 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/40 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 const pillInk =
   'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
 
@@ -47,14 +47,15 @@ function providersOf(user: User) {
   return new Set(user.providerData.map((p) => p.providerId));
 }
 
-function Row({ title, status, children }: { title: string; status: React.ReactNode; children?: React.ReactNode }) {
+function Row({ title, status, action, children }: { title: string; status: React.ReactNode; action?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="py-5 first:pt-0 last:pb-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0 break-words">
           <p className="font-bold text-spruce">{title}</p>
           <p className="mt-0.5 text-moss">{status}</p>
         </div>
+        {action}
       </div>
       {children}
     </div>
@@ -158,30 +159,28 @@ export default function SignInMethods({ user }: { user: User }) {
         <Row
           title="Google"
           status={hasGoogle ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-garden" aria-hidden="true" />Connected</span> : 'Not connected'}
-        >
-          {!hasGoogle && (
-            <button type="button" onClick={connectGoogle} disabled={busy !== null} className={`${pillOutline} mt-4`}>
+          action={!hasGoogle && (
+            <button type="button" onClick={connectGoogle} disabled={busy !== null} className={pillOutline}>
               {busy === 'google' ? <><Spinner light={false} /> Connecting...</> : 'Connect Google'}
             </button>
           )}
-        </Row>
+        />
 
         <Row
           title="Email and password"
           status={hasPassword
             ? <span className="inline-flex items-center gap-1.5"><FiCheck className="text-garden" aria-hidden="true" />{email}</span>
             : 'No password yet. Add one to sign in with your email too.'}
-        >
-          {hasPassword ? (
-            <button type="button" onClick={sendReset} disabled={busy !== null} className={`${pillOutline} mt-4`}>
+          action={hasPassword ? (
+            <button type="button" onClick={sendReset} disabled={busy !== null} className={pillOutline}>
               {busy === 'reset' ? <><Spinner light={false} /> Sending...</> : 'Change password'}
             </button>
           ) : !settingPassword ? (
-            <button type="button" onClick={() => { setSettingPassword(true); setError(''); setNote(''); }} disabled={busy !== null || !email} className={`${pillOutline} mt-4`}>
+            <button type="button" onClick={() => { setSettingPassword(true); setError(''); setNote(''); }} disabled={busy !== null || !email} className={pillOutline}>
               Add a password
             </button>
           ) : null}
-
+        >
           <AnimatePresence initial={false}>
             {!hasPassword && settingPassword && (
               <motion.form

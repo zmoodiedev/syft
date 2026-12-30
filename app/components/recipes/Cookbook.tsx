@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { FiChevronDown, FiGrid, FiList, FiSearch, FiX } from 'react-icons/fi';
-import { TbArrowsSort } from 'react-icons/tb';
+import { FiGrid, FiList, FiSearch, FiX } from 'react-icons/fi';
 import RecipeCard from '@/app/components/RecipeCard';
 import RecipeListItem from '@/app/components/RecipeListItem';
+import SortMenu from '@/app/components/SortMenu';
 import { InkButton } from '@/app/components/editorial/ui';
 import { totalMinutes } from '@/app/lib/recipeMeta';
 import { filtersFromQuery, filtersToQuery, recallCookbook, rememberCookbook, type CookbookRecipe } from '@/app/lib/cookbook';
@@ -256,20 +256,7 @@ export default function Cookbook({ uid, recipes, loading, loadError, notice }: C
               )}
             </div>
 
-            {/* The real select lies invisibly over the button, so phones open their own picker. */}
-            <div className={`relative shrink-0 ${control} w-12 sm:w-auto sm:px-4 flex items-center justify-center gap-2 text-sm font-bold transition-colors hover:border-spruce/40 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-garden/40`}>
-              <TbArrowsSort className="sm:hidden w-5 h-5" aria-hidden="true" />
-              <span className="hidden sm:inline" aria-hidden="true">{sortInfo.label}</span>
-              <FiChevronDown className="hidden sm:block w-4 h-4" aria-hidden="true" />
-              <select
-                aria-label="Sort recipes"
-                value={sort}
-                onChange={e => chooseSort(e.target.value as SortId)}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              >
-                {SORTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </select>
-            </div>
+            <SortMenu label="Sort recipes" value={sort} options={SORTS} onChange={chooseSort} />
 
             <button
               type="button"

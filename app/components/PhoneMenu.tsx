@@ -41,7 +41,7 @@ export default function PhoneMenu({ inApp }: { inApp: boolean }) {
         <DialogPanel className="paper-grain !fixed inset-0 overflow-y-auto overflow-x-hidden bg-pistachio">
           <div className="min-h-full px-6 pb-10 flex flex-col">
             <div className="h-16 flex items-center justify-between">
-              <Link href="/" onClick={close} aria-label="Syft home"><Logo className="h-[42px] w-auto" /></Link>
+              <Link href="/" onClick={close} aria-label="Syft home"><Logo className="h-[42px] w-auto" variant="green" /></Link>
               <button type="button" onClick={close} aria-label="Close menu" className="-mr-2.5 w-11 h-11 rounded-full flex items-center justify-center text-spruce focus-visible:outline-2 focus-visible:outline-garden">
                 <FiX className="w-7 h-7" strokeWidth={2.4} aria-hidden="true" />
               </button>

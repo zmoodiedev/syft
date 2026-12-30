@@ -17,6 +17,7 @@ import SignInMethods from '@/app/components/account/SignInMethods';
 import { uploadImage, deleteImage } from '@/lib/cloudinary';
 import { auth } from '@/app/lib/firebase';
 import { Spinner } from '@/app/components/editorial/forms';
+import { Sprig } from '@/app/components/editorial/PassedAround';
 import { useInApp } from '@/app/hooks/useInApp';
 
 const BIO_MAX = 160;
@@ -34,39 +35,53 @@ const inputClass =
   'w-full bg-white border border-spruce/15 rounded-xl py-3 px-4 text-spruce placeholder:text-moss/50 ' +
   'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
 
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden';
 const pillOutline =
-  'inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/50 disabled:opacity-50';
+  `inline-flex items-center justify-center gap-2 rounded-full border-2 border-spruce/15 text-spruce px-5 py-2 font-bold transition-colors hover:border-spruce/40 disabled:opacity-60 ${focusRing}`;
 const pillInk =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden';
+  `inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-2.5 font-bold transition-colors enabled:hover:bg-spruce disabled:opacity-60 ${focusRing}`;
 
-function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+function Card({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t-2 border-spruce py-10">
-      <div className="lg:col-span-4">
-        <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-tight tracking-[-0.02em]">{title}</h2>
-        {note && <p className="mt-2 text-moss leading-relaxed max-w-xs">{note}</p>}
-      </div>
-      <div className="lg:col-span-8 min-w-0">{children}</div>
+    <section className="rounded-2xl border border-spruce/10 bg-white p-6 sm:p-8 shadow-sm">
+      <h2 className="font-display font-semibold text-spruce text-2xl leading-tight tracking-[-0.02em]">{title}</h2>
+      {note && <p className="mt-1.5 text-moss">{note}</p>}
+      <div className="mt-6">{children}</div>
     </section>
   );
 }
 
-function Choice({
-  name, value, checked, onChange, title, note,
-}: { name: string; value: string; checked: boolean; onChange: () => void; title: string; note: string }) {
+/** One setting: what it is on the left, its control on the right (underneath on phones). */
+function SettingRow({ id, title, note, children }: { id?: string; title: string; note: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <label className={`flex items-start gap-3 rounded-xl border-2 p-4 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-garden ${
-      checked ? 'border-spruce bg-white' : 'border-spruce/10 bg-white/60 hover:border-spruce/30'
-    }`}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
-      <span aria-hidden="true" className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${checked ? 'border-spruce' : 'border-spruce/30'}`}>
-        {checked && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
-      </span>
-      <span>
-        <span className="block font-bold text-spruce">{title}</span>
-        <span className="block text-sm text-moss mt-0.5">{note}</span>
-      </span>
-    </label>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-x-8 gap-y-3 py-5 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <p id={id && `${id}-title`} className="font-bold text-spruce">{title}</p>
+        <div id={id && `${id}-note`} className="mt-0.5 text-moss" aria-live="polite">{note}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Picks one of two or three short answers. The note beside it explains the one that's chosen. */
+function Segmented<T extends string>({ id, value, options, onChange }: {
+  id: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={`${id}-title`} aria-describedby={`${id}-note`} className="inline-flex shrink-0 self-start sm:self-auto rounded-full bg-pistachio-soft p-1">
+      {options.map(o => (
+        <label
+          key={o.value}
+          className={`relative cursor-pointer rounded-full px-5 py-2 text-sm font-bold whitespace-nowrap transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-garden ${
+            value === o.value ? 'bg-garden text-white' : 'text-spruce hover:bg-white/60'
+          }`}
+        >
+          <input type="radio" name={id} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
+          {o.label}
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -260,11 +275,16 @@ export default function EditProfilePage() {
   if (loading) {
     return (
       <div className="bg-mint min-h-screen">
-        <div className="container mx-auto max-w-6xl px-6 pt-12 pb-24 animate-pulse" aria-busy="true">
+        <div className="container mx-auto max-w-6xl px-6 pt-8 sm:pt-12 pb-24 animate-pulse" aria-busy="true">
           <div className="h-4 w-28 rounded-full bg-spruce/10" />
-          <div className="mt-6 h-16 w-72 rounded-xl bg-spruce/10" />
-          <div className="mt-12 h-56 rounded-xl bg-spruce/10" />
-          <div className="mt-8 h-40 rounded-xl bg-spruce/10" />
+          <div className="mt-5 h-14 w-72 rounded-xl bg-spruce/10" />
+          <div className="mt-8 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10">
+            <div className="h-44 lg:h-[28rem] rounded-2xl bg-spruce/10" />
+            <div className="space-y-6">
+              <div className="h-72 rounded-2xl bg-spruce/10" />
+              <div className="h-56 rounded-2xl bg-spruce/10" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -283,208 +303,220 @@ export default function EditProfilePage() {
         userProfile={profile as UserProfile}
       />
 
-      <div className="container mx-auto max-w-6xl px-6 pt-10 sm:pt-12 pb-32">
-        <motion.header initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-10">
-          <Link href={`/profile/${user?.uid}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors">
+      <div className="container mx-auto max-w-6xl px-6 pt-8 sm:pt-12 pb-32">
+        <header>
+          <Link href={`/profile/${user?.uid}`} className={`inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors ${focusRing}`}>
             <FiArrowLeft className="w-4 h-4" aria-hidden="true" />
             Your profile
           </Link>
-          <h1 className="mt-5 font-display font-semibold text-spruce text-[clamp(2.75rem,6vw,4.5rem)] leading-[0.95] tracking-[-0.04em]">
+          <h1 className="mt-4 font-display font-semibold text-spruce text-[clamp(2.5rem,6vw,4.25rem)] leading-[0.95] tracking-[-0.04em]">
             Edit profile.
           </h1>
-        </motion.header>
+        </header>
 
-        <form id="profile-form" onSubmit={handleSubmit} noValidate>
-          <Section title="You" note="How you show up to friends.">
-            <div className="flex flex-col sm:flex-row gap-8">
-              {/* Photo */}
-              <div
-                className="shrink-0"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); pickPhoto(e.dataTransfer.files?.[0]); }}
-              >
-                <div className="relative w-36 -rotate-2">
-                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rotate-3 w-16 h-5 bg-pistachio border border-garden/20 z-10" aria-hidden="true" />
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    aria-label="Change photo"
-                    className="group block w-full aspect-square rounded-[6px] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(var(--shadow-rgb),0.55)] border border-spruce/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
-                  >
-                    <span className="relative block h-full w-full rounded-[3px] overflow-hidden bg-pistachio/70">
-                      {photo ? (
-                        <Image src={photo} alt="" fill sizes="144px" className="object-cover" unoptimized={photo.startsWith('blob:')} />
-                      ) : (
-                        <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-garden text-6xl" aria-hidden="true">{initial}</span>
-                      )}
-                      <span className="absolute inset-0 bg-spruce/55 text-white text-sm font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                        Change
-                      </span>
-                    </span>
-                  </button>
-                </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }}
-                />
-                <div className="mt-5 flex items-center gap-4 text-sm font-bold">
-                  <button type="button" onClick={() => fileRef.current?.click()} className="text-spruce underline decoration-garden decoration-2 underline-offset-4">
-                    {photo ? 'Change photo' : 'Add a photo'}
-                  </button>
-                  {photo && (
-                    <button
-                      type="button"
-                      onClick={() => { setImageFile(null); setImagePreview(null); setRemovePhoto(true); }}
-                      className="text-moss hover:text-garden transition-colors"
-                    >
-                      Remove
-                    </button>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="mt-8 sm:mt-10 grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10"
+        >
+          {/* How you'll look to friends. Changes as you type. */}
+          <aside
+            aria-label="Preview"
+            className="lg:sticky lg:top-8"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); pickPhoto(e.dataTransfer.files?.[0]); }}
+          >
+            <div className="paper-grain overflow-hidden rounded-2xl bg-pistachio px-5 py-6 sm:px-8 lg:px-7 lg:pt-12 lg:pb-7">
+              <Sprig className="hidden lg:block absolute -right-3 -top-10 w-24 rotate-[28deg]" />
+              <div className="relative -rotate-[0.6deg] lg:-rotate-1 flex items-center gap-5 rounded-[6px] border border-spruce/10 bg-white p-4 shadow-[0_24px_50px_-24px_rgba(var(--shadow-rgb),0.55)] lg:block lg:p-5">
+                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rotate-2 w-16 h-5 bg-lemon/80" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  aria-label={photo ? 'Change photo' : 'Add a photo'}
+                  className={`group relative block shrink-0 w-24 lg:w-full aspect-square overflow-hidden rounded-[4px] bg-pistachio-soft ${focusRing}`}
+                >
+                  {photo ? (
+                    <Image src={photo} alt="" fill sizes="(max-width: 1024px) 108px, 270px" className="object-cover" unoptimized={photo.startsWith('blob:')} />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center font-display font-semibold text-garden text-5xl lg:text-8xl" aria-hidden="true">{initial}</span>
                   )}
-                </div>
-              </div>
-
-              {/* Name and bio */}
-              <div className="flex-1 min-w-0 space-y-5">
-                <div>
-                  <label htmlFor="displayName" className="block text-sm font-bold text-spruce mb-2">Name</label>
-                  <input
-                    id="displayName"
-                    type="text"
-                    autoComplete="name"
-                    maxLength={60}
-                    value={form.displayName}
-                    onChange={(e) => { set('displayName', e.target.value); setNameError(''); }}
-                    aria-invalid={!!nameError}
-                    aria-describedby={nameError ? 'name-error' : undefined}
-                    className={`${inputClass} ${nameError ? 'border-paprika' : ''}`}
-                  />
-                  {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-paprika-deep">{nameError}</p>}
-                </div>
-                <div>
-                  <div className="flex items-baseline justify-between gap-4 mb-2">
-                    <label htmlFor="bio" className="block text-sm font-bold text-spruce">Bio</label>
-                    <span className={`text-xs tabular-nums ${form.bio.length > BIO_MAX - 20 ? 'text-garden font-bold' : 'text-moss'}`}>
-                      {form.bio.length} / {BIO_MAX}
-                    </span>
-                  </div>
-                  <textarea
-                    id="bio"
-                    rows={3}
-                    maxLength={BIO_MAX}
-                    value={form.bio}
-                    onChange={(e) => set('bio', e.target.value)}
-                    placeholder="What do you love to cook?"
-                    className={`${inputClass} resize-none leading-relaxed`}
-                  />
-                </div>
-                {profile.email && (
-                  <p className="text-sm text-moss">
-                    Signed in as <span className="font-bold text-spruce break-all">{profile.email}</span>
+                  <span className="absolute inset-0 bg-spruce/55 text-white text-sm font-bold flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true">
+                    {photo ? 'Change' : 'Add'}
+                  </span>
+                </button>
+                <div className="min-w-0 lg:mt-4">
+                  <p className="font-display font-semibold text-spruce text-2xl leading-tight tracking-[-0.02em] break-words line-clamp-2">
+                    {form.displayName.trim() || 'Your name'}
                   </p>
-                )}
+                  <p className="mt-1 text-sm text-moss leading-relaxed break-words line-clamp-3 lg:line-clamp-none">
+                    {form.bio.trim() || 'Your bio goes here.'}
+                  </p>
+                </div>
               </div>
-            </div>
-          </Section>
 
-          <Section title="Privacy" note="Your recipes have their own setting on each recipe.">
-            <fieldset>
-              <legend className="font-bold text-spruce mb-3">Can people find you in search?</legend>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Choice name="profileVisibility" value="public" checked={form.profileVisibility === 'public'} onChange={() => set('profileVisibility', 'public')}
-                  title="Yes" note="Friends can search your name or email to add you." />
-                <Choice name="profileVisibility" value="private" checked={form.profileVisibility === 'private'} onChange={() => set('profileVisibility', 'private')}
-                  title="No" note="You won’t show up. You can still send requests yourself." />
-              </div>
-            </fieldset>
-            <fieldset className="mt-8">
-              <legend className="font-bold text-spruce mb-3">Who can see your friends list?</legend>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Choice name="friendsVisibility" value="public" checked={form.friendsVisibility === 'public'} onChange={() => set('friendsVisibility', 'public')}
-                  title="Anyone" note="It shows on your profile for everyone." />
-                <Choice name="friendsVisibility" value="private" checked={form.friendsVisibility === 'private'} onChange={() => set('friendsVisibility', 'private')}
-                  title="Just my friends" note="Everyone else sees it’s private." />
-              </div>
-            </fieldset>
-          </Section>
-        </form>
-
-        {/* These apply right away, so they live outside the form. */}
-        {user && (
-          <Section title="Sign in" note="Ways into this account. Set up both and either one works.">
-            <SignInMethods user={user} />
-          </Section>
-        )}
-
-        <Section title="Plan">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-pistachio-soft border border-spruce/10 p-5">
-            <div>
-              <p className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em]">
-                {profile.tier === 'Beta Tester' ? 'Beta tester' : isPro ? 'Syft Pro' : 'Free'}
-              </p>
-              <p className="mt-1 text-moss">
-                {profile.tier === 'Beta Tester'
-                  ? 'Everything in Pro, on the house. Thanks for testing.'
-                  : isPro ? 'Unlimited recipes, friends and sharing.' : `Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.${inApp ? ' You can get it on the Syft website.' : ''}`}
-              </p>
-            </div>
-            {inApp ? null : profile.tier === 'Pro' ? (
-              <button type="button" onClick={handleManageSubscription} disabled={portalLoading} className={`${pillOutline} shrink-0 self-start sm:self-auto`}>
-                {portalLoading ? <><Spinner light={false} /> Opening...</> : <>Manage billing <FiArrowUpRight className="w-4 h-4" aria-hidden="true" /></>}
-              </button>
-            ) : !isPro ? (
-              <Link href="/billing" className={`${pillInk} shrink-0 self-start sm:self-auto`}>Go Pro</Link>
-            ) : null}
-          </div>
-        </Section>
-
-        {isSupported && (
-          <Section title="Notifications">
-            <div className="flex items-start justify-between gap-6">
-              <div>
-                <p className="font-bold text-spruce">Push notifications on this device</p>
-                <p className="mt-1 text-moss">
-                  {!isBlocked
-                    ? 'Friend requests and recipes sent to you.'
-                    : inApp
-                      ? 'Turned off in your phone’s settings. Allow notifications for Syft there first.'
-                      : 'Blocked in your browser settings. Allow notifications for Syft there to turn this on.'}
-                </p>
-                {isBlocked && inApp && (
+              <div className="mt-5 flex items-center justify-center gap-6 text-sm font-bold text-spruce">
+                <button type="button" onClick={() => fileRef.current?.click()} className={`py-1 underline decoration-garden decoration-2 underline-offset-4 ${focusRing}`}>
+                  {photo ? 'Change photo' : 'Add a photo'}
+                </button>
+                {photo && (
                   <button
                     type="button"
-                    onClick={() => openNativePushSettings()}
-                    className="mt-2 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
+                    onClick={() => { setImageFile(null); setImagePreview(null); setRemovePhoto(true); }}
+                    className={`py-1 hover:underline underline-offset-4 ${focusRing}`}
                   >
-                    Open settings
+                    Remove
                   </button>
                 )}
               </div>
-              <Switch
-                on={isSubscribed}
-                disabled={pushLoading || isBlocked}
-                onToggle={togglePush}
-                label="Push notifications on this device"
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }}
               />
             </div>
-          </Section>
-        )}
+          </aside>
 
-        <Section title="Delete account">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-moss max-w-md">Deletes your profile, recipes, photos and friends for good. There’s no undo.</p>
-            <button
-              type="button"
-              onClick={() => setShowDeleteModal(true)}
-              className="shrink-0 self-start sm:self-auto rounded-full border-2 border-garden/40 text-garden px-5 py-2 font-bold transition-colors hover:bg-garden hover:text-white hover:border-garden"
-            >
-              Delete my account
-            </button>
+          <div className="min-w-0 space-y-6">
+            <form id="profile-form" onSubmit={handleSubmit} noValidate className="space-y-6">
+              <Card title="About you">
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor="displayName" className="block text-sm font-bold text-spruce mb-2">Name</label>
+                    <input
+                      id="displayName"
+                      type="text"
+                      autoComplete="name"
+                      maxLength={60}
+                      value={form.displayName}
+                      onChange={(e) => { set('displayName', e.target.value); setNameError(''); }}
+                      aria-invalid={!!nameError}
+                      aria-describedby={nameError ? 'name-error' : undefined}
+                      className={`${inputClass} ${nameError ? 'border-paprika' : ''}`}
+                    />
+                    {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-paprika-deep">{nameError}</p>}
+                  </div>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-4 mb-2">
+                      <label htmlFor="bio" className="block text-sm font-bold text-spruce">Bio</label>
+                      {form.bio.length > BIO_MAX / 2 && (
+                        <span className={`text-sm tabular-nums ${form.bio.length > BIO_MAX - 20 ? 'text-garden font-bold' : 'text-moss'}`}>
+                          {BIO_MAX - form.bio.length} left
+                        </span>
+                      )}
+                    </div>
+                    <textarea
+                      id="bio"
+                      rows={3}
+                      maxLength={BIO_MAX}
+                      value={form.bio}
+                      onChange={(e) => set('bio', e.target.value)}
+                      placeholder="What do you love to cook?"
+                      className={`${inputClass} resize-none leading-relaxed`}
+                    />
+                  </div>
+                </div>
+              </Card>
+
+              <Card title="Privacy" note="Each recipe also has its own setting.">
+                <div className="divide-y divide-spruce/10">
+                  <SettingRow
+                    id="profileVisibility"
+                    title="Can people find you in search?"
+                    note={form.profileVisibility === 'public' ? 'Friends can search your name or email to add you.' : 'You won’t show up. You can still send requests yourself.'}
+                  >
+                    <Segmented
+                      id="profileVisibility"
+                      value={form.profileVisibility}
+                      onChange={(v) => set('profileVisibility', v)}
+                      options={[{ value: 'public', label: 'Yes' }, { value: 'private', label: 'No' }]}
+                    />
+                  </SettingRow>
+                  <SettingRow
+                    id="friendsVisibility"
+                    title="Who can see your friends list?"
+                    note={form.friendsVisibility === 'public' ? 'It shows on your profile for everyone.' : 'Everyone else sees it’s private.'}
+                  >
+                    <Segmented
+                      id="friendsVisibility"
+                      value={form.friendsVisibility}
+                      onChange={(v) => set('friendsVisibility', v)}
+                      options={[{ value: 'public', label: 'Anyone' }, { value: 'private', label: 'Just friends' }]}
+                    />
+                  </SettingRow>
+                </div>
+              </Card>
+            </form>
+
+            {/* These apply right away, so they live outside the form. */}
+            <Card title="Account" note={profile.email && <>Signed in as <span className="font-bold text-spruce [overflow-wrap:anywhere]">{profile.email}</span></>}>
+              <div className="divide-y divide-spruce/10">
+                {user && <div className="pb-5"><SignInMethods user={user} /></div>}
+
+                <SettingRow
+                  title={profile.tier === 'Beta Tester' ? 'Beta tester' : isPro ? 'Syft Pro' : 'Free plan'}
+                  note={profile.tier === 'Beta Tester'
+                    ? 'Everything in Pro, on the house. Thanks for testing.'
+                    : isPro ? 'Unlimited recipes, friends and sharing.' : `Up to 15 recipes. Pro adds unlimited recipes, friends and sharing.${inApp ? ' You can get it on the Syft website.' : ''}`}
+                >
+                  {inApp ? null : profile.tier === 'Pro' ? (
+                    <button type="button" onClick={handleManageSubscription} disabled={portalLoading} className={`${pillOutline} shrink-0 self-start sm:self-auto`}>
+                      {portalLoading ? <><Spinner light={false} /> Opening...</> : <>Manage billing <FiArrowUpRight className="w-4 h-4" aria-hidden="true" /></>}
+                    </button>
+                  ) : !isPro ? (
+                    <Link href="/billing" className={`${pillInk} hover:bg-spruce shrink-0 self-start sm:self-auto`}>Go Pro</Link>
+                  ) : null}
+                </SettingRow>
+
+                {isSupported && (
+                  <div className="flex items-center justify-between gap-6 pt-5">
+                    <div>
+                      <p className="font-bold text-spruce">Notifications on this device</p>
+                      <p className="mt-0.5 text-moss">
+                        {!isBlocked
+                          ? 'Friend requests and recipes sent to you.'
+                          : inApp
+                            ? 'Turned off in your phone’s settings. Allow notifications for Syft there first.'
+                            : 'Blocked in your browser settings. Allow notifications for Syft there to turn this on.'}
+                      </p>
+                      {isBlocked && inApp && (
+                        <button
+                          type="button"
+                          onClick={() => openNativePushSettings()}
+                          className="mt-2 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
+                        >
+                          Open settings
+                        </button>
+                      )}
+                    </div>
+                    <Switch
+                      on={isSubscribed}
+                      disabled={pushLoading || isBlocked}
+                      onToggle={togglePush}
+                      label="Notifications on this device"
+                    />
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            <section aria-label="Delete account" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 sm:px-8 pt-2">
+              <p className="text-moss max-w-md">Deleting your account removes your profile, recipes, photos and friends for good.</p>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className={`shrink-0 self-start sm:self-auto py-1 font-bold text-paprika-deep hover:underline decoration-2 underline-offset-4 ${focusRing}`}
+              >
+                Delete my account
+              </button>
+            </section>
           </div>
-        </Section>
+        </motion.div>
       </div>
 
       {/* Save bar: shows once something changes */}

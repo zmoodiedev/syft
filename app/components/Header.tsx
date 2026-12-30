@@ -1,17 +1,16 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import { Suspense, useCallback, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import type { User } from 'firebase/auth';
-import { FiBell, FiChevronDown, FiPlus, FiSettings } from 'react-icons/fi';
+import { FiBell, FiPlus, FiSettings } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
 import { useInApp } from '@/app/hooks/useInApp';
 import { getUserRecipeCount } from '@/app/lib/recipe';
 import { navTab } from '@/app/lib/navTab';
 import { TIER_FEATURES } from '@/app/lib/tiers';
+import AccountMenu from './AccountMenu';
 import Logo from './Logo';
 import PhoneMenu from './PhoneMenu';
 import SettingsSheet from './app/SettingsSheet';
@@ -47,14 +46,6 @@ function IndexTab({ href, active, children }: { href: string; active: boolean; c
   );
 }
 
-function Avatar({ photoURL, initial }: { photoURL?: string | null; initial: string }) {
-  return photoURL ? (
-    <Image src={photoURL} alt="" width={40} height={40} className="w-10 h-10 rounded-full object-cover border-2 border-mint" />
-  ) : (
-    <span className="w-10 h-10 rounded-full bg-mint text-garden font-display font-semibold text-lg flex items-center justify-center">{initial}</span>
-  );
-}
-
 function SignedOutNav() {
   const pathname = usePathname();
   const inApp = useInApp();
@@ -81,31 +72,13 @@ function SignedOutNav() {
 }
 
 function SignedInNav({ user, unread }: { user: User; unread: number }) {
-  const { userProfile, logout } = useAuth();
+  const { userProfile } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const current = navTab(pathname, useSearchParams().get('tab'), user.uid);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPath, setMenuPath] = useState(pathname);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Close the menu when the page changes.
-  if (menuOpen && menuPath !== pathname) setMenuOpen(false);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointer = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
 
   const addRecipe = async () => {
     if (userProfile?.tier === 'Free' && await getUserRecipeCount(user.uid) >= TIER_FEATURES['Free'].maxRecipes) {
@@ -115,19 +88,7 @@ function SignedInNav({ user, unread }: { user: User; unread: number }) {
     router.push('/add-recipe');
   };
 
-  const signOut = async () => {
-    try {
-      await logout();
-      setMenuOpen(false);
-      router.push('/');
-    } catch (error) {
-      console.error('Failed to log out:', error);
-    }
-  };
-
-  const name = userProfile?.displayName || user.email || 'You';
   const profile = `/profile/${user.uid}`;
-  const row = `block w-full rounded-[4px] px-3 py-2.5 text-left font-bold text-spruce transition-colors hover:bg-pistachio-soft ${focusRing}`;
 
   return (
     <>
@@ -165,37 +126,7 @@ function SignedInNav({ user, unread }: { user: User; unread: number }) {
           )}
         </Link>
 
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            onClick={() => { setMenuPath(pathname); setMenuOpen(o => !o); }}
-            aria-label="Your account"
-            aria-expanded={menuOpen}
-            className={`flex items-center gap-1.5 rounded-full pr-2 text-spruce transition-colors hover:bg-mint/40 ${focusRing}`}
-          >
-            <Avatar photoURL={userProfile?.photoURL} initial={name.charAt(0).toUpperCase()} />
-            <FiChevronDown className={`w-4 h-4 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`} strokeWidth={2.5} aria-hidden="true" />
-          </button>
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="absolute right-0 top-full mt-3 w-60 rounded-[6px] border border-spruce/10 bg-white p-2 shadow-[0_24px_48px_-20px_rgba(var(--shadow-rgb),0.45)]"
-              >
-                <p className="px-3 pt-2 pb-3 mb-2 border-b border-dotted border-spruce/30">
-                  <span className="block truncate font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-spruce">{name}</span>
-                  {userProfile?.displayName && user.email && <span className="block truncate text-sm text-moss">{user.email}</span>}
-                </p>
-                <Link href={profile} onClick={() => setMenuOpen(false)} className={row}>Your profile</Link>
-                <Link href="/profile/edit" onClick={() => setMenuOpen(false)} className={row}>Edit profile</Link>
-                <button type="button" onClick={signOut} className={row}>Sign out</button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <AccountMenu user={user} />
       </div>
 
       {/* Phones get the tab bar, so only settings live up here. */}
@@ -222,7 +153,7 @@ export default function Header({ unread }: { unread: number }) {
     <header className={`w-full z-[100] ${isHome ? 'absolute' : 'paper-grain bg-pistachio'}`}>
       <div className="container mx-auto max-w-7xl px-6 h-16 md:h-20 flex items-stretch gap-3 md:gap-6 lg:gap-10">
         <Link href="/" aria-label="Syft home" className={`shrink-0 self-center rounded-lg transition-opacity hover:opacity-80 ${focusRing}`}>
-          <Logo className="h-[42px] md:h-[52px] w-auto" />
+          <Logo className="h-[42px] md:h-[52px] w-auto" variant="green" />
         </Link>
         <Suspense fallback={null}>
           {user ? <SignedInNav user={user} unread={unread} /> : <SignedOutNav />}
