@@ -53,10 +53,13 @@ export function ImportHelp({
   failure,
   onRecipe,
   secondary,
+  buttonTip = true,
 }: {
   failure: ImportFailure;
   onRecipe: (r: Recipe) => void;
   secondary?: React.ReactNode;
+  /** Mention the Save to Syft button. Off where the page already shows it. */
+  buttonTip?: boolean;
 }) {
   const inApp = useInApp();
   const social = SERVER_HANDLED.test(failure.url);
@@ -95,7 +98,7 @@ export function ImportHelp({
       <div className="mt-5">
         <ReadPastedText sourceUrl={failure.url} onRecipe={onRecipe} secondary={secondary} />
       </div>
-      {!inApp && !social && (
+      {buttonTip && !inApp && !social && (
         <p className="mt-6 hidden sm:block text-sm text-moss">
           On a computer? The <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
         </p>
