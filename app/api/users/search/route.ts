@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth, db } from '@/lib/firebase-admin';
+import { checkRateLimit, searchDailyLimit, searchLimit } from '@/lib/rate-limit';
+import { reportError } from '@/lib/error-log';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +17,11 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.toLowerCase().trim() || '';
     if (!q) return NextResponse.json([]);
+
+    const down = 'Search isn’t working right now. Try again in a few minutes.';
+    const limited = await checkRateLimit(searchLimit, requestingUserId, 'That’s a lot of searches. Wait a minute and try again.', down)
+      ?? await checkRateLimit(searchDailyLimit, requestingUserId, 'You’ve hit today’s search limit. Try again tomorrow.', down);
+    if (limited) return limited;
 
     const snapshot = await db.collection('users').get();
 
@@ -47,7 +54,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(results);
   } catch (error) {
-    console.error('Error searching users:', error);
+    await reportError('api/users/search', error);
     return NextResponse.json({ error: 'Failed to search users' }, { status: 500 });
   }
 }

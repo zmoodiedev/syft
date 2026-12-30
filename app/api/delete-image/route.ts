@@ -2,6 +2,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
 import { auth, db } from '@/lib/firebase-admin';
+import { photoId } from '@/lib/photos';
 
 // Specify Node.js runtime for Cloudinary compatibility
 export const runtime = 'nodejs';
@@ -33,41 +34,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const extractPublicId = (url: string) => {
-      try {
-        if (!url.includes('cloudinary.com')) {
-          console.log('Not a Cloudinary URL:', url);
-          return null;
-        }
-        
-        const urlObj = new URL(url);
-        const pathSegments = urlObj.pathname.split('/');
-        console.log('URL path segments:', pathSegments);
-        const versionIndex = pathSegments.findIndex(segment => segment.startsWith('v') && /^v\d+$/.test(segment));
-        if (versionIndex !== -1) {
-          pathSegments.splice(versionIndex, 1);
-        }
-        
-        const uploadIndex = pathSegments.findIndex(segment => segment === 'upload');
-        if (uploadIndex !== -1 && pathSegments.length > uploadIndex + 1) {
-          // Public IDs don't include the file extension.
-          const extractedId = pathSegments.slice(uploadIndex + 1).join('/').replace(/\.[a-z0-9]+$/i, '');
-          console.log('Extracted public ID:', extractedId);
-          return extractedId;
-        }
-        
-        console.log('Could not extract public ID from path segments:', pathSegments);
-        return null;
-      } catch (error) {
-        console.error('Error extracting public ID:', error, 'URL:', url);
-        return null;
-      }
-    };
-
-    const publicId = extractPublicId(imageUrl);
+    const publicId = photoId(imageUrl);
 
     if (!publicId) {
-      console.log('Could not extract public ID from URL:', imageUrl);
       return NextResponse.json({
         success: true,
         message: 'No valid Cloudinary image to delete',
@@ -108,7 +77,7 @@ export async function POST(request: NextRequest) {
     const result = await new Promise<{ result: string }>((resolve, reject) => {
       cloudinary.uploader.destroy(
         publicId,
-        { resource_type: 'image' },
+        { resource_type: 'image', invalidate: true }, // also clear cached copies
         (error, result) => {
           if (error) reject(error);
           else resolve(result as { result: string });

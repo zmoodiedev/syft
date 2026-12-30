@@ -1,39 +1,13 @@
 import { NextResponse } from 'next/server';
-import { v2 as cloudinary } from 'cloudinary';
 import { auth, db } from '@/lib/firebase-admin';
 import { stripe } from '@/lib/stripe';
 import { logEvent } from '@/lib/analytics-server';
 import { removeAllDevices } from '@/lib/app-push';
 import { reportError } from '@/lib/error-log';
+import { deletePhotos } from '@/lib/photos';
 import { deleteSharesForRecipes, deleteSharesForUser } from '@/lib/sharedRecipe';
 
 export const runtime = 'nodejs';
-
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key:    process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
-
-function extractCloudinaryPublicId(url: string): string | null {
-  try {
-    if (!url.includes('cloudinary.com')) return null;
-    const segments = new URL(url).pathname.split('/');
-    const uploadIdx = segments.findIndex(s => s === 'upload');
-    if (uploadIdx === -1) return null;
-    const afterUpload = segments.slice(uploadIdx + 1).filter(s => !/^v\d+$/.test(s));
-    return afterUpload.join('/') || null;
-  } catch {
-    return null;
-  }
-}
-
-async function destroyCloudinaryImage(url: string) {
-  const publicId = extractCloudinaryPublicId(url);
-  if (!publicId) return;
-  await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
-}
 
 export async function DELETE(request: Request) {
   try {
@@ -53,6 +27,7 @@ export async function DELETE(request: Request) {
     await auth.deleteUser(userId);
 
     // Remaining steps are best-effort cleanup — errors are logged but don't fail the request
+    const photos: unknown[] = [userData?.photoURL];
     try {
       // Cancel active Stripe subscription
       if (userData?.stripeCustomerId) {
@@ -68,28 +43,12 @@ export async function DELETE(request: Request) {
     }
 
     try {
-      // Delete all recipes + their Cloudinary images
+      // Delete all recipes. Their photos go at the end, once nothing here uses them.
       const recipesSnap = await db.collection('recipes').where('userId', '==', userId).get();
       const recipeBatch = db.batch();
-      for (const d of recipesSnap.docs) {
-        const imageUrl = d.data().imageUrl;
-        if (imageUrl) {
-          try {
-            // Only delete from Cloudinary if no other user's recipe references the same image.
-            // Accepted shared recipe copies retain the original imageUrl — deleting it would break those copies.
-            const otherRefs = await db.collection('recipes')
-              .where('imageUrl', '==', imageUrl)
-              .where('userId', '!=', userId)
-              .limit(1)
-              .get();
-            if (otherRefs.empty) {
-              await destroyCloudinaryImage(imageUrl);
-            }
-          } catch {}
-        }
-        recipeBatch.delete(d.ref);
-      }
+      for (const d of recipesSnap.docs) recipeBatch.delete(d.ref);
       if (!recipesSnap.empty) await recipeBatch.commit();
+      photos.push(...recipesSnap.docs.map(d => d.data().imageUrl));
       if (!recipesSnap.empty) {
         try {
           await deleteSharesForRecipes(recipesSnap.docs.map(d => d.id));
@@ -155,12 +114,10 @@ export async function DELETE(request: Request) {
     }
 
     try {
-      // Delete profile photo from Cloudinary
-      if (userData?.photoURL) {
-        await destroyCloudinaryImage(userData.photoURL);
-      }
+      // Delete their profile and recipe photos. Ones in friends' saved copies are kept.
+      await deletePhotos(photos, userId);
     } catch (err) {
-      console.error('Error deleting profile photo during account deletion:', err);
+      await reportError('api/users/delete-account', err, { context: { step: 'photos' } });
     }
 
     await logEvent(userId, 'account_deleted');
