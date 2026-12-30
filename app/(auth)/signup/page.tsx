@@ -69,7 +69,7 @@ export default function SignUpPage() {
     const inApp = useInApp();
 
     const [step, setStep]                       = useState<Step>(1);
-    const [selectedPlan, setSelectedPlan]       = useState<PlanId>('monthly');
+    const [selectedPlan, setSelectedPlan]       = useState<PlanId>('free');
     const [currency, setCurrency]               = useDetectedCurrency();
 
     const [displayName, setDisplayName]         = useState('');
@@ -84,6 +84,13 @@ export default function SignUpPage() {
     const [verifyError, setVerifyError]         = useState('');
     const [resending, setResending]             = useState(false);
     const [resendSent, setResendSent]           = useState(false);
+
+    // The pricing page says which plan was picked: /signup?plan=yearly.
+    useEffect(() => {
+        const picked = new URLSearchParams(window.location.search).get('plan');
+        const plan = PLANS.find(p => p.id === picked);
+        if (plan) setSelectedPlan(plan.id);
+    }, []);
 
     // The Android app can't sell Pro (Play billing rules), so it starts on the free plan.
     useEffect(() => {

@@ -6,9 +6,9 @@ import Logo from "./Logo";
 import { useAuth } from "@/app/context/AuthContext";
 import { useInApp } from '@/app/hooks/useInApp';
 
-// Torn paper edge: the page above "tears" into the dark footer.
+// Torn paper edge: the dark footer rises over the end of the page above, whatever its color.
 const DECKLE =
-  "M0,0 L0,5.9 L8,9.8 L15,8.4 L25,2.7 L37,2.4 L48,2.8 L55,7.1 L71,3.5 L80,9.5 L97,8.9 L108,13.7 L115,12.3 L124,3.7 L132,5.7 L147,4.2 L160,9.7 L171,8.6 L178,2.7 L186,10.2 L197,5.8 L210,7.4 L220,11.5 L234,4.9 L247,8.3 L264,10.8 L273,13.8 L281,7.0 L296,3.8 L307,2.5 L321,11.2 L334,12.5 L344,10.3 L357,9.0 L369,12.1 L386,7.7 L400,2.7 L414,9.8 L432,11.9 L442,6.6 L456,2.3 L467,4.0 L475,2.7 L490,3.6 L499,6.7 L515,3.0 L527,8.6 L543,11.8 L560,5.3 L571,6.3 L587,13.5 L595,4.1 L604,4.8 L616,9.1 L625,2.0 L636,6.4 L649,13.4 L663,8.2 L676,10.1 L683,12.8 L698,12.5 L714,6.7 L725,3.2 L738,2.7 L745,4.5 L753,6.1 L760,2.0 L768,3.2 L778,2.3 L794,9.4 L802,5.0 L812,6.4 L820,12.2 L838,7.6 L850,3.0 L857,6.1 L866,11.9 L874,2.3 L891,8.3 L899,8.5 L905,8.3 L923,12.4 L938,5.1 L948,4.0 L963,8.4 L979,6.0 L987,11.7 L1005,12.2 L1021,11.8 L1036,4.7 L1048,6.3 L1054,2.3 L1064,5.1 L1078,13.5 L1089,13.2 L1107,13.5 L1117,4.6 L1126,4.4 L1135,9.5 L1151,12.1 L1163,9.8 L1179,3.0 L1193,12.9 L1208,11.0 L1220,4.1 L1235,6.0 L1251,13.7 L1262,6.8 L1279,10.7 L1287,3.5 L1295,12.9 L1311,3.8 L1326,13.8 L1340,6.2 L1353,3.6 L1359,13.7 L1373,8.3 L1390,7.2 L1407,11.9 L1415,5.0 L1425,4.9 L1438,5.1 L1440,8 L1440,0 Z";
+  "M0,16 L0,5.9 L8,9.8 L15,8.4 L25,2.7 L37,2.4 L48,2.8 L55,7.1 L71,3.5 L80,9.5 L97,8.9 L108,13.7 L115,12.3 L124,3.7 L132,5.7 L147,4.2 L160,9.7 L171,8.6 L178,2.7 L186,10.2 L197,5.8 L210,7.4 L220,11.5 L234,4.9 L247,8.3 L264,10.8 L273,13.8 L281,7.0 L296,3.8 L307,2.5 L321,11.2 L334,12.5 L344,10.3 L357,9.0 L369,12.1 L386,7.7 L400,2.7 L414,9.8 L432,11.9 L442,6.6 L456,2.3 L467,4.0 L475,2.7 L490,3.6 L499,6.7 L515,3.0 L527,8.6 L543,11.8 L560,5.3 L571,6.3 L587,13.5 L595,4.1 L604,4.8 L616,9.1 L625,2.0 L636,6.4 L649,13.4 L663,8.2 L676,10.1 L683,12.8 L698,12.5 L714,6.7 L725,3.2 L738,2.7 L745,4.5 L753,6.1 L760,2.0 L768,3.2 L778,2.3 L794,9.4 L802,5.0 L812,6.4 L820,12.2 L838,7.6 L850,3.0 L857,6.1 L866,11.9 L874,2.3 L891,8.3 L899,8.5 L905,8.3 L923,12.4 L938,5.1 L948,4.0 L963,8.4 L979,6.0 L987,11.7 L1005,12.2 L1021,11.8 L1036,4.7 L1048,6.3 L1054,2.3 L1064,5.1 L1078,13.5 L1089,13.2 L1107,13.5 L1117,4.6 L1126,4.4 L1135,9.5 L1151,12.1 L1163,9.8 L1179,3.0 L1193,12.9 L1208,11.0 L1220,4.1 L1235,6.0 L1251,13.7 L1262,6.8 L1279,10.7 L1287,3.5 L1295,12.9 L1311,3.8 L1326,13.8 L1340,6.2 L1353,3.6 L1359,13.7 L1373,8.3 L1390,7.2 L1407,11.9 L1415,5.0 L1425,4.9 L1438,5.1 L1440,8 L1440,16 Z";
 
 const columns = [
   {
@@ -35,11 +35,11 @@ export default function Footer() {
   const inApp = useInApp();
 
   return (
-    <footer className="relative bg-spruce text-white overflow-hidden">
+    <footer className="relative bg-spruce text-white">
       <svg
         viewBox="0 0 1440 16"
         preserveAspectRatio="none"
-        className="absolute top-0 left-0 w-full h-3 text-mint"
+        className="absolute bottom-full left-0 w-full h-3 -mb-px text-spruce pointer-events-none"
         aria-hidden="true"
       >
         <path d={DECKLE} fill="currentColor" />
@@ -56,7 +56,7 @@ export default function Footer() {
             {!user && (
               <>
                 <p className="mt-4 text-white/55 leading-relaxed max-w-sm">
-                  A recipe keeper for home cooks. No ads, no life stories, just the food you love.
+                  Save recipes, cook from them, and pass them on to friends. No ads, no life stories.
                 </p>
                 <Link
                   href="/signup"
