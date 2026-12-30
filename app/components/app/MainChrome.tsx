@@ -7,6 +7,7 @@ import Footer from '@/app/components/Footer';
 import { useAuth } from '@/app/context/AuthContext';
 import { useInApp } from '@/app/hooks/useInApp';
 import { useUnreadNotifications } from '@/app/hooks/useUnreadNotifications';
+import { setSignedInCookie } from '@/app/lib/startScreen';
 import AppTopBar from './AppTopBar';
 import AppTabBar from './AppTabBar';
 
@@ -49,6 +50,9 @@ export default function MainChrome({ children }: { children: React.ReactNode }) 
 function AppFrame({ uid, children }: { uid: string; children: React.ReactNode }) {
   const { user } = useAuth();
   const unread = useUnreadNotifications(user);
+
+  // Next launch, the server skips the start screen.
+  useEffect(() => setSignedInCookie(true), []);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--app-bottom', TAB_BAR_SPACE);
