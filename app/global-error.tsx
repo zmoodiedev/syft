@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Nunito, Fraunces } from 'next/font/google';
 import '@/app/globals.css';
 import ErrorScreen from '@/app/components/ErrorScreen';
+import { BURNT_PAGE } from '@/app/components/editorial/paper';
 import { reportClientError } from '@/app/lib/report-client-error';
 
 const body = Nunito({ variable: '--font-jakarta', subsets: ['latin'], weight: ['400', '600', '700'] });
@@ -26,7 +27,9 @@ export default function GlobalError({
       <body className="font-sans antialiased">
         <ErrorScreen
           art="chef"
-          title="Something burned."
+          title="Something"
+          brushed="burned."
+          recipe={BURNT_PAGE}
           body="Syft hit an error on our end. We've been told about it. Reload to try again."
           primary={{ label: 'Reload', onClick: () => window.location.reload() }}
           footnote={error.digest ? <>Error code <code className="font-mono text-spruce">{error.digest}</code></> : undefined}
