@@ -7,7 +7,11 @@ import FaqList from '@/app/components/editorial/FaqList';
 const faqs = [
   {
     q: 'How do I save a recipe from a website?',
-    a: "Copy the link from any recipe site and paste it into Syft. Unless the site blocks it, we pull the ingredients, steps and details automatically. If the site goes down or moves behind a paywall later, you still have it.",
+    a: "Copy the link from any recipe site and paste it into Syft. We pull in the ingredients, steps and details for you to check and save. A few sites block us. For those, paste the recipe text or scan a screenshot instead.",
+  },
+  {
+    q: 'Can I save recipes from TikTok?',
+    a: "Yes, if the recipe is written in the caption. Paste the TikTok link and we'll read it. We can't pull a recipe out of the video itself. For Instagram and other apps, copy the caption and paste that in.",
   },
   {
     q: "Why not just bookmark it?",
@@ -15,19 +19,31 @@ const faqs = [
   },
   {
     q: 'What happens when I share a recipe with a friend?',
-    a: "It lands straight in their Syft collection. They get a notification and the recipe is theirs to keep, cook and organize. No links, no copy-pasting.",
+    a: "They get a notification and can save it to their own cookbook. That copy is theirs to keep, even if you delete yours. You can also share a link that anyone can open, no account needed.",
   },
   {
     q: "What's the difference between Free and Pro?",
-    a: 'Free gives you up to 15 recipes with full saving and organizing. Pro removes the limit, unlocks friends, and lets you share recipes into other people\'s collections.',
+    a: 'Free gives you up to 15 recipes, with all the same ways to save and organize them. Pro removes the limit and adds friends, sending recipes and share links.',
+  },
+  {
+    q: 'Do my friends need Pro too?',
+    a: "To be friends on Syft, yes. If you send a request to someone on Free, it waits until they get Pro, then they can accept or decline. Anyone can open a link you share, though.",
+  },
+  {
+    q: 'Who can see my recipes?',
+    a: "Your friends on Syft, unless you say otherwise. Set a recipe to Just me and only you can see it, plus any friend you send it to. If you make a share link, anyone with the link can see that recipe.",
   },
   {
     q: 'Can I add my own recipes?',
-    a: 'Yes. Type them in from scratch, or snap a photo of a cookbook page or recipe card. Family recipes, your own originals, whatever you cook.',
+    a: 'Yes. Type them in, paste the text, or snap a photo of a cookbook page or recipe card. Family recipes, your own originals, whatever you cook.',
   },
   {
     q: 'Does Syft work on my phone?',
-    a: "Yes. Syft runs in any browser on any device, and you can add it to your home screen like an app. A dedicated mobile app is in the works.",
+    a: "Yes. Syft runs in any browser on any device, and you can add it to your home screen like an app. An Android app is being built now, and iPhone is planned after that.",
+  },
+  {
+    q: 'Can I delete my account?',
+    a: "Yes, any time, from Edit profile. Your recipes, photos and friends list are deleted straight away and any Pro plan is cancelled. Recipes your friends already saved stay with them.",
   },
 ];
 

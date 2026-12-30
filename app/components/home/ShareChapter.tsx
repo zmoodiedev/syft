@@ -19,7 +19,7 @@ export default function ShareChapter() {
             Cooking&apos;s better with company.
           </h2>
           <p className="text-lg text-white/65 leading-relaxed max-w-md mb-10">
-            Add friends on Syft and send a recipe straight into their collection. They get a notification and a recipe they can keep, not a link that breaks in a year.
+            Add friends on Syft and send them a recipe. They get a notification and can save their own copy to keep, not a link that breaks in a year.
           </p>
 
           {/* Mock notification */}
