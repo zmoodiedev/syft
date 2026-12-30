@@ -14,13 +14,13 @@ function TitleNotifications() {
   
   useEffect(() => {
     if (sharedRecipes.length > 0) {
-      document.title = `(${sharedRecipes.length}) Syft - Recipe Manager`;
+      document.title = `(${sharedRecipes.length}) Syft - Save and share recipes`;
     } else {
-      document.title = 'Syft - Recipe Manager';
+      document.title = 'Syft - Save and share recipes';
     }
     
     return () => {
-      document.title = 'Syft - Recipe Manager';
+      document.title = 'Syft - Save and share recipes';
     };
   }, [sharedRecipes]);
   

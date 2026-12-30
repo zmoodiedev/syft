@@ -10,6 +10,10 @@ const principles = [
     body: 'No ads. No sponsored content. No clutter before the recipe. Just the food you came for.',
   },
   {
+    title: 'Made to be shared',
+    body: "The best recipes come from other people. Send one to a friend and they can save it to their own cookbook, or share a link with anyone.",
+  },
+  {
     title: 'You choose who sees it',
     body: "Only your friends on Syft can see a new recipe, and you can set any recipe to Just me. There's no public feed, and no algorithm deciding what's visible.",
   },

@@ -3,6 +3,12 @@
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 
+const steps = [
+  { title: 'You share it.', body: 'Send it to a friend on Syft, or share a link with anyone.' },
+  { title: 'They save it.', body: 'One tap puts it in their own cookbook. No copying and pasting.' },
+  { title: 'They keep it.', body: 'The copy is theirs, even if you delete yours.' },
+];
+
 export default function ShareChapter() {
   return (
     <section className="relative bg-spruce text-white overflow-hidden">
@@ -16,11 +22,20 @@ export default function ShareChapter() {
           className="lg:col-span-5"
         >
           <h2 className="font-display font-semibold text-white text-[clamp(2.4rem,4.6vw,4rem)] leading-[1] tracking-[-0.03em] mb-6">
-            Cooking&apos;s better with company.
+            Good recipes get passed around.
           </h2>
-          <p className="text-lg text-white/65 leading-relaxed max-w-md mb-10">
-            Add friends on Syft and send them a recipe. They get a notification and can save their own copy to keep, not a link that breaks in a year.
+          <p className="text-lg text-white/65 leading-relaxed max-w-md mb-8">
+            Found a keeper? Share it in seconds. Your friends get the whole recipe, ready to cook, and you can browse each other&apos;s cookbooks for ideas.
           </p>
+
+          <dl className="max-w-md mb-10 border-t border-white/15">
+            {steps.map((s) => (
+              <div key={s.title} className="border-b border-white/15 py-4 sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-4">
+                <dt className="font-display font-semibold text-xl text-white">{s.title}</dt>
+                <dd className="mt-1 sm:mt-0 text-white/65 leading-relaxed">{s.body}</dd>
+              </div>
+            ))}
+          </dl>
 
           {/* Mock notification */}
           <motion.div
@@ -39,7 +54,7 @@ export default function ShareChapter() {
             <span className="ml-auto text-xs font-bold text-lemon">Saved</span>
           </motion.div>
 
-          <p className="mt-6 text-sm text-white/45">Friends and sharing are part of Syft Pro.</p>
+          <p className="mt-6 text-sm text-white/45">You need Syft Pro to add friends and share. Opening and saving a shared link is free.</p>
         </motion.div>
 
         <motion.div

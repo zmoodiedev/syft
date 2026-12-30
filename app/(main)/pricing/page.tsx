@@ -125,7 +125,7 @@ function PricingPageContent() {
     Boolean((user && currentPlan === planId) || checkoutLoading);
 
   const handleUpgrade = async (planId: string) => {
-    if (!user) { window.location.href = '/signup'; return; }
+    if (!user) { window.location.href = `/signup?plan=${planId}`; return; }
     if (planId === 'free') return;
     setCheckoutLoading(planId);
     try {
@@ -173,7 +173,7 @@ function PricingPageContent() {
           className="lg:col-span-4 lg:col-start-9"
         >
           <p className="text-lg text-moss leading-relaxed mb-6">
-            Save your first 15 recipes for free. Go Pro when you want more room and your friends in the mix.
+            Save your first 15 recipes for free. Go Pro to add friends, share recipes and save as many as you like.
           </p>
           <div className="flex items-center gap-1 text-sm" role="group" aria-label="Currency">
             <span className="text-moss mr-2">Prices in</span>

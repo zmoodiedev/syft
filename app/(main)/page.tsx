@@ -8,8 +8,8 @@ import HomeFAQ from '@/app/components/home/HomeFAQ';
 import Closing from '@/app/components/home/Closing';
 
 export const metadata: Metadata = {
-  title: "Syft - Recipe Manager",
-  description: "Save, organize, and enjoy your favorite recipes, all in one place.",
+  title: "Syft - Save and share recipes",
+  description: "Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.",
 };
 
 export default function Home() {
@@ -18,8 +18,8 @@ export default function Home() {
       <div className="home-wrap">
         <HomeHero />
         <Declutter />
-        <Contents />
         <ShareChapter />
+        <Contents />
         <HomeFAQ />
         <Closing />
       </div>

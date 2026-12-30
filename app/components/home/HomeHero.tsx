@@ -36,7 +36,7 @@ export default function HomeHero() {
           </motion.h1>
 
           <motion.p {...rise(0.2)} className="text-lg lg:text-xl text-moss max-w-[30rem] leading-relaxed mb-11">
-            Paste a link from any recipe site. Syft keeps the ingredients and the steps, drops the ads and the essay, and files it in your own cookbook.
+            Save recipes from almost any site, without the ads and the essay. Then share the good ones with friends, who can save them to their own cookbooks.
           </motion.p>
 
           <motion.div {...rise(0.3)} className="flex flex-col items-start sm:flex-row sm:items-center gap-5 sm:gap-7">
