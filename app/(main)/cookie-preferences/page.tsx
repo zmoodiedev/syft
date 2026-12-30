@@ -41,6 +41,10 @@ const sections: LegalSection[] = [
                   <td>Keeps you signed in to your account</td>
                 </tr>
                 <tr>
+                  <td>App sign-in marker</td>
+                  <td>Lets the Android app open straight to your cookbook</td>
+                </tr>
+                <tr>
                   <td>Your cookie choice</td>
                   <td>Remembers whether you allowed analytics</td>
                 </tr>
@@ -112,5 +116,5 @@ const sections: LegalSection[] = [
 ];
 
 export default function CookiePreferences() {
-  return <LegalPage title="Cookies." updated="December 15, 2026" sections={sections} />;
+  return <LegalPage title="Cookies." updated="December 29, 2026" sections={sections} />;
 }

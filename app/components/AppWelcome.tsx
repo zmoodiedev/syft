@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
+import { useInApp } from '@/app/hooks/useInApp';
+import { fullLoad, loadedAsStartScreen, setSignedInCookie } from '@/app/lib/startScreen';
 import Logo from '@/app/components/Logo';
 import { ArrowIcon } from '@/app/components/editorial/ui';
 import { BANANA_BREAD, Brushed, RecipePaper } from '@/app/components/editorial/paper';
@@ -19,22 +21,47 @@ const rise = (delay: number) => ({
 
 /**
  * What the app opens to instead of the website's home page. Signed in, it goes straight to
- * the cookbook. Signed out: the home page's hero in one screen, framed in cream because the
- * phone's status and navigation bars are cream too, then the two ways in.
+ * the cookbook. Signed out: the home page's hero in one screen, with the sage running to the
+ * edges and up behind the status bar (see startScreen.ts), then the two ways in on cream.
+ * signedInBefore: this phone had someone signed in when the page was loaded.
  */
-export default function AppWelcome() {
-  const { user } = useAuth();
+export default function AppWelcome({ signedInBefore = false }: { signedInBefore?: boolean }) {
+  const { user, loading } = useAuth();
+  const inApp = useInApp();
   const router = useRouter();
+  // Reached from another page, so it's about to load again (below).
+  const [fromElsewhere] = useState(() => typeof window !== 'undefined' && !loadedAsStartScreen());
 
   useEffect(() => {
-    if (user) router.replace('/recipes');
-  }, [user, router]);
+    if (!inApp) {
+      if (user) router.replace('/recipes');
+      return;
+    }
+    const loadedHere = loadedAsStartScreen();
+    if (user) {
+      setSignedInCookie(true);
+      if (loadedHere && !signedInBefore) fullLoad('/recipes', true);
+      else router.replace('/recipes');
+    } else if (!loading && (signedInBefore || !loadedHere)) {
+      // Just signed out, or came from another page: load again to draw behind the status bar.
+      setSignedInCookie(false);
+      fullLoad('/welcome', true);
+    }
+  }, [user, loading, inApp, router, signedInBefore]);
 
-  if (user) return null;
+  // Signed in here before, so most likely on the way to the cookbook: don't flash the pitch.
+  if (user || signedInBefore || (inApp && fromElsewhere)) return <main className="min-h-[100dvh] bg-mint" />;
+
+  // A full load, so the next page gets the normal status bar.
+  const leave = (path: string) => (e: MouseEvent) => {
+    if (!inApp) return;
+    e.preventDefault();
+    fullLoad(path);
+  };
 
   return (
-    <main className="h-[100dvh] min-h-[32rem] bg-mint flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <section className="paper-grain mx-3 flex-1 min-h-0 flex flex-col rounded-[2rem] bg-pistachio overflow-hidden px-6 pt-[clamp(1rem,3dvh,1.75rem)]">
+    <main className="h-[100dvh] min-h-[32rem] bg-mint flex flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <section className="paper-grain flex-1 min-h-0 flex flex-col bg-pistachio overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+clamp(1rem,3dvh,1.75rem))]">
         <motion.div {...rise(0)}>
           <Logo className="h-[clamp(2.5rem,7dvh,3.5rem)] w-auto" />
         </motion.div>
@@ -77,6 +104,7 @@ export default function AppWelcome() {
       <motion.div {...rise(0.3)} className="w-full max-w-md mx-auto px-6 pt-5 flex flex-col">
         <Link
           href="/signup"
+          onClick={leave('/signup')}
           className="flex items-center justify-between rounded-full bg-garden text-white pl-7 pr-2 py-2 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
         >
           Start your cookbook
@@ -86,6 +114,7 @@ export default function AppWelcome() {
         </Link>
         <Link
           href="/login"
+          onClick={leave('/login')}
           className="mt-1 flex items-center justify-center rounded-full py-3 font-bold text-spruce focus-visible:outline-2 focus-visible:outline-garden"
         >
           I already have an account
