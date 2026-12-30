@@ -3,6 +3,7 @@
 import { startTransition, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ErrorScreen from '@/app/components/ErrorScreen';
+import { BURNT_PAGE } from '@/app/components/editorial/paper';
 import { reportClientError } from '@/app/lib/report-client-error';
 
 export default function Error({
@@ -25,7 +26,9 @@ export default function Error({
   return (
     <ErrorScreen
       art="chef"
-      title="Something burned."
+      title="Something"
+      brushed="burned."
+      recipe={BURNT_PAGE}
       body="This page hit an error on our end. We've been told about it. Give it another go."
       primary={{ label: 'Try again', onClick: retry }}
       secondary={{ label: 'Back to home', href: '/' }}

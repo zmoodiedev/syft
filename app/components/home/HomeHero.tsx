@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePWAInstall } from '@/app/hooks/usePWAInstall';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeSpecimen from './RecipeSpecimen';
-import { InkButton, BrushStroke } from '@/app/components/editorial/ui';
+import { InkButton } from '@/app/components/editorial/ui';
+import { Brushed } from '@/app/components/editorial/paper';
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 24 },
@@ -29,18 +30,7 @@ export default function HomeHero() {
           >
             Your recipes,
             <br />
-            <span className="relative inline-block">
-              <em className="relative z-10 font-normal">minus the</em>
-              <motion.span
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.7, delay: 0.8, ease: [0.65, 0, 0.35, 1] }}
-                className="absolute left-[-2%] right-[-4%] bottom-[0.02em] h-[0.32em] origin-left text-lemon"
-                aria-hidden="true"
-              >
-                <BrushStroke className="w-full h-full" />
-              </motion.span>
-            </span>
+            <Brushed><em className="font-normal">minus the</em></Brushed>
             <br />
             clutter.
           </motion.h1>

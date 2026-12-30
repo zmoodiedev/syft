@@ -20,6 +20,7 @@ import { forgetNativePush } from '@/app/lib/nativePush';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
+import { needsSignIn } from '@/app/lib/privatePages';
 
 /** Sends our own styled verification email. Falls back to Firebase's plain one if that fails. */
 async function sendVerification(user: User) {
@@ -157,22 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             } else {
                 setUser(null);
                 setUserProfile(null);
-                if (pathname !== '/login' &&
-                    pathname !== '/' &&
-                    pathname !== '/welcome' &&
-                    pathname !== '/pricing' &&
-                    pathname !== '/about' &&
-                    pathname !== '/roadmap' &&
-                    pathname !== '/contact' &&
-                    pathname !== '/terms-of-service' &&
-                    pathname !== '/privacy-policy' &&
-                    pathname !== '/delete-account' &&
-                    pathname !== '/cookie-preferences' &&
-                    pathname !== '/forgot-password' &&
-                    pathname !== '/auth/action' &&
-                    !pathname.includes('/signup') &&
-                    !pathname.includes('/recipes/') &&
-                    !pathname.includes('/profile/')) {
+                if (needsSignIn(pathname)) {
                     router.push('/login');
                 }
             }
