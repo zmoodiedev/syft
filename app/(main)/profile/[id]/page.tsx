@@ -635,7 +635,8 @@ export default function ProfilePage() {
                   {isOwnProfile ? (
                     <>
                       <Link href="/profile/edit" className={pillOutline}>Edit profile</Link>
-                      <Link href="/add-recipe" className={pillInk}>Add a recipe</Link>
+                      {/* Phones have it in the tab bar. */}
+                      <span className="hidden md:contents"><Link href="/add-recipe" className={pillInk}>Add a recipe</Link></span>
                     </>
                   ) : (
                     <>

@@ -11,62 +11,52 @@ import { setSignedInCookie } from '@/app/lib/startScreen';
 import AppTopBar from './AppTopBar';
 import AppTabBar from './AppTabBar';
 
-/** Height the tab bar takes at the bottom, so pinned bars and prompts can sit above it. */
-const TAB_BAR_SPACE = 'calc(4rem + env(safe-area-inset-bottom))';
-
 /**
- * The frame around every page in (main): the website header and footer, or, in the Android
- * app when signed in, a slim top bar and a bottom tab bar.
+ * The frame around every page in (main). The website has a header and footer. The Android app,
+ * signed in, has a slim top bar instead. Signed-in people get the bottom tab bar in the app and
+ * on phones. globals.css sets --app-bottom from data-tab-bar, so pinned bars sit above it.
  */
 export default function MainChrome({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const inApp = useInApp();
   const appNav = inApp && !!user;
+  const unread = useUnreadNotifications(user);
   const pathname = usePathname();
   const router = useRouter();
   // The app has no website home page. A full load of / is swapped for the start screen by
   // middleware.ts, but moves inside the page (signing out, a logo, "back home" links) skip
   // the server, so catch them here.
   const offHome = inApp && pathname === '/';
+  const tabBar = !user ? null : inApp ? 'app' : 'phone';
 
   useEffect(() => {
     if (offHome) router.replace(user ? '/recipes' : '/welcome');
   }, [offHome, user, router]);
 
-  if (offHome) return <div className="min-h-[100dvh] bg-mint" />;
-
-  if (!appNav || !user) {
-    return (
-      <>
-        <Header />
-        {children}
-        <Footer />
-      </>
-    );
-  }
-  return <AppFrame uid={user.uid}>{children}</AppFrame>;
-}
-
-function AppFrame({ uid, children }: { uid: string; children: React.ReactNode }) {
-  const { user } = useAuth();
-  const unread = useUnreadNotifications(user);
-
   // Next launch, the server skips the start screen.
-  useEffect(() => setSignedInCookie(true), []);
+  useEffect(() => { if (appNav) setSignedInCookie(true); }, [appNav]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--app-bottom', TAB_BAR_SPACE);
-    return () => { document.documentElement.style.removeProperty('--app-bottom'); };
-  }, []);
+    if (!tabBar) return;
+    document.documentElement.dataset.tabBar = tabBar;
+    return () => { delete document.documentElement.dataset.tabBar; };
+  }, [tabBar]);
+
+  if (offHome) return <div className="min-h-[100dvh] bg-mint" />;
 
   return (
     <>
-      <AppTopBar />
+      {appNav ? <AppTopBar /> : <Header unread={unread} />}
       {children}
-      <div aria-hidden="true" style={{ height: TAB_BAR_SPACE }} />
-      <Suspense fallback={null}>
-        <AppTabBar uid={uid} activityCount={unread} />
-      </Suspense>
+      {!appNav && <Footer />}
+      {user && (
+        <>
+          <div aria-hidden="true" className="h-[var(--tab-bar,0px)]" />
+          <Suspense fallback={null}>
+            <AppTabBar uid={user.uid} activityCount={unread} phoneOnly={!appNav} />
+          </Suspense>
+        </>
+      )}
     </>
   );
 }
