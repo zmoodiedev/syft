@@ -822,7 +822,7 @@ export default function RecipeDetail() {
             )}
 
             {isOwner && <p className="font-bold text-spruce">Or send it to a friend</p>}
-            <p className="text-sm text-moss mb-5">It lands in their cookbook, ready to save.</p>
+            <p className="text-sm text-moss mb-5">They&apos;ll get a notification and can save it to their cookbook.</p>
 
             <label htmlFor="share-search" className="sr-only">Search friends</label>
             <input
