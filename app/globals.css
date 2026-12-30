@@ -99,8 +99,8 @@
   .legal-prose a:hover { text-decoration-color: var(--color-spruce); }
   .legal-prose strong { color: var(--color-spruce); }
   .legal-prose ul { display: grid; gap: 0.5rem; }
-  .legal-prose li { position: relative; padding-left: 1.25rem; }
-  .legal-prose li::before { content: ''; position: absolute; left: 0.1rem; top: 0.68em; width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: var(--color-garden); }
+  .legal-prose ul > li { position: relative; padding-left: 1.25rem; }
+  .legal-prose ul > li::before { content: ''; position: absolute; left: 0.1rem; top: 0.68em; width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: var(--color-garden); }
   .legal-prose table { width: 100%; font-size: 0.9375rem; border-top: 2px solid var(--color-spruce); }
   .legal-prose th { text-align: left; padding: 0.75rem 1rem 0.75rem 0; color: var(--color-spruce); font-weight: 700; }
   .legal-prose td { padding: 0.75rem 1rem 0.75rem 0; border-top: 1px solid color-mix(in srgb, var(--color-spruce) 15%, transparent); vertical-align: top; }

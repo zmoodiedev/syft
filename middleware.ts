@@ -21,6 +21,7 @@ export function middleware(request: NextRequest) {
   if (
     pathname === '/coming-soon' ||
     pathname === '/privacy-policy' ||
+    pathname === '/delete-account' ||
     pathname === '/terms-of-service' ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
