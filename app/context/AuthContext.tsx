@@ -17,6 +17,7 @@ import {
 import { auth, db } from '../lib/firebase';
 import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GOOGLE_ERROR } from '../lib/nativeGoogle';
 import { forgetNativePush } from '@/app/lib/nativePush';
+import { forgetBrowserPush } from '@/app/lib/browserPush';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
@@ -142,6 +143,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (!mounted) return;
 
             if (user) {
+                // Just confirmed their email: get a token that says so, or friends and sharing
+                // would stay refused until the old one runs out.
+                if (user.emailVerified) {
+                    try {
+                        if (!(await user.getIdTokenResult()).claims.email_verified) await user.getIdToken(true);
+                    } catch { /* offline: it refreshes by itself within the hour */ }
+                }
                 await createUserProfile(user);
                 setUser(user);
                 
@@ -250,7 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         signInWithGoogle,
         logout: async () => {
-            if (auth.currentUser) await forgetNativePush(auth.currentUser);
+            if (auth.currentUser) await Promise.all([forgetNativePush(auth.currentUser), forgetBrowserPush()]);
             await signOut(auth);
             await nativeGoogleSignOut();
             setUserProfile(null);

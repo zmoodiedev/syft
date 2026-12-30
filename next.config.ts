@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ['framer-motion'],
 
   // Basic hardening for every response. (A full Content-Security-Policy is a separate job:
-  // it has to allow Firebase, Stripe, Cloudinary, Google Analytics and the Font Awesome kit.)
+  // it has to allow Firebase, Stripe, Cloudinary, and Google Analytics.)
   async headers() {
     return [{
       source: '/:path*',

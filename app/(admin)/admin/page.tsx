@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  FiActivity, FiAlertOctagon, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
-  FiBookOpen, FiCheckCircle, FiMinus, FiCpu, FiChevronDown, FiCreditCard, FiDatabase, FiGrid, FiHelpCircle,
+  FiActivity, FiAlertOctagon, FiBarChart2, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
+  FiBookOpen, FiCheckCircle, FiMinus, FiCpu, FiChevronDown, FiCreditCard, FiExternalLink, FiGrid, FiHelpCircle,
   FiRefreshCw, FiShield, FiStar, FiTrendingUp, FiUserPlus, FiUsers, FiXCircle, FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
@@ -334,8 +334,10 @@ const SECTIONS = [
 ] as const;
 type SectionId = (typeof SECTIONS)[number]['id'];
 
+// Google won't load inside another page, so this opens in a new tab, on the last property viewed.
+const ANALYTICS_URL = 'https://analytics.google.com/analytics/web/';
+
 const TOOLS = [
-  { href: '/admin/migrate', label: 'Migrations', icon: FiDatabase },
   ...(process.env.NODE_ENV === 'development' ? [{ href: '/admin/test-subscription', label: 'Test plans', icon: FiCreditCard }] : []),
 ];
 
@@ -389,6 +391,13 @@ function Sidebar({ active, badges }: { active: SectionId; badges: Partial<Record
         <div>
           <div className="px-3 mb-2 text-xs font-bold text-white/50">Tools</div>
           <ul className="space-y-1">
+            <li>
+              <a href={ANALYTICS_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white transition-colors">
+                <FiBarChart2 className="h-4 w-4" aria-hidden />
+                <span className="flex-1">Google Analytics<span className="sr-only"> (opens in a new tab)</span></span>
+                <FiExternalLink className="h-3.5 w-3.5 text-white/50" aria-hidden />
+              </a>
+            </li>
             {TOOLS.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white transition-colors">
@@ -542,6 +551,9 @@ export default function AdminDashboardPage() {
                 {label}
               </a>
             ))}
+            <a href={ANALYTICS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap bg-white border border-spruce/10 text-moss">
+              Google Analytics<span className="sr-only"> (opens in a new tab)</span><FiExternalLink aria-hidden />
+            </a>
           </nav>
         </header>
 

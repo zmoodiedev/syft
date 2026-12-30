@@ -44,10 +44,10 @@ const sections: LegalSection[] = [
     body: (
       <>
           <p><strong>Friends</strong> (the default). Only your friends can see the recipe.</p>
-          <p><strong>Just me.</strong> Only you, plus any friend you send it to.</p>
-          <p><strong>Share links.</strong> If you copy a share link, anyone with that link can see the recipe, signed in or not. That includes recipes set to Just me. A link keeps working until you delete the recipe.</p>
+          <p><strong>Just me.</strong> Only you, plus any friend you send it to. If you remove that friend, they can&apos;t open it anymore.</p>
+          <p><strong>Share links.</strong> If you copy a share link, anyone with that link can see the recipe, signed in or not. That includes recipes set to Just me. A link keeps working until you turn it off or delete the recipe.</p>
           <p><strong>Saved copies.</strong> When a friend saves one of your recipes, they get their own copy. It stays in their cookbook even if you delete yours.</p>
-          <p><strong>Your profile.</strong> Your name can be seen by anyone with your profile link, so friends can find you. If your profile is set to private, only your friends see your photo and bio. Your email address is never shown to other users. Someone who already knows it can search for it to find you, unless your profile is private.</p>
+          <p><strong>Your profile.</strong> Anyone signed in to Syft who finds you in search or has your profile link can see your name, photo and bio. If your profile is set to private, you don&apos;t come up in search, and only your friends see your photo and bio. Only your friends can open your profile and see your friends list. Your email address is never shown to other users. Someone who already knows it can search for it to find you, unless your profile is private.</p>
       </>
     ),
   },
@@ -96,9 +96,9 @@ const sections: LegalSection[] = [
       <>
           <p>We keep your data for as long as your account is active. Deleting your account removes it straight away, with a few exceptions:</p>
           <ul>
-            <li>Copies of your recipes that friends saved stay in their cookbooks, along with their photos.</li>
+            <li>Copies of your recipes that friends saved stay in their cookbooks, along with their photos and your name as the person they came from.</li>
             <li>Photos you replaced before December 15, 2026 may stay on Cloudinary. <a href="/contact">Ask us</a> and we&apos;ll remove them.</li>
-            <li>Account activity entries stay, tied to your old account ID but not your name or email.</li>
+            <li>Account activity entries stay, tied to your old account ID but not your name or email. So do counts of the links and photos you imported.</li>
             <li>The signup email we received stays with us unless you ask us to delete it.</li>
             <li>Stripe keeps billing records under its own policy, and we keep what the law requires.</li>
           </ul>
@@ -126,5 +126,5 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPolicy() {
-  return <LegalPage title="Privacy Policy." updated="December 29, 2026" sections={sections} />;
+  return <LegalPage title="Privacy Policy." updated="December 30, 2026" sections={sections} />;
 }

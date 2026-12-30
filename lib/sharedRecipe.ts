@@ -1,6 +1,6 @@
 // Server only: reads shares with the Admin SDK, which skips the Firestore rules.
 import { db } from '@/lib/firebase-admin';
-import { canViewRecipe } from '@/lib/relations';
+import { areFriends, canViewRecipe, publicIdentity } from '@/lib/relations';
 
 /** The recipe fields a share may show. Never owner-only fields like sharedWith or locked. */
 const PUBLIC_FIELDS = [
@@ -18,7 +18,8 @@ export interface SharedRecipeView {
 /**
  * Loads a share and its recipe.
  * - Link shares (made with "Copy link") are open to anyone who has the link.
- * - Friend shares are only for the sender and the recipient: pass their uid as viewerId.
+ * - Friend shares are only for the sender and the recipient, while they're still friends:
+ *   pass their uid as viewerId.
  * Returns null when the share doesn't exist, the viewer may not see it, or the recipe is gone.
  */
 export async function loadShare(shareId: string, viewerId?: string | null): Promise<SharedRecipeView | null> {
@@ -38,12 +39,13 @@ export async function loadShare(shareId: string, viewerId?: string | null): Prom
   // browser, so never trust one on its own: link shares must come from the recipe's owner,
   // and friend shares from someone who could see the recipe themselves.
   const senderId = String(share.senderId ?? '');
+  if (kind === 'friend' && viewerId !== senderId && !(await areFriends(senderId, viewerId!))) return null;
   if (kind === 'link' ? data.userId !== senderId : !(await canViewRecipe(senderId, data))) return null;
 
   const recipe: Record<string, unknown> & { id: string; name: string } = { id: recipeSnap.id, name: String(data.name ?? 'Untitled recipe') };
   for (const key of PUBLIC_FIELDS) if (data[key] !== undefined) recipe[key] = data[key];
 
-  return { shareId, kind, senderName: (share.senderName as string | undefined) ?? null, recipe };
+  return { shareId, kind, senderName: (await publicIdentity(senderId)).name, recipe };
 }
 
 type DocRef = FirebaseFirestore.DocumentReference;
@@ -56,6 +58,13 @@ async function deleteRefs(refs: DocRef[]): Promise<number> {
     await batch.commit();
   }
   return unique.length;
+}
+
+/** Removes a person's own links to a recipe, so the address stops working. */
+export async function deleteLinks(userId: string, recipeId: string): Promise<number> {
+  const snap = await db.collection('sharedRecipes')
+    .where('senderId', '==', userId).where('recipeId', '==', recipeId).where('kind', '==', 'link').get();
+  return deleteRefs(snap.docs.map(d => d.ref));
 }
 
 /** Removes every share of these recipes (links and friend shares, by anyone). */

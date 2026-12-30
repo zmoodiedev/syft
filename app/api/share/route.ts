@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { db, auth } from '@/lib/firebase-admin';
+import { db } from '@/lib/firebase-admin';
+import { reportError } from '@/lib/error-log';
 import { checkRateLimit, shareLimit } from '@/lib/rate-limit';
+import { deleteLinks } from '@/lib/sharedRecipe';
+import { confirmedUser, signedInUser } from '@/lib/signed-in';
 
 export const runtime = 'nodejs';
 
@@ -10,14 +13,8 @@ export const runtime = 'nodejs';
  * Only the owner can make a link, so nobody can publish a friend's recipe.
  */
 export async function POST(request: Request) {
-  const token = request.headers.get('Authorization')?.split('Bearer ')[1];
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  let uid: string;
-  try {
-    uid = (await auth.verifyIdToken(token)).uid;
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const uid = await confirmedUser(request);
+  if (typeof uid !== 'string') return uid;
 
   const limited = await checkRateLimit(shareLimit, uid);
   if (limited) return limited;
@@ -62,7 +59,23 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ id: ref.id });
   } catch (error) {
-    console.error('Error creating share link:', error);
+    await reportError('api/share', error);
     return NextResponse.json({ error: 'Failed to create link' }, { status: 500 });
+  }
+}
+
+/** Turns off your link to a recipe. Open to every plan, so a link never outlives a downgrade. */
+export async function DELETE(request: Request) {
+  const uid = await signedInUser(request);
+  if (typeof uid !== 'string') return uid;
+
+  try {
+    const { recipeId } = await request.json().catch(() => ({}));
+    if (typeof recipeId !== 'string' || !recipeId) return NextResponse.json({ error: 'Recipe is required' }, { status: 400 });
+    await deleteLinks(uid, recipeId);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    await reportError('api/share', error);
+    return NextResponse.json({ error: 'Failed to turn off the link' }, { status: 500 });
   }
 }
