@@ -268,6 +268,9 @@ export default function RecipeDetail() {
     getDocs(query(collection(db, 'sharedRecipes'), where('senderId', '==', user.uid)))
       .then(snap => {
         const counts: Record<string, number> = {};
+        // Already has a link? Show it, so it can be copied again or turned off.
+        const link = snap.docs.find(d => d.data().kind === 'link' && d.data().recipeId === slug);
+        setShareUrl(link ? `${window.location.origin}/recipes/shared/${link.id}` : null);
         snap.docs.forEach(d => {
           const id = d.data().receiverId as string;
           if (id) counts[id] = (counts[id] ?? 0) + 1;
@@ -275,7 +278,7 @@ export default function RecipeDetail() {
         setShareFrequency(counts);
       })
       .catch(() => {});
-  }, [user]);
+  }, [user, slug]);
 
   useEffect(() => {
     if (!friends.length) return;
@@ -373,8 +376,10 @@ export default function RecipeDetail() {
     }
   };
 
+  const isFree = userProfile?.tier === 'Free';
   const openShare = () => {
-    if (userProfile?.tier === 'Free') openUpgrade('recipe_sharing');
+    // On Free there's nothing to share with, but a link made on Pro can still be turned off.
+    if (isFree && !shareUrl) openUpgrade('recipe_sharing');
     else setIsShareModalOpen(true);
   };
 
@@ -407,6 +412,27 @@ export default function RecipeDetail() {
     } catch (error) {
       console.error('Error making share link:', error);
       toast.error('The link didn’t work. Try again.');
+    } finally {
+      setMakingLink(false);
+    }
+  };
+
+  const turnOffLink = async () => {
+    if (!user || !recipe) return;
+    setMakingLink(true);
+    try {
+      const res = await fetch('/api/share', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ recipeId: recipe.id }),
+      });
+      if (!res.ok) throw new Error('Link still on');
+      setShareUrl(null);
+      toast.success('Link turned off');
+      if (isFree) setIsShareModalOpen(false);
+    } catch (error) {
+      console.error('Error turning off share link:', error);
+      toast.error('The link is still on. Try again.');
     } finally {
       setMakingLink(false);
     }
@@ -797,6 +823,7 @@ export default function RecipeDetail() {
                   Anyone with it can see this recipe, even without Syft.{isPrivate ? ' That includes this private one.' : ''}
                 </p>
                 {shareUrl ? (
+                  <>
                   <div className="mt-3 flex items-center gap-2">
                     <label htmlFor="share-url" className="sr-only">Share link</label>
                     <input
@@ -810,6 +837,14 @@ export default function RecipeDetail() {
                       Copy
                     </button>
                   </div>
+                  <button
+                    onClick={turnOffLink}
+                    disabled={makingLink}
+                    className="mt-2 py-1 text-sm font-bold text-paprika-deep hover:underline disabled:opacity-60"
+                  >
+                    Turn off link
+                  </button>
+                  </>
                 ) : (
                   <button
                     onClick={makeShareLink}
@@ -823,6 +858,7 @@ export default function RecipeDetail() {
               </div>
             )}
 
+            {!isFree && (<>
             {isOwner && <p className="font-bold text-spruce">Or send it to a friend</p>}
             <p className="text-sm text-moss mb-5">They&apos;ll get a notification and can save it to their cookbook.</p>
 
@@ -866,6 +902,7 @@ export default function RecipeDetail() {
             {friends.length > 3 && !searchQuery && (
               <p className="mt-3 text-sm text-moss">Showing the friends you send to most. Search to find the other {friends.length - 3}.</p>
             )}
+            </>)}
           </div>
         </div>
       )}

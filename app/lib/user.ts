@@ -125,15 +125,14 @@ export interface ProfileFriend {
   photoURL: string | null;
 }
 
-/** What anyone may see of another user: never email, plan billing or push details. */
+/** What the server shows of another user: never email, billing or push details. */
 export interface PublicProfile {
   id: string;
   displayName: string | null;
   photoURL: string | null;
   bio: string | null;
-  tier: string;
-  profileVisibility: 'public' | 'private';
-  friendsVisibility: 'public' | 'private';
+  /** Friends only. */
+  tier?: string;
   createdAt: Date;
   updatedAt: Date;
 }

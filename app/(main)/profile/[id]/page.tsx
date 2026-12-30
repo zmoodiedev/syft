@@ -240,9 +240,16 @@ export default function ProfilePage() {
       setProfileAccessDenied(false);
 
       try {
+        // Profiles are for people with an account.
+        if (!user) {
+          setProfileAccessDenied(true);
+          setLoading(false);
+          return;
+        }
+
         let profileData: UserProfile | null = null;
         try {
-          if (user?.uid === id) {
+          if (user.uid === id) {
             const raw = await getUserProfile(id as string);
             if (raw) profileData = raw as UserProfile;
           } else {
@@ -258,16 +265,10 @@ export default function ProfilePage() {
           return;
         }
 
-        const isOwnProfile = user?.uid === id;
+        const isOwnProfile = user.uid === id;
 
         if (!isOwnProfile) {
           // Always require friendship to view another user's profile
-          if (!user) {
-            setProfileAccessDenied(true);
-            setLoading(false);
-            return;
-          }
-
           let relationshipData: UserRelationship = { isFriend: false, isPendingFriend: false, isFollowing: false };
           try {
             relationshipData = await getUserRelationship(user.uid, id as string);
@@ -542,6 +543,19 @@ export default function ProfilePage() {
     );
   }
 
+  if (profileAccessDenied && !user) {
+    return (
+      <div className="min-h-[70vh] bg-mint">
+        <div className="container mx-auto max-w-6xl px-6 pt-16">
+          <EmptyState title="Sign in to see this profile.">
+            <p className="text-moss mb-6">Cookbooks on Syft are shared between friends.</p>
+            <InkButton href={'/login?redirect=' + encodeURIComponent(`/profile/${id}`)}>Sign in</InkButton>
+          </EmptyState>
+        </div>
+      </div>
+    );
+  }
+
   if (!profile) {
     return (
       <div className="min-h-[70vh] bg-mint">
@@ -567,20 +581,16 @@ export default function ProfilePage() {
             <p className="text-moss leading-relaxed mb-7">
               Profiles are private. Add {profile.displayName || 'them'} as a friend to see their recipes.
             </p>
-            {user ? (
-              relationship?.isPendingFriend ? (
-                <button className={pillOutline} disabled>
-                  <FiUserCheck className="w-4 h-4" aria-hidden="true" />
-                  Request sent
-                </button>
-              ) : (
-                <button className={pillInk} onClick={handleSendFriendRequest}>
-                  <FiUserPlus className="w-4 h-4" aria-hidden="true" />
-                  Add friend
-                </button>
-              )
+            {relationship?.isPendingFriend ? (
+              <button className={pillOutline} disabled>
+                <FiUserCheck className="w-4 h-4" aria-hidden="true" />
+                Request sent
+              </button>
             ) : (
-              <InkButton href="/login">Sign in to connect</InkButton>
+              <button className={pillInk} onClick={handleSendFriendRequest}>
+                <FiUserPlus className="w-4 h-4" aria-hidden="true" />
+                Add friend
+              </button>
             )}
           </div>
         </div>
@@ -595,7 +605,7 @@ export default function ProfilePage() {
 
   const tabs = ([
     { id: 'recipes',       label: 'Recipes',       count: userStats.recipeCount, badge: 0, show: true },
-    { id: 'friends',       label: 'Friends',       count: userStats.friendCount, badge: 0, show: isOwnProfile || profile.friendsVisibility === 'public' || !!(relationship?.isFriend) },
+    { id: 'friends',       label: 'Friends',       count: userStats.friendCount, badge: 0, show: isOwnProfile || !!relationship?.isFriend },
     { id: 'categories',    label: 'Categories',    count: null, badge: 0, show: isOwnProfile },
     { id: 'notifications', label: 'Notifications', count: null, badge: unreadNotificationCount, show: isOwnProfile },
   ] as { id: string; label: string; count: number | null; badge: number; show: boolean }[]).filter(t => t.show);
@@ -901,7 +911,7 @@ export default function ProfilePage() {
                 <div className="lg:col-span-7 min-w-0">
                   {(() => {
                     const displayFriends = isOwnProfile ? friends : profileFriends;
-                    const canSeeFriends = isOwnProfile || profile.friendsVisibility === 'public' || !!relationship?.isFriend;
+                    const canSeeFriends = isOwnProfile || !!relationship?.isFriend;
                     if (canSeeFriends && displayFriends.length > 0) {
                       return (
                         <ul className="space-y-3">
@@ -1001,9 +1011,7 @@ export default function ProfilePage() {
                     }
                     return (
                       <EmptyState
-                        title={profile.friendsVisibility === 'private' && !isOwnProfile && !relationship?.isFriend
-                          ? 'Their friends list is private.'
-                          : isOwnProfile ? 'No friends yet.' : 'No friends to show.'}
+                        title={isOwnProfile ? 'No friends yet.' : 'No friends to show.'}
                       >
                         {isOwnProfile && <p className="text-moss">Search for someone you cook with and send them a request.</p>}
                       </EmptyState>

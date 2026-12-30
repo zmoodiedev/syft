@@ -28,7 +28,6 @@ interface Editable {
   displayName: string;
   bio: string;
   profileVisibility: 'public' | 'private';
-  friendsVisibility: 'public' | 'private';
 }
 
 const inputClass =
@@ -107,7 +106,7 @@ export default function EditProfilePage() {
   const { isSupported, isSubscribed, isBlocked, subscribe, unsubscribe } = usePushNotification();
   const [pushLoading, setPushLoading] = useState(false);
   const [profile, setProfile] = useState<Partial<UserProfile>>({});
-  const [form, setForm] = useState<Editable>({ displayName: '', bio: '', profileVisibility: 'public', friendsVisibility: 'public' });
+  const [form, setForm] = useState<Editable>({ displayName: '', bio: '', profileVisibility: 'public' });
   const [saved, setSaved] = useState<Editable | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -137,7 +136,6 @@ export default function EditProfilePage() {
             displayName: data.displayName || '',
             bio: data.bio || '',
             profileVisibility: data.profileVisibility === 'private' ? 'private' : 'public',
-            friendsVisibility: data.friendsVisibility === 'private' ? 'private' : 'public',
           };
           setForm(initial);
           setSaved(initial);
@@ -158,7 +156,6 @@ export default function EditProfilePage() {
     form.displayName !== saved.displayName ||
     form.bio !== saved.bio ||
     form.profileVisibility !== saved.profileVisibility ||
-    form.friendsVisibility !== saved.friendsVisibility ||
     !!imageFile || removePhoto
   );
 
@@ -208,7 +205,6 @@ export default function EditProfilePage() {
         displayName: form.displayName.trim(),
         bio: form.bio.trim(),
         profileVisibility: form.profileVisibility,
-        friendsVisibility: form.friendsVisibility,
         ...(photoURL !== undefined ? { photoURL } : {}),
       });
 
@@ -423,7 +419,7 @@ export default function EditProfilePage() {
                 </div>
               </Card>
 
-              <Card title="Privacy" note="Each recipe also has its own setting.">
+              <Card title="Privacy" note="Only your friends can open your profile and friends list. Each recipe also has its own setting.">
                 <div className="divide-y divide-spruce/10">
                   <SettingRow
                     id="profileVisibility"
@@ -435,18 +431,6 @@ export default function EditProfilePage() {
                       value={form.profileVisibility}
                       onChange={(v) => set('profileVisibility', v)}
                       options={[{ value: 'public', label: 'Yes' }, { value: 'private', label: 'No' }]}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    id="friendsVisibility"
-                    title="Who can see your friends list?"
-                    note={form.friendsVisibility === 'public' ? 'It shows on your profile for everyone.' : 'Everyone else sees it’s private.'}
-                  >
-                    <Segmented
-                      id="friendsVisibility"
-                      value={form.friendsVisibility}
-                      onChange={(v) => set('friendsVisibility', v)}
-                      options={[{ value: 'public', label: 'Anyone' }, { value: 'private', label: 'Just friends' }]}
                     />
                   </SettingRow>
                 </div>

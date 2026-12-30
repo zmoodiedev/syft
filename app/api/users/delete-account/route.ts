@@ -29,14 +29,16 @@ export async function DELETE(request: Request) {
     // Remaining steps are best-effort cleanup — errors are logged but don't fail the request
     const photos: unknown[] = [userData?.photoURL];
     try {
-      // Cancel active Stripe subscription
+      // Cancel any Stripe subscription, including trials and ones with a late payment
       if (userData?.stripeCustomerId) {
         const subscriptions = await stripe.subscriptions.list({
           customer: userData.stripeCustomerId,
-          status: 'active',
-          limit: 5,
+          status: 'all',
+          limit: 100,
         });
-        await Promise.all(subscriptions.data.map(sub => stripe.subscriptions.cancel(sub.id)));
+        await Promise.all(subscriptions.data
+          .filter(sub => sub.status !== 'canceled' && sub.status !== 'incomplete_expired')
+          .map(sub => stripe.subscriptions.cancel(sub.id)));
       }
     } catch (err) {
       console.error('Error cancelling subscription during account deletion:', err);
@@ -95,13 +97,16 @@ export async function DELETE(request: Request) {
     }
 
     try {
-      // Delete notifications
-      const notifSnap = await db.collection('notifications').where('userId', '==', userId).get();
-      if (!notifSnap.empty) {
-        const notifBatch = db.batch();
-        for (const d of notifSnap.docs) notifBatch.delete(d.ref);
-        await notifBatch.commit();
-      }
+      // Delete their notifications, and the ones other people got about them (they hold a name and photo)
+      const [theirs, aboutThem] = await Promise.all([
+        db.collection('notifications').where('userId', '==', userId).get(),
+        db.collection('notifications').where('fromUserId', '==', userId).get(),
+      ]);
+      const notifBatch = db.batch();
+      for (const d of [...theirs.docs, ...aboutThem.docs]) notifBatch.delete(d.ref);
+      // The old follow list, from before following was retired.
+      notifBatch.delete(db.collection('userFollowing').doc(userId));
+      await notifBatch.commit();
     } catch (err) {
       console.error('Error deleting notifications during account deletion:', err);
     }

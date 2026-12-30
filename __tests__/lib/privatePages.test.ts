@@ -4,7 +4,7 @@ import { needsSignIn } from '@/app/lib/privatePages';
 
 /** Pages a signed-out visitor stays on. Some, like /recipes/[slug], handle access themselves. */
 const OPEN = [
-  '/', '/about', '/admin', '/admin/migrate', '/admin/set-admin', '/admin/test-subscription',
+  '/', '/about', '/admin', '/admin/test-subscription',
   '/auth/action', '/coming-soon', '/contact', '/cookie-preferences', '/delete-account',
   '/forgot-password', '/login', '/pricing', '/privacy-policy', '/profile/[id]',
   '/profile/[id]/recipes', '/recipes/[slug]',

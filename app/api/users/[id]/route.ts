@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, db } from '@/lib/firebase-admin';
+import { db } from '@/lib/firebase-admin';
+import { reportError } from '@/lib/error-log';
 import { areFriends } from '@/lib/relations';
+import { signedInUser } from '@/lib/signed-in';
 
+/** Another person's profile, for signed-in people. Never email, billing or privacy settings. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await signedInUser(req);
+  if (typeof viewer !== 'string') return viewer;
   const { id } = await params;
 
   try {
@@ -10,45 +15,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!userDoc.exists) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-
     const data = userDoc.data()!;
-    const profileVisibility = data.profileVisibility === 'private' ? 'private' : 'public';
 
-    // Private profiles: only the person and their friends see the photo, bio and dates.
-    if (profileVisibility === 'private') {
-      let viewer: string | null = null;
-      const token = req.headers.get('Authorization')?.split('Bearer ')[1];
-      if (token) {
-        try { viewer = (await auth.verifyIdToken(token)).uid; } catch { viewer = null; }
-      }
-      if (!viewer || (viewer !== id && !(await areFriends(viewer, id)))) {
-        return NextResponse.json({
-          id: userDoc.id,
-          displayName: data.displayName ?? null,
-          photoURL: null,
-          bio: null,
-          tier: data.tier ?? 'Free',
-          profileVisibility,
-          friendsVisibility: data.friendsVisibility ?? 'public',
-          createdAt: null,
-          updatedAt: null,
-        }, { headers: { 'Cache-Control': 'private, no-store' } });
-      }
-    }
+    // Strangers get what search shows. With a private profile, only the name.
+    const close = viewer === id || await areFriends(viewer, id);
+    const isPrivate = data.profileVisibility === 'private';
 
     return NextResponse.json({
       id: userDoc.id,
       displayName: data.displayName ?? null,
-      photoURL: data.photoURL ?? null,
-      bio: data.bio ?? null,
-      tier: data.tier ?? 'Free',
-      profileVisibility: data.profileVisibility ?? 'public',
-      friendsVisibility: data.friendsVisibility ?? 'public',
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? null,
-    });
+      photoURL: close || !isPrivate ? data.photoURL ?? null : null,
+      bio: close || !isPrivate ? data.bio ?? null : null,
+      ...(close && {
+        tier: data.tier ?? 'Free',
+        createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
+        updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? null,
+      }),
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
-    console.error('Error fetching user:', error);
+    await reportError('api/users/[id]', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
