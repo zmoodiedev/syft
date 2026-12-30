@@ -962,16 +962,16 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               </motion.p>
             ) : null}
           </AnimatePresence>
-          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] pl-5 pr-2 py-2">
+          <div className="pointer-events-auto w-full sm:w-auto flex items-center justify-end gap-x-4 rounded-full bg-white/95 backdrop-blur border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] p-2">
             {onCancel && (
-              <button type="button" onClick={onCancel} className="px-2 font-bold text-moss hover:text-spruce transition-colors">
+              <button type="button" onClick={onCancel} className="pl-5 pr-2 font-bold text-moss hover:text-spruce transition-colors">
                 Cancel
               </button>
             )}
             <button
               type="submit"
               disabled={isSubmitting || isUploading}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold whitespace-nowrap transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold whitespace-nowrap transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
             >
               {isSubmitting && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
               {label}

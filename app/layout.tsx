@@ -28,8 +28,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://syft.cooking'),
-  title: 'Syft - Recipe Manager',
-  description: 'Syft helps you organize your recipes and plan your meals.',
+  title: 'Syft - Save and share recipes',
+  description: 'Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.',
   keywords: ['recipe manager', 'recipe organizer', 'cooking', 'recipes', 'food', 'meal planning'],
   authors: [{ name: 'Syft' }],
   creator: 'Syft',
@@ -52,21 +52,21 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://syft.cooking',
     siteName: 'Syft',
-    title: 'Syft - Your Personal Recipe Vault',
-    description: 'Save, organize, and enjoy your favorite recipes, all in one place. No ads, no distractions—just the recipes you love.',
+    title: 'Syft - Save and share recipes',
+    description: 'Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Syft - Your Personal Recipe Vault',
+        alt: 'Syft - Save and share recipes',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Syft - Your Personal Recipe Vault',
-    description: 'Save, organize, and enjoy your favorite recipes, all in one place. No ads, no distractions—just the recipes you love.',
+    title: 'Syft - Save and share recipes',
+    description: 'Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.',
     images: ['/twitter-image.png'],
     creator: '@syft_app',
   },

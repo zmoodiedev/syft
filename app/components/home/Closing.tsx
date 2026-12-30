@@ -1,28 +1,18 @@
 'use client'
 
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
 import { InkButton } from '@/app/components/editorial/ui';
+import PassedAround from '@/app/components/editorial/PassedAround';
 
 export default function Closing() {
   const { user } = useAuth();
 
   return (
-    <section className="relative overflow-hidden bg-pistachio-soft">
-      <div className="absolute inset-0">
-        <Image
-          src="/images/branding/kitchen.png"
-          alt=""
-          fill
-          sizes="100vw"
-          className="object-cover object-[50%_65%]"
-        />
-        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-mint via-mint/10 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-mint via-mint/40 to-transparent" />
-      </div>
+    <section className="paper-grain overflow-hidden bg-pistachio">
+      <PassedAround layout="wide" />
 
-      <div className="relative container mx-auto max-w-7xl px-6 py-28 lg:py-44 flex justify-center">
+      <div className="relative container mx-auto max-w-7xl px-6 py-40 lg:py-48 flex justify-center">
         <motion.div
           initial={{ opacity: 0, y: 30, rotate: 0 }}
           whileInView={{ opacity: 1, y: 0, rotate: -1 }}
@@ -40,7 +30,7 @@ export default function Closing() {
             Start your cookbook.
           </h2>
           <p className="text-moss text-lg leading-relaxed max-w-sm mx-auto mb-10">
-            Stop losing good dinners to open tabs and screenshots.{!user && ' Your first 15 recipes are on us.'}
+            Save the recipes you love, and pass the good ones on.{!user && ' Your first 15 are on us.'}
           </p>
           <InkButton href={user ? '/add-recipe' : '/signup'}>
             {user ? 'Add a recipe' : 'Get started free'}
