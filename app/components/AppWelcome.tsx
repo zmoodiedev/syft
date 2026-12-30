@@ -63,7 +63,7 @@ export default function AppWelcome({ signedInBefore = false }: { signedInBefore?
     <main className="h-[100dvh] min-h-[32rem] bg-mint flex flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <section className="paper-grain flex-1 min-h-0 flex flex-col bg-pistachio overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+clamp(1rem,3dvh,1.75rem))]">
         <motion.div {...rise(0)}>
-          <Logo className="h-[clamp(2.5rem,7dvh,3.5rem)] w-auto" />
+          <Logo className="h-[clamp(2.5rem,7dvh,3.5rem)] w-auto" variant="green" />
         </motion.div>
 
         <motion.h1

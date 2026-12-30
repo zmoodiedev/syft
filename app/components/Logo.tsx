@@ -1,13 +1,13 @@
 import Image from 'next/image';
 
 /**
- * The Syft wordmark, straight from the brand package: green on light backgrounds, ivory
- * ("reversed") on dark ones. The colours are part of the artwork, so text-* classes don't apply.
+ * The Syft wordmark, straight from the brand package: green and copper on cream and white,
+ * ivory ("reversed") on dark, and all green on sage, where copper is too faint to see. The colours are part of the artwork, so text-* classes don't apply.
  */
 interface LogoProps {
   /** Size: a height, with w-auto. */
   className?: string;
-  variant?: 'colour' | 'reversed';
+  variant?: 'colour' | 'reversed' | 'green';
 }
 
 export default function Logo({ className = 'h-[40px] w-auto', variant = 'colour' }: LogoProps) {
