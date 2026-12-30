@@ -1,29 +1,10 @@
 import { NextResponse } from 'next/server';
 import { db, auth } from '@/lib/firebase-admin';
-import { v2 as cloudinary } from 'cloudinary';
+import { reportError } from '@/lib/error-log';
+import { deletePhotos } from '@/lib/photos';
 import { deleteSharesForRecipes } from '@/lib/sharedRecipe';
 
 export const runtime = 'nodejs';
-
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key:    process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
-
-function extractPublicId(url: string): string | null {
-  try {
-    if (!url.includes('cloudinary.com')) return null;
-    const segments = new URL(url).pathname.split('/');
-    const uploadIdx = segments.findIndex(s => s === 'upload');
-    if (uploadIdx === -1) return null;
-    const afterUpload = segments.slice(uploadIdx + 1).filter(s => !/^v\d+$/.test(s));
-    return afterUpload.join('/') || null;
-  } catch {
-    return null;
-  }
-}
 
 export async function DELETE(request: Request) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
@@ -56,35 +37,25 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    // Saved copies keep the original photo URL, so only delete the photo if nothing else uses it.
-    const photoInUse = recipeData.imageUrl
-      ? !(await db.collection('recipes').where('imageUrl', '==', recipeData.imageUrl).limit(2).get())
-          .docs.every(d => d.id === recipeId)
-      : false;
-
-    if (recipeData.imageUrl && !photoInUse) {
-      const publicId = extractPublicId(recipeData.imageUrl);
-      if (publicId) {
-        try {
-          await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
-        } catch (err) {
-          console.error('Error deleting recipe image from Cloudinary:', err);
-        }
-      }
-    }
-
     // Links and friend shares of this recipe would only show "doesn't work" now.
     try {
       await deleteSharesForRecipes([recipeId]);
     } catch (err) {
-      console.error('Error deleting shares of recipe:', err);
+      await reportError('api/recipes/delete', err, { userId, context: { step: 'shares' } });
     }
 
     await recipeRef.delete();
 
+    // Last, so the recipe itself doesn't count as still using its photo.
+    try {
+      await deletePhotos([recipeData.imageUrl], userId);
+    } catch (err) {
+      await reportError('api/recipes/delete', err, { userId, context: { step: 'photo' } });
+    }
+
     return NextResponse.json({ message: 'Recipe deleted successfully' });
   } catch (error) {
-    console.error('Error deleting recipe:', error);
+    await reportError('api/recipes/delete', error, { userId });
     return NextResponse.json({ error: 'Failed to delete recipe' }, { status: 500 });
   }
 }
