@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FiClock, FiUserPlus, FiUserCheck, FiX, FiArrowRight, FiMoreHorizontal, FiSearch, FiChevronDown } from 'react-icons/fi';
+import { FiClock, FiUserPlus, FiUserCheck, FiX, FiArrowRight, FiMoreHorizontal, FiSearch } from 'react-icons/fi';
 import { motion } from 'framer-motion';
 import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
@@ -12,6 +12,7 @@ import { useFriends } from '@/app/context/FriendsContext';
 import AddFriend from '@/app/components/AddFriend';
 import { getUserProfile, getPublicProfile, getUserRelationship, updateUserProfile, ProfileFriend } from '@/app/lib/user';
 import { getVisibleUserRecipes, getUserStats, getFriendVisibleRecipeCount } from '@/app/lib/recipe';
+import SortMenu from '@/app/components/SortMenu';
 import { RECIPE_SORTS, RecipeSort, categoryCounts, filterRecipes, recipeHaystack } from '@/app/lib/recipeSearch';
 import { getUserNotifications, getUnreadNotificationCount, markAllNotificationsAsRead } from '@/app/lib/notification';
 import { UserProfile, UserRelationship, UserStats, Notification } from '@/app/models/User';
@@ -188,7 +189,21 @@ export default function ProfilePage() {
     }
   }, [id, searchParams]);
 
+  // Tabs live in the address, so the header and phone tab bar mark the right one.
+  const pickedTab = useRef<string | null>(null);
+  const pickTab = (tab: string) => {
+    setActiveTab(tab);
+    if (tab === tabParam) return;
+    pickedTab.current = tab;
+    window.history.replaceState(null, '', `/profile/${id}?tab=${tab}`);
+  };
+
+  // Follow the address when a link changed it, such as Friends in the header.
   useEffect(() => {
+    const picked = pickedTab.current;
+    pickedTab.current = null;
+    if (picked && picked === tabParam) return;
+    if (!tabParam) setActiveTab('recipes');
     if (tabParam && ['recipes', 'friends', 'categories', 'notifications'].includes(tabParam)) {
       if (tabParam === 'notifications' || tabParam === 'categories') {
         if (isOwnProfile) {
@@ -711,7 +726,7 @@ export default function ProfilePage() {
                     key={t.id}
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setActiveTab(t.id)}
+                    onClick={() => pickTab(t.id)}
                     className={`relative rounded-full px-4 sm:px-5 py-2 font-bold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${
                       active ? 'text-spruce' : 'text-moss hover:text-spruce'
                     }`}
@@ -781,18 +796,7 @@ export default function ProfilePage() {
                           </button>
                         )}
                       </div>
-                      <div className="relative shrink-0">
-                        <label htmlFor="cookbook-sort" className="sr-only">Sort</label>
-                        <select
-                          id="cookbook-sort"
-                          value={recipeSort}
-                          onChange={(e) => setRecipeSort(e.target.value as RecipeSort)}
-                          className="appearance-none bg-white border border-spruce/15 rounded-full py-2.5 pl-4 pr-9 text-sm font-bold text-spruce focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden cursor-pointer"
-                        >
-                          {RECIPE_SORTS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                        </select>
-                        <FiChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-spruce" aria-hidden="true" />
-                      </div>
+                      <SortMenu label="Sort recipes" value={recipeSort} options={RECIPE_SORTS} onChange={setRecipeSort} className="h-[2.85rem]" />
                       <p className="sr-only" aria-live="polite">
                         {recipesFiltered ? `${recipeResults.length} of ${recipes.length} recipes` : ''}
                       </p>
@@ -1080,7 +1084,7 @@ export default function ProfilePage() {
                       photo={cat.photo}
                       onRemove={() => setCategoryToRemove(cat.name)}
                       onOpen={canFilterByCategory && cat.count > 0
-                        ? () => { setRecipeSearch(''); setRecipeCats([cat.key]); setActiveTab('recipes'); }
+                        ? () => { setRecipeSearch(''); setRecipeCats([cat.key]); pickTab('recipes'); }
                         : undefined}
                     />
                   ))}

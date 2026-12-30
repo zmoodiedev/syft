@@ -85,7 +85,7 @@ export default function ErrorScreen({
           aria-label="Syft home"
           className="inline-block rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-garden"
         >
-          <Logo className="h-[44px] w-auto" />
+          <Logo className="h-[44px] w-auto" variant="green" />
         </Link>
       </div>
 

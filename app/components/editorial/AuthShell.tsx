@@ -25,7 +25,7 @@ export default function AuthShell({
         <PassedAround layout="tall" />
 
         <Link href="/" aria-label="Syft home" className="absolute top-10 left-12 z-10 transition-opacity hover:opacity-80">
-          <Logo className="h-[44px] w-auto" />
+          <Logo className="h-[44px] w-auto" variant="green" />
         </Link>
 
         <motion.div
