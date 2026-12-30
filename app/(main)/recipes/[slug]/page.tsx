@@ -20,6 +20,7 @@ import { TIER_FEATURES } from '@/app/lib/tiers';
 import { displayAmount, scaleServings } from '@/app/lib/recipeText';
 import { InkButton } from '@/app/components/editorial/ui';
 import { useInApp } from '@/app/hooks/useInApp';
+import { cookbookHref, forgetRecipe } from '@/app/lib/cookbook';
 
 interface FriendItem {
   id: string;
@@ -307,6 +308,7 @@ export default function RecipeDetail() {
       if (!res.ok) throw new Error('Failed to delete recipe');
       setShowDeleteConfirm(false);
       toast.success('Recipe deleted');
+      forgetRecipe(String(slug));
       router.push('/recipes');
     } catch (error) {
       console.error('Error deleting recipe:', error);
@@ -551,7 +553,7 @@ export default function RecipeDetail() {
         </div>
       ) : error ? (
         <Message title={error.endsWith('.') ? error : `${error}.`}>
-          <Link href="/recipes" className="inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
+          <Link href={cookbookHref(user?.uid)} className="inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
             Back to my recipes
           </Link>
         </Message>
@@ -560,7 +562,7 @@ export default function RecipeDetail() {
           {/* Masthead */}
           <header className="container mx-auto max-w-7xl px-6 pt-8 sm:pt-10 pb-12 lg:pb-16">
             {user && (
-              <Link href="/recipes" className="inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors">
+              <Link href={cookbookHref(user?.uid)} className="inline-flex items-center gap-1.5 text-sm font-bold text-moss hover:text-spruce transition-colors">
                 <FiArrowLeft className="w-4 h-4" aria-hidden="true" />
                 My recipes
               </Link>
@@ -766,7 +768,7 @@ export default function RecipeDetail() {
         </article>
       ) : (
         <Message title="Recipe not found.">
-          <Link href="/recipes" className="inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
+          <Link href={cookbookHref(user?.uid)} className="inline-flex items-center gap-1.5 font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
             Back to my recipes
           </Link>
         </Message>

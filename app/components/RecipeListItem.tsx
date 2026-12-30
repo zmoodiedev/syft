@@ -4,8 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { FiArrowRight, FiLock } from 'react-icons/fi';
-import { recipeMetaLine } from '@/app/lib/recipeMeta';
+import { FiLock } from 'react-icons/fi';
+import { recipeMetaLine, servingsLabel, timeLabel } from '@/app/lib/recipeMeta';
 
 interface Recipe {
   id: string;
@@ -14,6 +14,7 @@ interface Recipe {
   prepTime?: string;
   cookTime?: string;
   servings?: string;
+  visibility?: string;
   categories?: string[];
   locked?: boolean;
 }
@@ -46,11 +47,11 @@ function Thumb({ recipe }: { recipe: Recipe }) {
   );
 }
 
-/** One ruled row in the list view: small photo, name, time and servings. */
+/** One ruled row in the list view. Wide screens line up category, time and servings in columns. */
 export default function RecipeListItem({ recipe, index }: RecipeListItemProps) {
-  const meta = recipeMetaLine(recipe);
   const categories = [...new Set(recipe.categories ?? [])].slice(0, 3).join(', ');
-  const details = [meta, categories].filter(Boolean).join(' · ');
+  const details = recipeMetaLine(recipe) || categories;
+  const isPrivate = String(recipe.visibility ?? '').toLowerCase() === 'private';
 
   const body = (
     <>
@@ -59,8 +60,21 @@ export default function RecipeListItem({ recipe, index }: RecipeListItemProps) {
         <span className="block font-display font-semibold text-lg sm:text-xl leading-tight tracking-[-0.015em] text-spruce line-clamp-2">
           {recipe.name}
         </span>
-        {details && <span className="block mt-1 text-sm text-moss truncate">{details}</span>}
+        {details && <span className="lg:hidden block mt-1 text-sm text-moss truncate">{details}</span>}
       </span>
+      {isPrivate && !recipe.locked && (
+        <span title="Only you can see this" className="shrink-0 text-moss">
+          <FiLock className="w-4 h-4" aria-hidden="true" />
+          <span className="sr-only">Private</span>
+        </span>
+      )}
+      {!recipe.locked && (
+        <span className="hidden lg:flex shrink-0 gap-6 pl-2 text-moss">
+          <span className="w-56 truncate">{categories}</span>
+          <span className="w-28 truncate">{timeLabel(recipe.prepTime, recipe.cookTime)}</span>
+          <span className="w-28 truncate">{servingsLabel(recipe.servings)}</span>
+        </span>
+      )}
     </>
   );
 
@@ -82,13 +96,9 @@ export default function RecipeListItem({ recipe, index }: RecipeListItemProps) {
       ) : (
         <Link
           href={`/recipes/${recipe.id}`}
-          className="group flex items-center gap-4 py-3 -mx-3 px-3 rounded-xl transition-colors hover:bg-pistachio-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
+          className="flex items-center gap-4 py-3 -mx-3 px-3 rounded-xl transition-colors hover:bg-pistachio-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden"
         >
           {body}
-          <FiArrowRight
-            className="shrink-0 w-4 h-4 text-moss opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0"
-            aria-hidden="true"
-          />
         </Link>
       )}
     </motion.div>

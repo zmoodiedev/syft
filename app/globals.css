@@ -92,6 +92,11 @@
   --shadow-rgb: 37,51,46;
 }
 
+/* The bottom tab bar (MainChrome): always there in the app, only on phones on the website.
+   --app-bottom also clears the Add button, which stands up out of the bar. */
+html[data-tab-bar] { --tab-bar: calc(4.25rem + env(safe-area-inset-bottom)); --app-bottom: calc(var(--tab-bar) + 0.75rem); }
+@media (min-width: 768px) { html[data-tab-bar='phone'] { --tab-bar: 0px; --app-bottom: 0px; } }
+
 @layer components {
 
   /* Long-form legal text: links, bold, lists and tables */
