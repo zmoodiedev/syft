@@ -7,6 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 //   VERCEL_BYPASS  Vercel's "Protection Bypass for Automation" secret, for a protected
 //                  staging deployment. Builds made with it carry it, so don't ship those.
 // Run `npx cap sync android` after changing either.
+// Store builds (`npm run release`) ignore both and always load the live site.
+const release = process.env.SYFT_RELEASE === '1';
 const local: Record<string, string> = {};
 if (existsSync('.env.local')) {
   for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
@@ -16,8 +18,8 @@ if (existsSync('.env.local')) {
 }
 const setting = (name: string) => process.env[name] || local[name] || undefined;
 
-const url = (setting('SYFT_APP_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
-const bypass = setting('VERCEL_BYPASS');
+const url = (release ? 'https://www.syft.cooking' : setting('SYFT_APP_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');
+const bypass = release ? undefined : setting('VERCEL_BYPASS');
 
 const config: CapacitorConfig = {
   appId: 'syft.cooking.app',
