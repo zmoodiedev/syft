@@ -84,7 +84,7 @@ const sections: LegalSection[] = [
     title: 'Your rights',
     body: (
       <>
-          <p>You can delete your account at any time from your profile settings. When you do, your profile, recipes, photos, friends, shares and notifications are deleted straight away, and any Pro plan is cancelled.</p>
+          <p>You can <a href="/delete-account">delete your account</a> at any time from your profile settings. When you do, your profile, recipes, photos, friends, shares and notifications are deleted straight away, and any Pro plan is cancelled.</p>
           <p>If you want a copy of your data or have other requests, <a href="/contact">contact us</a> and we&apos;ll help.</p>
       </>
     ),
