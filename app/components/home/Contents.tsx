@@ -21,7 +21,7 @@ const chapters = [
   {
     no: '04',
     title: 'Share',
-    body: "Send a recipe straight into a friend's collection. They get the recipe, not a link.",
+    body: "Send a recipe to a friend, and they can save it to their own cookbook. They get the recipe, not a link.",
     pro: true,
   },
 ];

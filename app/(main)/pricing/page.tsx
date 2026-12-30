@@ -53,18 +53,22 @@ const comparison: { label: string; free: boolean | string; pro: boolean | string
   { label: 'Save from recipe sites, photos or by hand', free: true, pro: true },
   { label: 'Categories, search and cook mode', free: true, pro: true },
   { label: 'Friends', free: false, pro: true },
-  { label: "Send recipes into a friend's collection", free: false, pro: true },
+  { label: 'Send recipes to friends and share links', free: false, pro: true },
   { label: 'Priority support', free: false, pro: true },
 ];
 
 const faqs: Faq[] = [
   {
     q: 'Can I change my plan anytime?',
-    a: 'Yes. Upgrade, downgrade or cancel whenever you like. Changes take effect at your next billing cycle.',
+    a: 'Yes. Pro starts as soon as you pay. You can switch between monthly and yearly, or cancel, from your billing page. If you cancel, you keep Pro until the end of the time you paid for.',
   },
   {
     q: 'What happens to my recipes if I downgrade?',
-    a: "Nothing gets deleted. If you have more than 15 recipes, the extras become read-only until you upgrade again.",
+    a: "Nothing gets deleted. Your oldest 15 stay fully yours to edit, and the rest become read-only until you upgrade again. Adding friends and sharing recipes are paused too.",
+  },
+  {
+    q: 'Can I get a refund?',
+    a: "We don't refund part of a month or year, except where the law requires it. Cancel any time and you won't be charged again.",
   },
   {
     q: 'Is there a free trial?',

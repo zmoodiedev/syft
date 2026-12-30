@@ -10,8 +10,8 @@ const principles = [
     body: 'No ads. No sponsored content. No clutter before the recipe. Just the food you came for.',
   },
   {
-    title: 'Private by default',
-    body: "Your collection is yours. Nothing is shared unless you choose to share it, and there's no algorithm deciding what's visible.",
+    title: 'You choose who sees it',
+    body: "Only your friends on Syft can see a new recipe, and you can set any recipe to Just me. There's no public feed, and no algorithm deciding what's visible.",
   },
   {
     title: 'Built with care',
