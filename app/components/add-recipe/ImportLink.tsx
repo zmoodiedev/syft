@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { IMPORTS_PER_DAY } from '@/app/lib/limits';
 import { FiLink } from 'react-icons/fi';
-import Link from 'next/link';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeForm, { Recipe } from '@/app/components/RecipeForm';
 import { BackLink, PanelIntro, ProblemNotice, MethodId } from './shared';
 import { useRouter } from 'next/navigation';
 import { importFromServer, isImportFailure, ImportHelp, hostOf, type ImportFailure } from './importFromLink';
+import SaveToSyftCard from './SaveToSyftCard';
 import { ReadingRecipe } from '@/app/components/editorial/forms';
 import { useInApp } from '@/app/hooks/useInApp';
 import { readOnPhone } from '@/app/lib/nativeApp';
@@ -107,90 +107,105 @@ export default function ImportLink({
     );
   }
 
+  const tips: { title: string; body: React.ReactNode }[] = [
+    { title: 'Recipe sites', body: 'Most of them work. If yours doesn’t, you can paste the text instead.' },
+    { title: 'TikTok', body: 'Works when the recipe is written in the caption.' },
+    {
+      title: 'Instagram and others',
+      body: <>Copy the caption, then <button type="button" onClick={() => onSwitchMethod('paste')} className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">paste the text</button>.</>,
+    },
+    ...(inApp ? [{
+      title: 'Even quicker',
+      body: <>On the recipe page in Chrome, tap <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.</>,
+    }] : []),
+  ];
+
   return (
-    <div className="max-w-3xl">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 xl:gap-x-20 gap-y-14 items-start">
       {(loading || waiting) && <ReadingRecipe host={url || initialUrl ? hostOf(url || initialUrl || '') : undefined} />}
-      <PanelIntro title="Import a link.">
-        Paste the address of any recipe page. We&apos;ll pull out the ingredients and steps and leave the clutter behind.
-      </PanelIntro>
+      <div className="lg:col-span-7 min-w-0">
+        <PanelIntro title="Import a link.">
+          Paste the address of a recipe page. We&apos;ll keep the ingredients and steps, and you can tidy anything up before saving.
+        </PanelIntro>
 
-      {error && (
-        <ProblemNotice title="That didn’t work" onSwitchMethod={onSwitchMethod} suggest={['photo', 'paste']}>
-          {error}
-        </ProblemNotice>
-      )}
+        {error && (
+          <ProblemNotice title="That didn’t work" onSwitchMethod={onSwitchMethod} suggest={['photo', 'paste']}>
+            {error}
+          </ProblemNotice>
+        )}
 
-      <form
-        onSubmit={e => { e.preventDefault(); doImport(url); }}
-        className="flex flex-col sm:flex-row gap-3"
-      >
-        <label htmlFor="recipe-url" className="sr-only">Recipe link</label>
-        <div className="relative flex-1 min-w-0">
-          <FiLink className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-moss" aria-hidden="true" />
-          <input
-            ref={inputRef}
-            id="recipe-url"
-            type="url"
-            inputMode="url"
-            autoComplete="off"
-            value={url}
-            onChange={e => { setUrl(e.target.value); if (error) setError(null); if (blocked) setBlocked(null); }}
-            placeholder="https://"
-            disabled={loading}
-            className={`w-full bg-white border border-spruce/15 rounded-full py-4 pl-13 ${canPaste ? 'pr-24' : 'pr-5'} text-lg text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors disabled:opacity-60`}
-          />
-          {canPaste && !url && !loading && (
-            <button
-              type="button"
-              onClick={pasteFromClipboard}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-pistachio-soft px-4 py-2 text-sm font-bold text-spruce hover:bg-pistachio/70 transition-colors"
-            >
-              Paste
-            </button>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={loading || !url.trim()}
-          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+        <form
+          onSubmit={e => { e.preventDefault(); doImport(url); }}
+          className="flex flex-col sm:flex-row gap-3"
         >
-          {loading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
-          {loading ? 'Importing...' : 'Import'}
-        </button>
-      </form>
-
-      {blocked ? (
-        <ImportHelp
-          failure={blocked}
-          onRecipe={setRecipe}
-          secondary={
-            <button
-              type="button"
-              onClick={() => onSwitchMethod('photo')}
-              className="text-sm font-bold text-moss hover:text-spruce transition-colors"
-            >
-              Or scan a screenshot
-            </button>
-          }
-        />
-      ) : (
-        <>
-          <p className="mt-5 text-sm text-moss" aria-live="polite">
-            {loading ? 'Reading the page. This usually takes a few seconds.' : inApp ? (
-              <>
-                Works with most recipe sites and TikTok (as long as the recipe is in the description). Even quicker: on the recipe page in Chrome, tap{' '}
-                <span className="font-bold text-spruce">Share</span>, then <span className="font-bold text-spruce">Save to Syft</span>.
-              </>
-            ) : (
-              <>
-                Works with most recipe sites and TikTok (as long as the recipe is in the description). You can tidy anything up before saving.
-                <span className="hidden sm:inline"> On a computer, the <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> is even quicker.</span>
-              </>
+          <label htmlFor="recipe-url" className="sr-only">Recipe link</label>
+          <div className="relative flex-1 min-w-0">
+            <FiLink className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-moss" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              id="recipe-url"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              value={url}
+              onChange={e => { setUrl(e.target.value); if (error) setError(null); if (blocked) setBlocked(null); }}
+              placeholder="https://"
+              disabled={loading}
+              className={`w-full bg-white border border-spruce/15 rounded-full py-4 pl-13 ${canPaste ? 'pr-24' : 'pr-5'} text-lg text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors disabled:opacity-60`}
+            />
+            {canPaste && !url && !loading && (
+              <button
+                type="button"
+                onClick={pasteFromClipboard}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-pistachio-soft px-4 py-2 text-sm font-bold text-spruce hover:bg-pistachio/70 transition-colors"
+              >
+                Paste
+              </button>
             )}
-          </p>
-          {!loading && <p className="mt-1.5 text-xs text-moss">Up to {IMPORTS_PER_DAY} imports a day.</p>}
-        </>
-      )}
+          </div>
+          <button
+            type="submit"
+            disabled={loading || !url.trim()}
+            className="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-garden text-white px-8 py-4 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-all duration-300 enabled:hover:-translate-y-0.5 disabled:opacity-50 disabled:shadow-none"
+          >
+            {loading && <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+            {loading ? 'Importing...' : 'Import'}
+          </button>
+        </form>
+
+        {blocked ? (
+          <ImportHelp
+            failure={blocked}
+            onRecipe={setRecipe}
+            buttonTip={false}
+            secondary={
+              <button
+                type="button"
+                onClick={() => onSwitchMethod('photo')}
+                className="text-sm font-bold text-moss hover:text-spruce transition-colors"
+              >
+                Or scan a screenshot
+              </button>
+            }
+          />
+        ) : (
+          <>
+            <p className="sr-only" aria-live="polite">{loading ? 'Reading the page. This usually takes a few seconds.' : ''}</p>
+            <dl className="mt-10 border-t border-spruce/15">
+              {tips.map(tip => (
+                <div key={tip.title} className="border-b border-spruce/15 py-4 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-6">
+                  <dt className="font-bold text-spruce">{tip.title}</dt>
+                  <dd className="mt-0.5 sm:mt-0 text-moss leading-relaxed">{tip.body}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-sm text-moss">Up to {IMPORTS_PER_DAY} imports a day.</p>
+          </>
+        )}
+      </div>
+
+      {/* Phones have no bookmarks bar, and the app has its own share button. */}
+      {!inApp && <div className="hidden md:block lg:col-span-5"><SaveToSyftCard /></div>}
     </div>
   );
 }

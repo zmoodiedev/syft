@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { FiBookmark } from 'react-icons/fi';
 import { buildBookmarklet } from '@/app/lib/clip';
+import SaveToSyftButton from '@/app/components/add-recipe/SaveToSyftButton';
 
 export default function SaveToSyftPage() {
-  const linkRef = useRef<HTMLAnchorElement>(null);
   const [code, setCode] = useState('');
   const [hint, setHint] = useState<string | null>(null);
   const [isMac, setIsMac] = useState(false);
 
   useEffect(() => {
-    const c = buildBookmarklet(window.location.origin);
-    setCode(c);
-    // React won't render javascript: links, so the href is set directly.
-    linkRef.current?.setAttribute('href', c);
+    setCode(buildBookmarklet(window.location.origin));
     setIsMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent));
   }, []);
 
@@ -56,16 +52,7 @@ export default function SaveToSyftPage() {
           </ol>
 
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <a
-              ref={linkRef}
-              href="#"
-              draggable
-              onClick={e => { e.preventDefault(); setHint('Drag it onto your bookmarks bar. Clicking it here won’t do anything.'); }}
-              className="inline-flex cursor-grab items-center gap-2 rounded-full bg-garden text-white px-7 py-3.5 text-lg font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] active:cursor-grabbing"
-            >
-              <FiBookmark className="w-5 h-5" aria-hidden="true" />
-              Save to Syft
-            </a>
+            <SaveToSyftButton onHint={setHint} />
             <button type="button" onClick={copy} disabled={!code} className="text-sm font-bold text-moss hover:text-spruce transition-colors">
               Can&rsquo;t drag it? Copy the code
             </button>
