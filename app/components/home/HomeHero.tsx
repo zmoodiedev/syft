@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { FiDownload } from 'react-icons/fi';
 import { usePWAInstall } from '@/app/hooks/usePWAInstall';
 import { useAuth } from '@/app/context/AuthContext';
 import RecipeSpecimen from './RecipeSpecimen';
@@ -58,7 +59,7 @@ export default function HomeHero() {
                 onClick={() => (isIOS ? setShowIOSHint((h) => !h) : triggerInstall())}
                 className="inline-flex items-center gap-2 text-sm font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4"
               >
-                <i className="fa-solid fa-download text-xs" aria-hidden="true" />
+                <FiDownload className="w-4 h-4" aria-hidden="true" />
                 Add Syft to your home screen
               </button>
 

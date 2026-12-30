@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/app/context/AuthContext';
 import { getUserRecipes } from '@/app/lib/recipe';
+import { getUserProfile } from '@/app/lib/user';
 import { UserProfile } from '@/app/models/User';
 import { Recipe } from '@/app/models/Recipe';
 import { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
@@ -38,12 +39,12 @@ export default function ProfileRecipesPage() {
             if (!id) return;
             setLoading(true);
             try {
-                const [profileRes, recipesResult] = await Promise.all([
-                    fetch(`/api/users/${id}`),
+                const [person, recipesResult] = await Promise.all([
+                    user ? getUserProfile(id as string) : null,
                     getUserRecipes(id as string, PAGE_SIZE, undefined, user?.uid),
                 ]);
 
-                if (profileRes.ok) setProfile(await profileRes.json() as UserProfile);
+                if (person) setProfile(person as UserProfile);
 
                 setRecipes(recipesResult.recipes);
                 setLastDoc(recipesResult.lastVisible);

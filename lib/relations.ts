@@ -45,9 +45,7 @@ export async function publicIdentity(uid: string): Promise<{ name: string | null
 /** Whether `viewer` may read a recipe document, mirroring the Firestore rules. */
 export async function canViewRecipe(viewer: string, recipe: FirebaseFirestore.DocumentData): Promise<boolean> {
   if (recipe.userId === viewer) return true;
-  if (Array.isArray(recipe.sharedWith) && recipe.sharedWith.includes(viewer)) return true;
-  const vis = String(recipe.visibility ?? '').toLowerCase();
-  if (vis === 'public') return true;
-  if (vis === 'friends') return areFriends(viewer, String(recipe.userId));
-  return false;
+  const sent = Array.isArray(recipe.sharedWith) && recipe.sharedWith.includes(viewer);
+  if (!sent && String(recipe.visibility ?? '').toLowerCase() !== 'friends') return false;
+  return areFriends(viewer, String(recipe.userId));
 }

@@ -2,17 +2,14 @@ import { NextResponse } from 'next/server';
 import { auth, db } from '@/lib/firebase-admin';
 import { checkRateLimit, searchDailyLimit, searchLimit } from '@/lib/rate-limit';
 import { reportError } from '@/lib/error-log';
+import { confirmedUser } from '@/lib/signed-in';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
-    // Require authentication
-    const token = request.headers.get('Authorization')?.split('Bearer ')[1];
-    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-    const decoded = await auth.verifyIdToken(token);
-    const requestingUserId = decoded.uid;
+    const requestingUserId = await confirmedUser(request);
+    if (typeof requestingUserId !== 'string') return requestingUserId;
 
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.toLowerCase().trim() || '';
@@ -33,7 +30,7 @@ export async function GET(request: Request) {
       profileVisibility?: string;
     }
 
-    const results = (snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as UserDoc[])
+    const matches = (snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as UserDoc[])
       .filter(user => {
         // Exclude the searching user
         if (user.id === requestingUserId) return false;
@@ -45,6 +42,14 @@ export async function GET(request: Request) {
         const emailMatch = q.includes('@') && user.email?.toLowerCase() === q;
         return nameMatch || emailMatch;
       })
+      .slice(0, 100); // the most getUsers takes
+
+    // Leave out anyone who hasn't confirmed their email, or they could be posing as its owner.
+    const { users } = matches.length ? await auth.getUsers(matches.map(({ id }) => ({ uid: id }))) : { users: [] };
+    const confirmed = new Set(users.filter(u => u.emailVerified && !u.disabled).map(u => u.uid));
+
+    const results = matches
+      .filter(user => confirmed.has(user.id))
       .slice(0, 20)
       .map(user => ({
         id: user.id,

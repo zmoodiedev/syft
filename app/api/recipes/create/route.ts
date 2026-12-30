@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
     const docRef = await db.collection('recipes').add({
       ...recipeFields,
-      visibility: vis === 'private' || vis === 'public' ? vis : 'friends',
+      visibility: vis === 'private' ? 'private' : 'friends',
       userId,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),

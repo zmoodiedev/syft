@@ -10,7 +10,6 @@ export interface UserProfile {
   
   // Privacy settings
   profileVisibility: 'public' | 'private';
-  friendsVisibility: 'public' | 'private';
   
   // Custom settings
   customCategories: string[];
@@ -59,6 +58,5 @@ export const DEFAULT_USER_SETTINGS: Partial<UserProfile> = {
   tier: 'Free',
   bio: null,
   profileVisibility: 'public',
-  friendsVisibility: 'public',
   customCategories: ['Breakfast', 'Lunch', 'Dinner', 'Dessert', 'Snack']
 }; 

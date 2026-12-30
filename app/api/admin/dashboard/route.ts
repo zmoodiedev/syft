@@ -335,7 +335,7 @@ async function securityChecks(m: Awaited<ReturnType<typeof members>> | null): Pr
     } else {
       checks.push(norm(src) === norm(local)
         ? { id: 'rules', label: 'Firestore rules match the code', status: 'ok', detail: `The live rules, deployed ${created}, match firestore.rules.` }
-        : { id: 'rules', label: 'Firestore rules match the code', status: 'fail', detail: `The live rules (deployed ${created}) differ from firestore.rules in this deploy. Ship this code, run /admin/migrate, then deploy the rules.` });
+        : { id: 'rules', label: 'Firestore rules match the code', status: 'fail', detail: `The live rules (deployed ${created}) differ from firestore.rules in this deploy. Ship this code, then deploy the rules.` });
     }
   }
 
@@ -347,13 +347,6 @@ async function securityChecks(m: Awaited<ReturnType<typeof members>> | null): Pr
   const missingStripe = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', ...priceIds].filter(k => !env[k]);
   checks.push({ id: 'stripe', label: 'Stripe is fully set up', status: missingStripe.length ? 'fail' : 'ok',
     detail: missingStripe.length ? `Missing: ${missingStripe.join(', ')}.` : 'Secret key, webhook secret and all four prices are set.' });
-
-  const secret = env.ADMIN_MIGRATION_SECRET ?? '';
-  checks.push(!secret
-    ? { id: 'secret', label: 'Admin secret is strong', status: 'ok', detail: 'Not set, so the secret-only admin routes are off.' }
-    : secret.length >= 32
-      ? { id: 'secret', label: 'Admin secret is strong', status: 'ok', detail: `${secret.length} characters.` }
-      : { id: 'secret', label: 'Admin secret is strong', status: 'warn', detail: `Only ${secret.length} characters, and those routes have no rate limit. Use 32 or more.` });
 
   checks.push({ id: 'appurl', label: 'App URL is set', status: env.NEXT_PUBLIC_APP_URL ? 'ok' : 'warn',
     detail: env.NEXT_PUBLIC_APP_URL ? `Email links point at ${env.NEXT_PUBLIC_APP_URL}.` : 'NEXT_PUBLIC_APP_URL is missing, so links in emails may be wrong.' });
@@ -373,7 +366,7 @@ async function securityChecks(m: Awaited<ReturnType<typeof members>> | null): Pr
       detail: m.admins > 1 ? `${m.admins} accounts are admins. Expected just you.` : `${m.admins} admin account.` });
     checks.push({ id: 'unverified', label: 'Unverified email accounts', status: m.unverifiedOld > 0 ? 'warn' : 'ok',
       detail: m.unverifiedOld
-        ? `${m.unverifiedOld} email sign-up${m.unverifiedOld === 1 ? '' : 's'} older than a week never verified. They can still be found in search by that email.`
+        ? `${m.unverifiedOld} email sign-up${m.unverifiedOld === 1 ? '' : 's'} older than a week never verified. They don't come up in search and can't add friends.`
         : 'No old unverified accounts.' });
   }
 

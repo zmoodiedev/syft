@@ -54,23 +54,15 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && isOwner(userId);
     }
 
-    // Friend requests: only the sender or receiver may read. Created by the sender with a
-    // fixed set of fields (never email addresses). Accepting is server-only (/api/friends/accept);
+    // Friend requests: only the sender or receiver may read. Sending and accepting are
+    // server-only (/api/friends/request and /accept), so names come from real profiles;
     // either side can delete to cancel or decline.
     match /friendRequests/{requestId} {
       allow read: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
       );
-      allow create: if isAuthenticated()
-        && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.receiverId is string
-        && request.resource.data.receiverId != request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'senderName', 'senderPhotoURL',
-             'receiverName', 'receiverPhotoURL', 'status', 'blockedByTier', 'createdAt'])
-        && exists(/databases/$(database)/documents/users/$(request.resource.data.receiverId));
-      allow update: if false;
+      allow create, update: if false;
       allow delete: if isAuthenticated() && (
         resource.data.senderId == request.auth.uid ||
         resource.data.receiverId == request.auth.uid
@@ -104,15 +96,16 @@ service cloud.firestore {
 
     // Recipes
     match /recipes/{recipeId} {
-      // Readable by: the owner; anyone the owner sent it to (sharedWith); the owner's friends
-      // when it's set to Friends; anyone when it's Public. Queries on someone else's recipes
-      // must filter on userId and on visibility in ['friends', 'Friends', 'public', 'Public'].
+      // Readable by the owner, and by their friends when it's set to Friends or was sent to them
+      // (sharedWith). Removing a friend ends both. Nobody else: links go through /api/share.
+      // Queries on someone else's recipes must filter on userId and on visibility in
+      // ['friends', 'Friends'].
       // Recipes with no visibility field are owner-only.
       allow read: if (isAuthenticated() && resource.data.userId == request.auth.uid)
-        || (isAuthenticated() && request.auth.uid in resource.data.get('sharedWith', []))
-        || (isAuthenticated() && resource.data.visibility in ['friends', 'Friends']
+        || (isAuthenticated() && request.auth.uid in resource.data.get('sharedWith', [])
               && areFriends(request.auth.uid, resource.data.userId))
-        || resource.data.visibility in ['public', 'Public'];
+        || (isAuthenticated() && resource.data.visibility in ['friends', 'Friends']
+              && areFriends(request.auth.uid, resource.data.userId));
 
       // Created only through /api/recipes/create, which enforces the plan's recipe limit.
       allow create: if false;
@@ -124,7 +117,7 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.get('visibility', 'friends')
-             in ['private', 'friends', 'public', 'Private', 'Friends', 'Public']
+             in ['private', 'friends', 'Private', 'Friends']
         && (
           (resource.data.get('locked', false) != true
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['locked']))
@@ -135,7 +128,7 @@ service cloud.firestore {
     }
 
     // Shared recipes: only the sender and receiver may read. Friend shares are created by the
-    // sender, to a friend, for a recipe the sender can see. Link shares (kind 'link') are
+    // sender (with a confirmed email), to a friend, for a recipe the sender can see. Link shares (kind 'link') are
     // server-only (/api/share). The receiver can only accept or reject.
     match /sharedRecipes/{sharedRecipeId} {
       allow read: if isAuthenticated() && (
@@ -143,6 +136,7 @@ service cloud.firestore {
         resource.data.receiverId == request.auth.uid
       );
       allow create: if isAuthenticated()
+        && request.auth.token.get('email_verified', false) == true
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.get('kind', 'friend') != 'link'
         && request.resource.data.status == 'pending'
@@ -165,9 +159,8 @@ service cloud.firestore {
       // Whether the caller could read this recipe themselves (mirrors the recipe read rule).
       function canSee(r) {
         return r.userId == request.auth.uid
-          || request.auth.uid in r.get('sharedWith', [])
-          || r.get('visibility', '') in ['public', 'Public']
-          || (r.get('visibility', '') in ['friends', 'Friends'] && areFriends(request.auth.uid, r.userId));
+          || ((request.auth.uid in r.get('sharedWith', []) || r.get('visibility', '') in ['friends', 'Friends'])
+                && areFriends(request.auth.uid, r.userId));
       }
     }
 

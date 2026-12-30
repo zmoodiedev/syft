@@ -31,7 +31,7 @@ const faqs = [
   },
   {
     q: 'Who can see my recipes?',
-    a: "Your friends on Syft, unless you say otherwise. Set a recipe to Just me and only you can see it, plus any friend you send it to. If you make a share link, anyone with the link can see that recipe.",
+    a: "Your friends on Syft, unless you say otherwise. Set a recipe to Just me and only you can see it, plus any friend you send it to. If you make a share link, anyone with the link can see that recipe until you turn it off.",
   },
   {
     q: 'Can I add my own recipes?',

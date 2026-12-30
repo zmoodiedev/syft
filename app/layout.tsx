@@ -3,7 +3,6 @@ import "@/app/globals.css";
 import Script from "next/script";
 import { Metadata, Viewport } from 'next';
 import ClientLayout from './components/ClientLayout';
-import { FontAwesomeScript } from '@/app/components/FontAwesome';
 import GoogleAnalytics from '@/app/components/GoogleAnalytics';
 
 const jakarta = Nunito({
@@ -97,11 +96,6 @@ export default function RootLayout({
         <meta charSet="utf-8" />
         <meta name="theme-color" content="#F7F3E9" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <Script
-          src="https://kit.fontawesome.com/843ef57212.js"
-          crossOrigin="anonymous"
-          strategy="beforeInteractive"
-        />
         {/* Service worker — required for PWA installability and Web Share Target */}
         <Script id="sw-register" strategy="afterInteractive">
           {`if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');`}
@@ -109,7 +103,6 @@ export default function RootLayout({
 
         {/* Google Analytics loads only after the visitor allows it (see GoogleAnalytics) */}
         {GA_MEASUREMENT_ID && <GoogleAnalytics id={GA_MEASUREMENT_ID} />}
-        <FontAwesomeScript />
       </head>
       <body
         className={`${jakarta.variable} ${baloo_2.variable} antialiased min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden`}

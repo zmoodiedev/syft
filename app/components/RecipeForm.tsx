@@ -152,7 +152,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
   const [imageLinkDraft, setImageLinkDraft] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [photoDragOver, setPhotoDragOver] = useState(false);
-  const [visibility, setVisibility] = useState(initialData?.visibility || 'friends');
+  const [visibility, setVisibility] = useState(initialData?.visibility?.toLowerCase() === 'private' ? 'private' : 'friends');
 
   const [ingredientBlocks, setIngredientBlocks] = useState<IngredientBlock[]>(() =>
     migrateIngredients(initialData?.ingredients || [])

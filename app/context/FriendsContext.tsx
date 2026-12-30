@@ -325,64 +325,15 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
         console.log('Sending friend request to:', receiverId);
         
         try {
-            // Check if users are trying to friend themselves
-            if (user.uid === receiverId) {
-                throw new Error('You cannot send a friend request to yourself');
-            }
-            
-            // Check if a friend request already exists from sender to receiver
-            const outgoingRequestsQuery = firestoreQuery(
-                collection(db, 'friendRequests'),
-                where('senderId', '==', user.uid),
-                where('receiverId', '==', receiverId),
-                where('status', '==', 'pending')
-            );
-
-            const outgoingRequestsSnapshot = await getDocs(outgoingRequestsQuery);
-            if (!outgoingRequestsSnapshot.empty) {
-                throw new Error('Friend request already sent');
-            }
-            
-            // Check if a friend request already exists from receiver to sender
-            const incomingRequestsQuery = firestoreQuery(
-                collection(db, 'friendRequests'),
-                where('senderId', '==', receiverId),
-                where('receiverId', '==', user.uid),
-                where('status', '==', 'pending')
-            );
-            
-            const incomingRequestsSnapshot = await getDocs(incomingRequestsQuery);
-            if (!incomingRequestsSnapshot.empty) {
-                throw new Error('This user has already sent you a friend request');
-            }
-
-            // Check if they're already friends. Query our own friendships rather than
-            // reading a friendship doc by ID: the rules deny reads of docs that don't
-            // exist yet, which is exactly the "not friends" case.
-            if (await findFriendshipRef(receiverId)) {
-                throw new Error('Already friends with this user');
-            }
-
-            // Get receiver's user data
-            const receiverData = await getPublicProfile(receiverId);
-            if (!receiverData) {
-                throw new Error('User not found');
-            }
-
-            const receiverIsFree = receiverData.tier === 'Free';
-
-            // Create the friend request
-            const requestRef = await addDoc(collection(db, 'friendRequests'), {
-                senderId: user.uid,
-                receiverId,
-                senderName: user.displayName || 'Unknown User',
-                senderPhotoURL: user.photoURL,
-                receiverName: receiverData.displayName || 'Unknown User',
-                receiverPhotoURL: receiverData.photoURL,
-                status: 'pending',
-                ...(receiverIsFree ? { blockedByTier: true } : {}),
-                createdAt: serverTimestamp()
+            // The server checks both accounts and fills in the names and photos.
+            const res = await fetch('/api/friends/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+                body: JSON.stringify({ receiverId }),
             });
+            const sent = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(sent.error || 'Failed to send friend request');
+            const receiverIsFree = sent.held as boolean;
 
             // Create notifications
             try {
@@ -399,14 +350,14 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                         user.uid,
                         user.displayName || null,
                         user.photoURL || null,
-                        requestRef.id
+                        sent.id
                     );
                     // Pro sender: let them know the request is pending due to the receiver's tier
                     await createFriendRequestPendingNotification(
                         user.uid,
                         receiverId,
-                        receiverData.displayName || null,
-                        receiverData.photoURL || null
+                        null,
+                        null
                     );
                 } else {
                     await createFriendRequestNotification(
@@ -414,7 +365,7 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                         user.uid,
                         user.displayName || null,
                         user.photoURL || null,
-                        requestRef.id
+                        sent.id
                     );
 
                     // Fire-and-forget push to receiver
@@ -422,7 +373,7 @@ export function FriendsProvider({ children }: { children: React.ReactNode }) {
                         fetch('/api/push/send', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                            body: JSON.stringify({ toUserId: receiverId, type: 'friend_request', senderName: user.displayName }),
+                            body: JSON.stringify({ toUserId: receiverId, type: 'friend_request' }),
                         }).catch(() => {});
                     }).catch(() => {});
                 }

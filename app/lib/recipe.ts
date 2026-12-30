@@ -17,7 +17,7 @@ import { Recipe } from '@/app/models/Recipe';
  * Visibility values other people may read. Firestore rules only let a query on someone
  * else's recipes through if it asks for these, so every such query must filter on them.
  */
-export const VISIBLE_TO_OTHERS = ['friends', 'Friends', 'public', 'Public'];
+export const VISIBLE_TO_OTHERS = ['friends', 'Friends'];
 import { auth } from '@/lib/firebase';
 
 /**
@@ -229,9 +229,7 @@ export async function getUserStats(userId: string) {
             const data = doc.data();
             const visibility = data.visibility?.toLowerCase() || 'friends';
 
-            if (visibility === 'public') {
-              recipeCount++;
-            } else if (visibility === 'friends' && isFriend) {
+            if (visibility === 'friends' && isFriend) {
               recipeCount++;
             }
           });
