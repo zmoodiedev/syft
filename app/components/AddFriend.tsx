@@ -105,7 +105,7 @@ export default function AddFriend() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Name or email"
-                    className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
+                    className="flex-1 min-w-0 bg-white border border-field rounded-full py-3 px-5 text-spruce placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors"
                 />
                 <button
                     type="submit"

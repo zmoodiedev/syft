@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/app/lib/scroll';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
@@ -10,6 +11,9 @@ import RecipeCard from '@/app/components/RecipeCard';
 import { useAuth } from '@/app/context/AuthContext';
 import { useFriends } from '@/app/context/FriendsContext';
 import AddFriend from '@/app/components/AddFriend';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { dropdownPanel, dropdownRow } from '@/app/components/dropdown';
+import { usePageTitle } from '@/app/lib/pageTitle';
 import { getUserProfile, getPublicProfile, getUserRelationship, updateUserProfile, ProfileFriend } from '@/app/lib/user';
 import { getVisibleUserRecipes, getUserStats, getFriendVisibleRecipeCount } from '@/app/lib/recipe';
 import SortMenu from '@/app/components/SortMenu';
@@ -129,10 +133,10 @@ function Cover({ photos }: { photos: string[] }) {
   );
 }
 
-function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
+function EmptyState({ title, children, as: Heading = 'h2' }: { title: string; children?: React.ReactNode; as?: 'h1' | 'h2' }) {
   return (
     <div className="py-14 max-w-md">
-      <h2 className="font-display font-semibold text-spruce text-3xl leading-[1.05] tracking-[-0.02em] mb-3 text-balance">{title}</h2>
+      <Heading className="font-display font-semibold text-spruce text-3xl leading-[1.05] tracking-[-0.02em] mb-3 text-balance">{title}</Heading>
       {children}
     </div>
   );
@@ -146,6 +150,7 @@ export default function ProfilePage() {
   const { user, userProfile } = useAuth();
   const { sendFriendRequest, friends, outgoingRequests, cancelFriendRequest, removeFriend, loading: friendsLoading } = useFriends();
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  usePageTitle(profile?.displayName);
   const [userStats, setUserStats] = useState<UserStats>({
     recipeCount: 0,
     friendCount: 0,
@@ -167,8 +172,6 @@ export default function ProfilePage() {
   const [profileFriends, setProfileFriends] = useState<ProfileFriend[]>([]);
   const [sentRequestIds, setSentRequestIds] = useState<Set<string>>(new Set());
   const [friendToRemove, setFriendToRemove] = useState<{ id: string; name: string } | null>(null);
-  const [friendMenuFor, setFriendMenuFor] = useState<string | null>(null);
-  const friendMenuRef = useRef<HTMLDivElement>(null);
   const [friendRecipeCounts, setFriendRecipeCounts] = useState<Record<string, number | null>>({});
   const [isRemovingFriend, setIsRemovingFriend] = useState(false);
   const [categoryToRemove, setCategoryToRemove] = useState<string | null>(null);
@@ -215,7 +218,7 @@ export default function ProfilePage() {
                 const headerOffset = 80;
                 const elementPosition = notificationsRef.current.getBoundingClientRect().top;
                 const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-                window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+                window.scrollTo({ top: offsetPosition, behavior: scrollBehavior() });
               }
             }, 300);
           }
@@ -444,18 +447,6 @@ export default function ProfilePage() {
     if (before !== null && before !== friendIdsKey) refreshOwnData();
   }, [isOwnProfile, friendsLoading, friendIdsKey, refreshOwnData]);
 
-  // Close a friend's menu on outside click or Escape.
-  useEffect(() => {
-    if (!friendMenuFor) return;
-    const onDown = (e: MouseEvent) => {
-      if (friendMenuRef.current && !friendMenuRef.current.contains(e.target as Node)) setFriendMenuFor(null);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFriendMenuFor(null); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [friendMenuFor]);
-
   const handleTabsScroll = () => {
     if (tabsContainerRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = tabsContainerRef.current;
@@ -547,7 +538,7 @@ export default function ProfilePage() {
     return (
       <div className="min-h-[70vh] bg-mint">
         <div className="container mx-auto max-w-6xl px-6 pt-16">
-          <EmptyState title="Sign in to see this profile.">
+          <EmptyState as="h1" title="Sign in to see this profile.">
             <p className="text-moss mb-6">Cookbooks on Syft are shared between friends.</p>
             <InkButton href={'/login?redirect=' + encodeURIComponent(`/profile/${id}`)}>Sign in</InkButton>
           </EmptyState>
@@ -793,7 +784,7 @@ export default function ProfilePage() {
                           onChange={(e) => setRecipeSearch(e.target.value)}
                           onKeyDown={(e) => { if (e.key === 'Escape') setRecipeSearch(''); }}
                           placeholder="Search"
-                          className={`w-full bg-white border border-spruce/15 rounded-full py-2.5 pl-11 text-spruce placeholder:text-moss/60 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors [&::-webkit-search-cancel-button]:appearance-none ${recipeSearch ? 'pr-10' : 'pr-4'}`}
+                          className={`w-full bg-white border border-field rounded-full py-2.5 pl-11 text-spruce placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors [&::-webkit-search-cancel-button]:appearance-none ${recipeSearch ? 'pr-10' : 'pr-4'}`}
                         />
                         {recipeSearch && (
                           <button
@@ -943,40 +934,24 @@ export default function ProfilePage() {
                                 </Link>
                                 <div className="shrink-0">
                                   {isOwnProfile ? (
-                                    <div className="relative" ref={friendMenuFor === friend.id ? friendMenuRef : undefined}>
-                                      <button
-                                        type="button"
+                                    <Menu as="div" className="relative">
+                                      <MenuButton
                                         aria-label={`More for ${name}`}
-                                        aria-haspopup="menu"
-                                        aria-expanded={friendMenuFor === friend.id}
-                                        onClick={() => setFriendMenuFor(friendMenuFor === friend.id ? null : friend.id)}
-                                        className="w-10 h-10 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5 transition-colors"
+                                        className="w-10 h-10 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5 data-[open]:bg-spruce/5 transition-colors focus-visible:outline-2 focus-visible:outline-garden"
                                       >
-                                        <FiMoreHorizontal className="w-5 h-5" />
-                                      </button>
-                                      {friendMenuFor === friend.id && (
-                                        <div
-                                          role="menu"
-                                          className="absolute right-0 top-full mt-1 z-20 min-w-44 rounded-xl bg-white border border-spruce/10 shadow-[0_18px_40px_-18px_rgba(var(--shadow-rgb),0.45)] p-1.5"
-                                        >
-                                          <Link
-                                            role="menuitem"
-                                            href={`/profile/${friend.id}`}
-                                            className="block rounded-lg px-3 py-2 text-sm font-bold text-spruce hover:bg-pistachio-soft"
-                                          >
-                                            View cookbook
-                                          </Link>
-                                          <button
-                                            role="menuitem"
-                                            type="button"
-                                            onClick={() => { setFriendMenuFor(null); setFriendToRemove({ id: friend.id, name }); }}
-                                            className="w-full text-left rounded-lg px-3 py-2 text-sm font-bold text-garden hover:bg-pistachio/50"
-                                          >
+                                        <FiMoreHorizontal className="w-5 h-5" aria-hidden="true" />
+                                      </MenuButton>
+                                      <MenuItems transition modal={false} className={`absolute right-0 top-full mt-1 min-w-48 origin-top-right ${dropdownPanel}`}>
+                                        <MenuItem>
+                                          <Link href={`/profile/${friend.id}`} className={dropdownRow}>View cookbook</Link>
+                                        </MenuItem>
+                                        <MenuItem>
+                                          <button type="button" onClick={() => setFriendToRemove({ id: friend.id, name })} className={dropdownRow}>
                                             Remove friend
                                           </button>
-                                        </div>
-                                      )}
-                                    </div>
+                                        </MenuItem>
+                                      </MenuItems>
+                                    </Menu>
                                   ) : friend.id === user?.uid ? null : (
                                   friends.some(f => f.id === friend.id) ? (
                                     <span className="text-sm text-moss px-2">Friends</span>
@@ -1076,7 +1051,7 @@ export default function ProfilePage() {
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     placeholder="Weeknight dinners, Grandma's..."
-                    className="flex-1 min-w-0 bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors"
+                    className="flex-1 min-w-0 bg-white border border-field rounded-full py-3 px-5 text-spruce placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors"
                   />
                   <button type="submit" className={pillInk} disabled={!newCategory.trim()}>Add category</button>
                 </div>

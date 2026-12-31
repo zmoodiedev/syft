@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/app/lib/scroll';
 import { useState, useEffect, useRef } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -130,12 +131,12 @@ const autoSize = (el: HTMLTextAreaElement | null) => {
 };
 
 const fieldClass =
-  'w-full bg-white border border-spruce/15 rounded-xl py-2.5 px-3.5 text-spruce placeholder:text-moss/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
+  'w-full bg-white border border-field rounded-xl py-2.5 px-3.5 text-spruce placeholder:text-moss/75 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors';
 
 const rowInputClass =
-  'flex-1 min-w-0 bg-transparent rounded-lg px-2 text-spruce placeholder:text-moss/45 ' +
-  'focus:outline-none focus:bg-white focus:ring-2 focus:ring-garden/25 transition-colors';
+  'flex-1 min-w-0 bg-transparent rounded-lg px-2 text-spruce placeholder:text-moss/75 ' +
+  'focus:outline-none focus:bg-white focus:ring-2 focus:ring-garden/40 transition-colors';
 
 const showOnRowHover =
   'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-70';
@@ -306,8 +307,13 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
     setBlocks(listType, prev => prev.filter((_, i) => i !== idx));
   };
 
+  /** Says where a row went, for screen readers. */
+  const [moved, setMoved] = useState('');
+
   const moveBlock = (listType: ListType, fromIdx: number, toIdx: number) => {
     if (fromIdx === toIdx || fromIdx + 1 === toIdx) return;
+    const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
+    setMoved(`Moved to ${(fromIdx < toIdx ? toIdx - 1 : toIdx) + 1} of ${list.length}.`);
     setBlocks(listType, prev => {
       const arr = [...prev];
       const [removed] = arr.splice(fromIdx, 1);
@@ -416,8 +422,13 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
   const onHandleKey = (e: React.KeyboardEvent<HTMLButtonElement>, listType: ListType, idx: number) => {
     const list = listType === 'ingredients' ? ingredientBlocks : instructionBlocks;
-    if (e.key === 'ArrowUp' && idx > 0) { e.preventDefault(); moveBlock(listType, idx, idx - 1); }
-    if (e.key === 'ArrowDown' && idx < list.length - 1) { e.preventDefault(); moveBlock(listType, idx, idx + 2); }
+    const to = e.key === 'ArrowUp' && idx > 0 ? idx - 1 : e.key === 'ArrowDown' && idx < list.length - 1 ? idx + 2 : null;
+    if (to === null) return;
+    e.preventDefault();
+    moveBlock(listType, idx, to);
+    // Moving the row can drop focus. Put it back on the handle, so the arrows keep working.
+    const button = e.currentTarget;
+    requestAnimationFrame(() => button.focus());
   };
 
   /* ---------- photo ---------- */
@@ -506,8 +517,9 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
     const target = nameMissing ? 'name' : ingredientsMissing ? 'ingredients-section' : stepsMissing ? 'method-section' : null;
     if (!target) return;
     const el = document.getElementById(target);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (target === 'name') (el as HTMLInputElement | null)?.focus({ preventScroll: true });
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    const field = target === 'name' ? el : el?.querySelector<HTMLElement>('li input:not([data-section]), li textarea');
+    field?.focus({ preventScroll: true });
   };
 
   const handleFormSubmit: SubmitHandler<Recipe> = async (data) => {
@@ -570,15 +582,18 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
     const isTarget = (i: number) =>
       dragging?.listType === listType && dragging.targetIdx === i && i !== dragging.sourceIdx && i !== dragging.sourceIdx + 1;
     let step = 0;
+    let ingredient = 0;
     const rows: React.ReactNode[] = [];
 
     blocks.forEach((block, idx) => {
       if (isTarget(idx)) rows.push(dropLine(`drop-${idx}`));
       const isSource = dragging?.listType === listType && dragging.sourceIdx === idx;
+      if (block.type === 'item') { if (listType === 'ingredients') ingredient += 1; else step += 1; }
+      const rowName = block.type === 'section' ? `section${block.label.trim() ? ` ${block.label.trim()}` : ''}` : listType === 'ingredients' ? `ingredient ${ingredient}` : `step ${step}`;
       const handle = (
         <button
           type="button"
-          aria-label="Drag to reorder, or use the arrow keys"
+          aria-label={`Move ${rowName}. Drag, or use the up and down arrow keys.`}
           className={`shrink-0 w-7 h-9 flex items-center justify-center text-moss/60 hover:text-spruce cursor-grab active:cursor-grabbing touch-none rounded-md transition-opacity ${showOnRowHover}`}
           onPointerDown={e => onDragStart(e, listType, idx)}
           onPointerMove={onDragMove}
@@ -606,10 +621,11 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
 
       if (block.type === 'section') {
         rows.push(
-          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 pt-6 pb-1 border-b-2 border-spruce/20 ${isSource ? 'opacity-40' : ''}`}>
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 pt-6 pb-1 border-b-2 border-field ${isSource ? 'opacity-40' : ''}`}>
             {handle}
             <input
               data-focus-id={block.id}
+              data-section
               aria-label="Section name"
               value={block.label}
               onChange={e => setSectionLabel(listType, block.id, e.target.value)}
@@ -617,7 +633,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               placeholder={listType === 'ingredients' ? 'Section name, like For the sauce' : 'Section name, like Assemble'}
               className={`${rowInputClass} py-2 font-display text-xl font-semibold tracking-[-0.01em]`}
             />
-            {remove('Remove section')}
+            {remove(`Remove ${rowName}`)}
           </li>
         );
         return;
@@ -626,11 +642,13 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
       if (listType === 'ingredients') {
         const value = ingredientText[block.id] ?? formatIngredient(block as ItemIngredient);
         rows.push(
-          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 border-b border-spruce/10 ${isSource ? 'opacity-40' : ''}`}>
+          <li key={block.id} data-block-row className={`group/row flex items-center gap-1 border-b border-field ${isSource ? 'opacity-40' : ''}`}>
             {handle}
             <input
               data-focus-id={block.id}
-              aria-label="Ingredient"
+              aria-label={`Ingredient ${ingredient}`}
+              aria-invalid={showIngredientsError || undefined}
+              aria-describedby={showIngredientsError ? 'ingredients-error' : undefined}
               value={value}
               onChange={e => setIngredientLine(block.id, e.target.value)}
               onKeyDown={e => handleRowKeys(e, 'ingredients', idx, value)}
@@ -638,16 +656,15 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
               placeholder={idx === 0 && itemCount === 1 ? '2 cups flour' : 'Add an ingredient'}
               className={`${rowInputClass} py-3`}
             />
-            {itemCount > 1 && remove('Remove ingredient')}
+            {itemCount > 1 && remove(`Remove ${rowName}`)}
           </li>
         );
         return;
       }
 
-      step += 1;
       const text = (block as ItemStep).text;
       rows.push(
-        <li key={block.id} data-block-row className={`group/row flex items-start gap-1 border-b border-spruce/10 ${isSource ? 'opacity-40' : ''}`}>
+        <li key={block.id} data-block-row className={`group/row flex items-start gap-1 border-b border-field ${isSource ? 'opacity-40' : ''}`}>
           <span className="mt-1.5">{handle}</span>
           <span className="shrink-0 w-7 pt-2.5 text-right font-display text-xl font-semibold text-garden tabular-nums select-none" aria-hidden="true">
             {step}
@@ -656,6 +673,8 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
             data-focus-id={block.id}
             data-autosize
             aria-label={`Step ${step}`}
+            aria-invalid={showStepsError || undefined}
+            aria-describedby={showStepsError ? 'steps-error' : undefined}
             rows={1}
             value={text}
             onChange={e => { setStepText(block.id, e.target.value); autoSize(e.target); }}
@@ -664,7 +683,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
             placeholder={itemCount === 1 ? 'Preheat the oven to 350°F.' : 'Describe this step'}
             className={`${rowInputClass} py-3 leading-relaxed resize-none overflow-hidden`}
           />
-          {itemCount > 1 && <span className="mt-2">{remove(`Remove step ${step}`)}</span>}
+          {itemCount > 1 && <span className="mt-2">{remove(`Remove ${rowName}`)}</span>}
         </li>
       );
     });
@@ -702,6 +721,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
         className="w-full"
         noValidate
       >
+        <p className="sr-only" aria-live="polite">{moved}</p>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-14 gap-y-12">
 
           {/* Main column */}
@@ -715,8 +735,9 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 autoComplete="off"
                 placeholder="Name this recipe"
                 aria-invalid={nameError}
-                className={`block w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-spruce text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-spruce/25 focus:outline-none transition-colors resize-none overflow-hidden ${
-                  nameError ? 'border-paprika' : 'border-spruce/15 focus:border-garden'
+                aria-describedby={nameError ? 'name-error' : undefined}
+                className={`block w-full bg-transparent border-0 border-b-2 pb-3 font-display font-semibold text-spruce text-[clamp(2rem,4.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] placeholder:text-spruce/60 focus:outline-none transition-colors resize-none overflow-hidden ${
+                  nameError ? 'border-paprika' : 'border-field focus:border-garden'
                 }`}
                 {...nameField}
                 ref={el => { nameField.ref(el); nameRef.current = el; }}
@@ -728,7 +749,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 }}
                 onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
               />
-              {nameError && <p className="mt-2 text-sm font-bold text-paprika-deep">Give it a name.</p>}
+              {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-paprika-deep">Give it a name.</p>}
 
               <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-5 max-w-xl">
                 <div>
@@ -752,7 +773,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 <p className="text-sm text-moss">Type them how you&apos;d write them. Paste a list to add them all.</p>
               </div>
               {renderList('ingredients')}
-              {showIngredientsError && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one ingredient.</p>}
+              {showIngredientsError && <p id="ingredients-error" role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one ingredient.</p>}
               {listFooter('ingredients')}
             </section>
 
@@ -762,7 +783,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                 <p className="text-sm text-moss">Enter starts the next step. Shift + Enter for a new line.</p>
               </div>
               {renderList('instructions')}
-              {showStepsError && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one step.</p>}
+              {showStepsError && <p id="steps-error" role="alert" className="mt-3 text-sm font-bold text-paprika-deep">Add at least one step.</p>}
               {listFooter('instructions')}
             </section>
           </div>
@@ -862,7 +883,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     );
                   })}
                   {showNewCategory ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-garden pl-3.5 pr-1 py-0.5 focus-within:ring-2 focus-within:ring-garden/25">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white border border-garden pl-3.5 pr-1 py-0.5 focus-within:ring-2 focus-within:ring-garden/40">
                       <label htmlFor="newCategory" className="sr-only">New category</label>
                       <input
                         id="newCategory"
@@ -875,7 +896,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                         }}
                         onBlur={() => { if (!newCategory.trim()) setShowNewCategory(false); }}
                         placeholder="New category"
-                        className="w-32 bg-transparent text-sm font-bold text-spruce placeholder:text-moss/50 focus:outline-none"
+                        className="w-32 bg-transparent text-sm font-bold text-spruce placeholder:text-moss/75 focus:outline-none"
                       />
                       <button type="button" onClick={handleAddNewCategory} aria-label="Add category" className="w-7 h-7 rounded-full flex items-center justify-center bg-garden text-white">
                         <FiPlus className="w-3.5 h-3.5" />
@@ -913,7 +934,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     <span
                       aria-hidden="true"
                       className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-garden ${
-                        visibility === opt.id ? 'border-spruce' : 'border-spruce/30'
+                        visibility === opt.id ? 'border-spruce' : 'border-field'
                       }`}
                     >
                       {visibility === opt.id && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}

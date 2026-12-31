@@ -10,9 +10,11 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import UpgradeModal, { UpgradeReason } from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
+import ModalShell from '@/app/components/editorial/ModalShell';
+import { usePageTitle } from '@/app/lib/pageTitle';
 import { toast } from 'react-hot-toast';
 import { useFriends } from '@/app/context/FriendsContext';
-import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiX, FiBookmark, FiLink } from 'react-icons/fi';
+import { FiEdit3, FiShare2, FiLock, FiArrowLeft, FiArrowUpRight, FiCheck, FiBookmark, FiLink } from 'react-icons/fi';
 import { useWakeLock } from '@/app/hooks/useWakeLock';
 import { getUserRelationship, getPublicProfile } from '@/app/lib/user';
 import { getUserRecipeCount, createRecipeViaApi, RecipeLimitError } from '@/app/lib/recipe';
@@ -160,6 +162,9 @@ export default function RecipeDetail() {
 
   const { isActive: wakeLockActive, isSupported: wakeLockSupported, toggle: toggleWakeLock } = useWakeLock();
 
+  const closeShare = () => { setIsShareModalOpen(false); setSearchQuery(''); };
+  usePageTitle(recipe?.name);
+
   // Cooking aids. Local only, nothing here is saved.
   const [scale, setScale] = useState<number>(1);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -169,13 +174,6 @@ export default function RecipeDetail() {
     if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   };
-
-  useEffect(() => {
-    if (!isShareModalOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setIsShareModalOpen(false); setSearchQuery(''); } };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isShareModalOpen]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -477,12 +475,12 @@ export default function RecipeDetail() {
                 <span
                   aria-hidden="true"
                   className={`mt-[3px] w-[18px] h-[18px] shrink-0 rounded-full border-2 flex items-center justify-center transition-colors ${
-                    isChecked ? 'bg-garden border-garden text-white' : 'border-spruce/25 group-hover:border-spruce/50'
+                    isChecked ? 'bg-garden border-garden text-white' : 'border-field group-hover:border-spruce'
                   }`}
                 >
                   {isChecked && <FiCheck className="w-3 h-3" strokeWidth={3} />}
                 </span>
-                <span className={`leading-snug transition-colors ${isChecked ? 'text-moss/60 line-through decoration-spruce/30' : 'text-spruce/85'}`}>
+                <span className={`leading-snug transition-colors ${isChecked ? 'text-moss/80 line-through decoration-spruce/30' : 'text-spruce/85'}`}>
                   {amount && <span className={`font-bold ${isChecked ? '' : 'text-spruce'}`}>{amount} </span>}
                   {ing.item}
                 </span>
@@ -727,10 +725,10 @@ export default function RecipeDetail() {
           <div className="border-t-2 border-spruce">
             <div className="container mx-auto max-w-7xl px-6 pt-12 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
 
-              <aside className="lg:col-span-4 min-w-0">
+              <section aria-labelledby="ingredients-h" className="lg:col-span-4 min-w-0">
                 <div className="lg:sticky lg:top-6 rounded-[6px] bg-pistachio-soft border border-spruce/10 p-5 sm:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-5">
-                    <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em]">Ingredients</h2>
+                    <h2 id="ingredients-h" className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em]">Ingredients</h2>
                     <div role="group" aria-label="Scale the recipe" className="flex items-center rounded-full bg-mint border border-spruce/10 p-0.5">
                       {SCALES.map(f => (
                         <button
@@ -752,7 +750,7 @@ export default function RecipeDetail() {
                     {scale !== 1 ? `Amounts shown at ${scaleLabel(scale)}. ` : ''}Tap an ingredient to tick it off.
                   </p>
                 </div>
-              </aside>
+              </section>
 
               <section className="lg:col-span-8 min-w-0" aria-labelledby="method-h">
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4 border-b-2 border-spruce">
@@ -777,7 +775,7 @@ export default function RecipeDetail() {
                       >
                         <span
                           aria-hidden="true"
-                          className={`relative w-10 h-6 rounded-full transition-colors ${wakeLockActive ? 'bg-garden' : 'bg-spruce/20'}`}
+                          className={`relative w-10 h-6 rounded-full transition-colors ${wakeLockActive ? 'bg-garden' : 'bg-field'}`}
                         >
                           <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${wakeLockActive ? 'translate-x-4' : ''}`} />
                         </span>
@@ -800,112 +798,94 @@ export default function RecipeDetail() {
         </Message>
       )}
 
-      {isShareModalOpen && (
-        <div
-          className="fixed inset-0 z-[120] bg-spruce/50 flex items-end sm:items-center justify-center sm:p-4"
-          onClick={e => { if (e.target === e.currentTarget) { setIsShareModalOpen(false); setSearchQuery(''); } }}
-        >
-          <div role="dialog" aria-modal="true" aria-labelledby="share-h" className="bg-mint w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 mb-2">
-              <h2 id="share-h" className="font-display font-semibold text-spruce text-2xl tracking-[-0.02em]">{isOwner ? 'Share this recipe' : 'Send to a friend'}</h2>
-              <button
-                onClick={() => { setIsShareModalOpen(false); setSearchQuery(''); }}
-                aria-label="Close"
-                className="-mt-1 -mr-2 w-9 h-9 rounded-full flex items-center justify-center text-moss hover:text-spruce hover:bg-spruce/5"
-              >
-                <FiX className="w-5 h-5" />
-              </button>
-            </div>
-            {isOwner && (
-              <div className="mt-3 mb-6 rounded-2xl bg-white border border-spruce/10 p-4">
-                <p className="font-bold text-spruce">Share a link</p>
-                <p className="mt-0.5 text-sm text-moss">
-                  Anyone with it can see this recipe, even without Syft.{isPrivate ? ' That includes this private one.' : ''}
-                </p>
-                {shareUrl ? (
-                  <>
-                  <div className="mt-3 flex items-center gap-2">
-                    <label htmlFor="share-url" className="sr-only">Share link</label>
-                    <input
-                      id="share-url"
-                      readOnly
-                      value={shareUrl}
-                      onFocus={(e) => e.currentTarget.select()}
-                      className="flex-1 min-w-0 bg-mint border border-spruce/15 rounded-full py-2 px-4 text-sm text-spruce focus:outline-none focus:ring-2 focus:ring-garden/25"
-                    />
-                    <button onClick={() => copyText(shareUrl)} className="shrink-0 rounded-full bg-garden text-white px-4 py-2 text-sm font-bold">
-                      Copy
-                    </button>
-                  </div>
-                  <button
-                    onClick={turnOffLink}
-                    disabled={makingLink}
-                    className="mt-2 py-1 text-sm font-bold text-paprika-deep hover:underline disabled:opacity-60"
-                  >
-                    Turn off link
-                  </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={makeShareLink}
-                    disabled={makingLink}
-                    className="mt-3 inline-flex items-center gap-2 rounded-full bg-garden text-white px-4 py-2 text-sm font-bold transition-transform enabled:hover:-translate-y-0.5 disabled:opacity-60"
-                  >
-                    <FiLink className="w-4 h-4" aria-hidden="true" />
-                    {makingLink ? 'Making a link...' : 'Copy link'}
-                  </button>
-                )}
+      <ModalShell isOpen={isShareModalOpen} onClose={closeShare} title={isOwner ? 'Share this recipe' : 'Send to a friend'} size="md">
+        {isOwner && (
+          <div className="mt-3 mb-6 rounded-2xl bg-white border border-spruce/10 p-4">
+            <p className="font-bold text-spruce">Share a link</p>
+            <p className="mt-0.5 text-sm text-moss">
+              Anyone with it can see this recipe, even without Syft.{isPrivate ? ' That includes this private one.' : ''}
+            </p>
+            {shareUrl ? (
+              <>
+              <div className="mt-3 flex items-center gap-2">
+                <label htmlFor="share-url" className="sr-only">Share link</label>
+                <input
+                  id="share-url"
+                  readOnly
+                  value={shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="flex-1 min-w-0 bg-mint border border-field rounded-full py-2 px-4 text-sm text-spruce focus:outline-none focus:ring-2 focus:ring-garden/40"
+                />
+                <button onClick={() => copyText(shareUrl)} className="shrink-0 rounded-full bg-garden text-white px-4 py-2 text-sm font-bold">
+                  Copy
+                </button>
               </div>
+              <button
+                onClick={turnOffLink}
+                disabled={makingLink}
+                className="mt-2 py-1 text-sm font-bold text-paprika-deep hover:underline disabled:opacity-60"
+              >
+                Turn off link
+              </button>
+              </>
+            ) : (
+              <button
+                onClick={makeShareLink}
+                disabled={makingLink}
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-garden text-white px-4 py-2 text-sm font-bold transition-transform enabled:hover:-translate-y-0.5 disabled:opacity-60"
+              >
+                <FiLink className="w-4 h-4" aria-hidden="true" />
+                {makingLink ? 'Making a link...' : 'Copy link'}
+              </button>
             )}
-
-            {!isFree && (<>
-            {isOwner && <p className="font-bold text-spruce">Or send it to a friend</p>}
-            <p className="text-sm text-moss mb-5">They&apos;ll get a notification and can save it to their cookbook.</p>
-
-            <label htmlFor="share-search" className="sr-only">Search friends</label>
-            <input
-              id="share-search"
-              type="text"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search your friends"
-              className="w-full bg-white border border-spruce/15 rounded-full py-3 px-5 text-spruce placeholder:text-moss/50 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors mb-4"
-            />
-
-            <ul className="max-h-64 overflow-y-auto border-t border-spruce/15">
-              {filteredFriends.length > 0 ? (
-                filteredFriends.map(friend => (
-                  <li key={friend.id} className="flex items-center gap-3 py-3 border-b border-spruce/15">
-                    <span className="w-10 h-10 rounded-full bg-pistachio/70 flex items-center justify-center overflow-hidden shrink-0">
-                      {friend.photoURL ? (
-                        <Image src={friend.photoURL} alt="" width={40} height={40} className="object-cover h-full w-full" />
-                      ) : (
-                        <span className="font-display font-semibold text-garden">{friend.displayName?.charAt(0).toUpperCase() || '?'}</span>
-                      )}
-                    </span>
-                    <span className="flex-1 min-w-0 font-bold text-spruce truncate">{friend.displayName || 'Unknown user'}</span>
-                    <button
-                      onClick={() => handleShareRecipe(friend.id)}
-                      className="shrink-0 rounded-full bg-garden text-white px-4 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5"
-                    >
-                      Send
-                    </button>
-                  </li>
-                ))
-              ) : (
-                <li className="py-8 text-center text-moss">
-                  {searchQuery ? 'No friends match that.' : 'No friends to send it to yet.'}
-                </li>
-              )}
-            </ul>
-            {friends.length > 3 && !searchQuery && (
-              <p className="mt-3 text-sm text-moss">Showing the friends you send to most. Search to find the other {friends.length - 3}.</p>
-            )}
-            </>)}
           </div>
-        </div>
-      )}
+        )}
+
+        {!isFree && (<>
+        {isOwner && <p className="font-bold text-spruce">Or send it to a friend</p>}
+        <p className="text-sm text-moss mb-5">They&apos;ll get a notification and can save it to their cookbook.</p>
+
+        <label htmlFor="share-search" className="sr-only">Search friends</label>
+        <input
+          id="share-search"
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search your friends"
+          className="w-full bg-white border border-field rounded-full py-3 px-5 text-spruce placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors mb-4"
+        />
+
+        <ul className="max-h-64 overflow-y-auto border-t border-spruce/15">
+          {filteredFriends.length > 0 ? (
+            filteredFriends.map(friend => (
+              <li key={friend.id} className="flex items-center gap-3 py-3 border-b border-spruce/15">
+                <span className="w-10 h-10 rounded-full bg-pistachio/70 flex items-center justify-center overflow-hidden shrink-0">
+                  {friend.photoURL ? (
+                    <Image src={friend.photoURL} alt="" width={40} height={40} className="object-cover h-full w-full" />
+                  ) : (
+                    <span className="font-display font-semibold text-garden">{friend.displayName?.charAt(0).toUpperCase() || '?'}</span>
+                  )}
+                </span>
+                <span className="flex-1 min-w-0 font-bold text-spruce truncate">{friend.displayName || 'Unknown user'}</span>
+                <button
+                  onClick={() => handleShareRecipe(friend.id)}
+                  className="shrink-0 rounded-full bg-garden text-white px-4 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  Send
+                </button>
+              </li>
+            ))
+          ) : (
+            <li className="py-8 text-center text-moss">
+              {searchQuery ? 'No friends match that.' : 'No friends to send it to yet.'}
+            </li>
+          )}
+        </ul>
+        {friends.length > 3 && !searchQuery && (
+          <p className="mt-3 text-sm text-moss">Showing the friends you send to most. Search to find the other {friends.length - 3}.</p>
+        )}
+        </>)}
+      </ModalShell>
     </div>
     </>
   );

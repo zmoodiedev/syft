@@ -14,7 +14,7 @@ interface SortMenuProps<T extends string> {
   className?: string;
 }
 
-const pill = 'rounded-full border border-spruce/15 bg-white text-spruce transition-colors hover:border-spruce/40';
+const pill = 'rounded-full border border-field bg-white text-spruce transition-colors hover:border-spruce';
 
 /** Picks a sort order: our own dropdown on computers, the phone's own picker on phones. */
 export default function SortMenu<T extends string>({ value, options, onChange, label, className = 'h-12' }: SortMenuProps<T>) {
@@ -38,7 +38,7 @@ export default function SortMenu<T extends string>({ value, options, onChange, l
       <Listbox as="div" value={value} onChange={onChange} className="hidden sm:block relative shrink-0">
         <ListboxButton
           aria-label={`${label}: ${current}`}
-          className={`group px-4 flex items-center gap-2 text-sm font-bold data-[open]:border-spruce/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${pill} ${className}`}
+          className={`group px-4 flex items-center gap-2 text-sm font-bold data-[open]:border-spruce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${pill} ${className}`}
         >
           {current}
           <FiChevronDown className="w-4 h-4 transition-transform duration-200 group-data-[open]:rotate-180" aria-hidden="true" />

@@ -93,7 +93,7 @@ function Check({ value }: { value: boolean | string }) {
       </svg>
     );
   }
-  return <span className="text-moss/50" role="img" aria-label="Not included">–</span>;
+  return <span className="text-moss" role="img" aria-label="Not included">–</span>;
 }
 
 function PricingPageContent() {
@@ -209,16 +209,16 @@ function PricingPageContent() {
                 className="border-b border-spruce/15 py-8 lg:py-10 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 md:gap-12 items-center"
               >
                 <div className="min-w-0">
-                  <div className="flex items-baseline gap-4">
-                    <h2 className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] shrink-0">
+                  <div className="flex flex-wrap items-baseline gap-x-3 sm:gap-x-4 gap-y-2">
+                    <h2 className="font-display font-semibold text-spruce text-[clamp(1.4rem,7vw,1.75rem)] sm:text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] shrink-0">
                       {plan.name}
                     </h2>
                     {plan.note && (
                       <span className="hidden sm:inline text-sm font-bold text-garden shrink-0">{plan.note}</span>
                     )}
-                    <span className="flex-1 min-w-6 border-b-2 border-dotted border-spruce/25 -translate-y-1.5" aria-hidden="true" />
-                    <span className="shrink-0 text-right">
-                      <span className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] tabular-nums">
+                    <span className="flex-1 min-w-3 sm:min-w-6 border-b-2 border-dotted border-spruce/25 -translate-y-1.5" aria-hidden="true" />
+                    <span className="shrink-0 ml-auto text-right">
+                      <span className="font-display font-semibold text-spruce text-[clamp(1.4rem,7vw,1.75rem)] sm:text-[clamp(1.75rem,3vw,2.5rem)] leading-none tracking-[-0.025em] tabular-nums">
                         {formatPrice(plan)}
                       </span>
                       {plan.unit && <span className="block sm:inline text-moss text-sm sm:ml-1 mt-1 sm:mt-0">/ {plan.unit}</span>}

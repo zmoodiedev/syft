@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import AdminGate from './AdminGate';
 
 export const metadata: Metadata = {
+  title: 'Admin | Syft',
   robots: { index: false, follow: false },
 };
 

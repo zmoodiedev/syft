@@ -86,9 +86,9 @@ export default function RecipeCard({ recipe, priority = false, compact = false }
               </span>
             </div>
           </div>
-          <h3 className={`${title} text-spruce/50`}>
+          <h2 className={`${title} text-moss`}>
             {recipe.name}
-          </h3>
+          </h2>
           <p className="mt-1 text-sm text-moss">Reactivate Pro to open it.</p>
         </div>
       ) : (
@@ -108,9 +108,9 @@ export default function RecipeCard({ recipe, priority = false, compact = false }
               </span>
             )}
           </div>
-          <h3 className={`${title} text-spruce decoration-garden decoration-2 underline-offset-4 group-hover:underline`}>
+          <h2 className={`${title} text-spruce decoration-garden decoration-2 underline-offset-4 group-hover:underline`}>
             {recipe.name}
-          </h3>
+          </h2>
           {details && (
             <p className="mt-1.5 text-sm text-moss line-clamp-1">
               <span className="sm:hidden">{shortDetails}</span>

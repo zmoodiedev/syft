@@ -56,7 +56,7 @@ function SignedOutNav() {
         <IndexTab href="/about" active={pathname === '/about'}>Who we are</IndexTab>
       </nav>
       <div className="ml-auto flex items-center gap-1 sm:gap-3">
-        <Link href="/login" className={`hidden min-[360px]:block whitespace-nowrap rounded-full px-3 py-2.5 font-bold text-spruce transition-colors hover:bg-mint/35 ${focusRing}`}>
+        <Link href="/login" className={`hidden min-[375px]:block whitespace-nowrap rounded-full px-3 py-2.5 font-bold text-spruce transition-colors hover:bg-mint/35 ${focusRing}`}>
           Sign in
         </Link>
         <Link

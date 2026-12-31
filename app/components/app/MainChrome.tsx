@@ -46,8 +46,14 @@ export default function MainChrome({ children }: { children: React.ReactNode }) 
 
   return (
     <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-garden focus:px-5 focus:py-3 focus:font-bold focus:text-white focus:outline-2 focus:outline-offset-2 focus:outline-spruce"
+      >
+        Skip to content
+      </a>
       {appNav ? <AppTopBar /> : <Header unread={unread} />}
-      {children}
+      <main id="main" tabIndex={-1} className="focus:outline-none">{children}</main>
       {!appNav && <Footer />}
       {user && (
         <>

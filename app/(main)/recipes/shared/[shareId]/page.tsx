@@ -265,9 +265,9 @@ export default function SharedRecipePage() {
         {/* The recipe */}
         <div className="border-t-2 border-spruce">
           <div className="container mx-auto max-w-7xl px-6 pt-12 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14">
-            <aside className="lg:col-span-4 min-w-0">
+            <section aria-labelledby="ingredients-h" className="lg:col-span-4 min-w-0">
               <div className="lg:sticky lg:top-6 rounded-[6px] bg-pistachio-soft border border-spruce/10 p-5 sm:p-8">
-                <h2 className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em] mb-5">Ingredients</h2>
+                <h2 id="ingredients-h" className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em] mb-5">Ingredients</h2>
                 {ingredients.length > 0 ? (
                   <ul>
                     {ingredients.map((entry, i) => entry.type === 'section' ? (
@@ -290,7 +290,7 @@ export default function SharedRecipePage() {
                   <p className="text-moss">No ingredients listed.</p>
                 )}
               </div>
-            </aside>
+            </section>
 
             <section className="lg:col-span-8 min-w-0" aria-labelledby="method-h">
               <h2 id="method-h" className="font-display font-semibold text-spruce text-[1.75rem] leading-none tracking-[-0.02em] pb-4 border-b-2 border-spruce">Method</h2>
