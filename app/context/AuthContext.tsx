@@ -20,6 +20,7 @@ import { forgetNativePush } from '@/app/lib/nativePush';
 import { forgetBrowserPush } from '@/app/lib/browserPush';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter, usePathname } from 'next/navigation';
+import OpeningScreen from '@/app/components/OpeningScreen';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
 import { needsSignIn } from '@/app/lib/privatePages';
 
@@ -273,6 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return (
         <AuthContext.Provider value={value}>
             {!loading && children}
+            <OpeningScreen loading={loading} />
         </AuthContext.Provider>
     );
 }

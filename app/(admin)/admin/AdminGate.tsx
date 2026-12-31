@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { HoldOpeningScreen } from '@/app/components/OpeningScreen';
 import { notFound } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 
@@ -29,6 +30,6 @@ export default function AdminGate({ children }: { children: ReactNode }) {
   }, [user, loading]);
 
   if (allowed === false) notFound();
-  if (allowed === null) return <main className="min-h-screen bg-mint" />;
+  if (allowed === null) return <HoldOpeningScreen />;
   return <>{children}</>;
 }

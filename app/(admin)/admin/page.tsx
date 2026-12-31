@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { HoldOpeningScreen } from '@/app/components/OpeningScreen';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -478,8 +479,8 @@ export default function AdminDashboardPage() {
   // A failed first load does the same, so an error can't give it away either.
   if (state === 'denied') notFound();
 
-  // Blank until the server says yes, so the page gives nothing away while it checks.
-  if (state !== 'ready' || !data) return <main className="min-h-screen bg-mint" />;
+  // The same opening screen as every page until the server says yes, so the page gives nothing away while it checks.
+  if (state !== 'ready' || !data) return <HoldOpeningScreen />;
 
   const { members: m, content: c, activity: a, errors: e, services: s, security: sec, ai, deploy } = data;
   const checks = (sec.data ?? []).filter(x => !x.hidden);

@@ -35,7 +35,7 @@ export default function Footer() {
   const inApp = useInApp();
 
   return (
-    <footer className="relative bg-spruce text-white">
+    <footer className="relative bg-spruce text-white pb-[var(--banner-space,0px)]">
       <svg
         viewBox="0 0 1440 16"
         preserveAspectRatio="none"

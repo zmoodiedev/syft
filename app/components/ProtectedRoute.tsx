@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '../context/AuthContext';
+import { HoldOpeningScreen } from '@/app/components/OpeningScreen';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -22,14 +23,6 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
         }
     }, [user, loading, router, pathname]);
 
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center min-h-screen">
-                <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-paprika"></div>
-            </div>
-        );
-    }
-
     if (user ||
         pathname.includes('/login') ||
         pathname.includes('/signup') ||
@@ -39,5 +32,6 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
         return <>{children}</>;
     }
 
-    return null;
+    // On the way to sign-in.
+    return <HoldOpeningScreen />;
 }
