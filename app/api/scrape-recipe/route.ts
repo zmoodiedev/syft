@@ -2,11 +2,10 @@ import { NextResponse } from 'next/server';
 import * as cheerio from 'cheerio';
 import { auth } from '@/lib/firebase-admin';
 import Anthropic from '@anthropic-ai/sdk';
-import { lookup } from 'dns/promises';
-import { BlockList, isIP } from 'net';
 import { scraperLimit, scraperDailyLimit, IMPORTS_PER_DAY, checkRateLimit } from '@/lib/rate-limit';
 import { recordAiUsage, type AiFeature } from '@/lib/ai-usage';
 import { reportError } from '@/lib/error-log';
+import { PRIVATE_ADDRESS, safeFetch, validateRecipeUrl } from '@/lib/safe-fetch';
 
 export const runtime = 'nodejs';
 
@@ -143,80 +142,6 @@ class SiteBlockedError extends Error {
     constructor(public host: string, message: string) { super(message); this.name = 'SiteBlockedError'; }
 }
 const BLOCKING_STATUSES = new Set([401, 402, 403, 406, 429, 451, 503]);
-
-// Addresses the server must never be sent to: loopback, private networks, link-local
-// (cloud metadata), carrier-grade NAT, multicast and reserved ranges, IPv4 and IPv6.
-const BLOCKED = new BlockList();
-for (const [net, bits] of [
-  ['192.0.2.0', 24], ['198.51.100.0', 24], ['203.0.113.0', 24], ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
-  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
-] as const) BLOCKED.addSubnet(net, bits, 'ipv4');
-for (const [net, bits] of [
-  ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8], ['100::', 64], ['2001:db8::', 32],
-  // Forms that carry an IPv4 address inside them, so they could smuggle in a private one.
-  ['::', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['2001::', 32], ['2002::', 16],
-] as const) BLOCKED.addSubnet(net, bits, 'ipv6');
-
-function isPrivateIP(raw: string): boolean {
-  const ip = raw.replace(/^\[|\]$/g, '');
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return BLOCKED.check(mapped[1], 'ipv4');
-  const v = isIP(ip);
-  if (v === 4) return BLOCKED.check(ip, 'ipv4');
-  if (v === 6) return BLOCKED.check(ip, 'ipv6');
-  return true;
-}
-
-/**
- * fetch() that checks every hop. Redirects are followed by hand so a public page can't
- * bounce the server to a private address. Returns the response and the final URL.
- */
-async function safeFetch(rawUrl: string, init: RequestInit, maxRedirects = 5): Promise<{ response: Response; url: string }> {
-  let url = await validateRecipeUrl(rawUrl);
-  for (let hop = 0; ; hop++) {
-    const response = await fetch(url, { ...init, redirect: 'manual' });
-    const location = response.headers.get('location');
-    if (response.status >= 300 && response.status < 400 && location) {
-      if (hop >= maxRedirects) throw new Error('Too many redirects.');
-      url = await validateRecipeUrl(new URL(location, url).href);
-      continue;
-    }
-    return { response, url };
-  }
-}
-
-async function validateRecipeUrl(rawUrl: string): Promise<string> {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new Error('Invalid URL format.');
-  }
-
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error('Only HTTP and HTTPS URLs are supported.');
-  }
-
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
-  if (isIP(hostname)) {
-    if (isPrivateIP(hostname)) throw new Error('This URL cannot be accessed.');
-  } else {
-    try {
-      const addresses = await lookup(hostname, { all: true });
-      for (const addr of addresses) {
-        if (isPrivateIP(addr.address)) throw new Error('This URL cannot be accessed.');
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message === 'This URL cannot be accessed.') throw err;
-      throw new Error(
-        `Could not connect to ${hostname}. The site may be blocking automated access. ` +
-        'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
-      );
-    }
-  }
-
-  return parsed.href;
-}
 
 // ---------------------------------------------------------------------------
 // TikTok — oEmbed-based extraction
@@ -461,7 +386,7 @@ export async function POST(request: Request) {
                 signal: AbortSignal.timeout(15000),
             }));
         } catch (err) {
-            if (err instanceof Error && err.message === 'This URL cannot be accessed.') throw err;
+            if (err instanceof Error && err.message === PRIVATE_ADDRESS) throw err;
             const host = new URL(url).hostname.replace(/^www\./, '');
             throw new SiteBlockedError(host, `Syft couldn't reach ${host}. The site may be blocking us.`);
         }
