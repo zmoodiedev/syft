@@ -55,7 +55,7 @@ export default function Footer() {
             </p>
             {!user && (
               <>
-                <p className="mt-4 text-white/55 leading-relaxed max-w-sm">
+                <p className="mt-4 text-white/65 leading-relaxed max-w-sm">
                   Save recipes, cook from them, and pass them on to friends. No ads, no life stories.
                 </p>
                 <Link
@@ -75,7 +75,7 @@ export default function Footer() {
 
           {columns.map((col) => (
             <nav key={col.label} aria-label={col.label} className="lg:col-span-2 self-start pb-0 lg:pb-10">
-              <p className="mb-4 text-sm font-bold text-white/45">{col.label}</p>
+              <p className="mb-4 text-sm font-bold text-white/65">{col.label}</p>
               <ul className="space-y-3">
                 {col.links.filter((l) => !(inApp && l.href === '/pricing')).map((l) => (
                   <li key={l.href}>
@@ -105,7 +105,7 @@ export default function Footer() {
       </div>
 
       <div className="relative border-t border-white/15">
-        <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-white/45">
+        <div className="container mx-auto max-w-7xl px-6 py-5 flex items-center justify-between gap-4 text-sm text-white/65">
           <Link href="/" aria-label="Syft home" className="text-white hover:opacity-80 transition-opacity">
             <Logo className="h-9 w-auto" variant="reversed" />
           </Link>

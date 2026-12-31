@@ -545,7 +545,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
           {/* Section links on small screens */}
-          <nav className="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar px-4 sm:px-8 pb-3" aria-label="Admin">
+          <nav className="lg:hidden relative flex gap-2 overflow-x-auto hide-scrollbar px-4 sm:px-8 pb-3" aria-label="Admin">
             {SECTIONS.map(({ id, label }) => (
               <a key={id} href={`#${id}`} className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap ${active === id ? 'bg-spruce text-white' : 'bg-white border border-spruce/10 text-moss'}`}>
                 {label}

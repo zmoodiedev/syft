@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import HomeMotion from '@/app/components/home/HomeMotion';
 import HomeHero from '@/app/components/home/HomeHero';
 import Declutter from '@/app/components/home/Declutter';
 import Contents from '@/app/components/home/Contents';
@@ -14,15 +13,13 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <HomeMotion>
-      <div className="home-wrap">
-        <HomeHero />
-        <Declutter />
-        <ShareChapter />
-        <Contents />
-        <HomeFAQ />
-        <Closing />
-      </div>
-    </HomeMotion>
+    <div className="home-wrap">
+      <HomeHero />
+      <Declutter />
+      <ShareChapter />
+      <Contents />
+      <HomeFAQ />
+      <Closing />
+    </div>
   );
 }

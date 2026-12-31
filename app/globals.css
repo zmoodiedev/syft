@@ -3,12 +3,13 @@
 @layer base {
 
   html {
-    font-size: 18px;
+    /* 18px and 16px. In percent, so a larger text size set in the browser still counts. */
+    font-size: 112.5%;
   }
 
   @media (min-width: 768px) {
     html {
-      font-size: 16px;
+      font-size: 100%;
     }
   }
 
@@ -83,6 +84,7 @@
   /* Supporting colours */
   --color-moss: #35463E;       /* body text */
   --color-mint: #F7F3E9;       /* page background */
+  --color-field: #7C857D;      /* outlines of text boxes, empty radio buttons, switched-off switches */
   --color-paprika: #C2412D;    /* warnings and errors */
   --color-paprika-deep: #A03222; /* Paprika dark enough for small text: error messages */
 }
@@ -138,6 +140,11 @@ html[data-tab-bar] { --tab-bar: calc(4.25rem + env(safe-area-inset-bottom)); --a
   }
 }
 
+
+/* Less motion: loading placeholders hold still. Framer Motion follows the same setting (ClientLayout). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-marquee { animation: none !important; }
+}
 
 /* Marquee animation */
 @keyframes marquee {

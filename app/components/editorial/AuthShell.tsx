@@ -54,7 +54,7 @@ export default function AuthShell({
           <div className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'}`}>{children}</div>
         </div>
 
-        <nav aria-label="Legal" className="mt-10 flex justify-center gap-5 text-xs text-moss/70">
+        <nav aria-label="Legal" className="mt-10 flex justify-center gap-5 text-xs text-moss">
           <Link href="/privacy-policy" className="hover:text-spruce transition-colors">Privacy Policy</Link>
           <Link href="/terms-of-service" className="hover:text-spruce transition-colors">Terms of Service</Link>
         </nav>

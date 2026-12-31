@@ -91,7 +91,7 @@ export default function DeleteAccountModal({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          className="mt-2 w-full rounded-xl border-2 border-spruce/15 bg-white px-4 py-3 font-mono text-spruce transition-colors focus:outline-none focus:border-garden disabled:opacity-50"
+          className="mt-2 w-full rounded-xl border-2 border-field bg-white px-4 py-3 font-mono text-spruce transition-colors focus:outline-none focus:border-garden disabled:opacity-50"
         />
       </label>
 

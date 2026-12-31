@@ -77,6 +77,7 @@ export default function SignUpPage() {
     const [password, setPassword]               = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError]                     = useState('');
+    const [wentBack, setWentBack]               = useState(false);
     const [signingIn, setSigningIn]             = useState(false);
     const [submitting, setSubmitting]           = useState(false);
     const [checkoutLoading, setCheckoutLoading] = useState(false);
@@ -235,7 +236,7 @@ export default function SignUpPage() {
                         initial="enter" animate="center" exit="exit"
                         transition={{ duration: 0.2 }}
                     >
-                        <AuthHeading title="Pick a plan." lede="Start free. Upgrade whenever you like." />
+                        <AuthHeading takeFocus={wentBack} title="Pick a plan." lede="Start free. Upgrade whenever you like." />
 
                         <div className="flex items-center gap-1 text-sm mb-4" role="group" aria-label="Currency">
                             <span className="text-moss mr-2">Prices in</span>
@@ -274,17 +275,17 @@ export default function SignUpPage() {
                                         />
                                         <span
                                             className={`mt-1.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-garden ${
-                                                selected ? 'border-spruce' : 'border-spruce/30'
+                                                selected ? 'border-spruce' : 'border-field'
                                             }`}
                                             aria-hidden="true"
                                         >
                                             {selected && <span className="w-2.5 h-2.5 rounded-full bg-garden" />}
                                         </span>
                                         <span className="flex-1 min-w-0">
-                                            <span className="flex items-baseline gap-3">
+                                            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
                                                 <span className="font-display text-xl sm:text-2xl font-semibold text-spruce leading-none shrink-0">{plan.name}</span>
                                                 <span className="flex-1 min-w-4 border-b-2 border-dotted border-spruce/25 -translate-y-1" aria-hidden="true" />
-                                                <span className="shrink-0 text-right">
+                                                <span className="shrink-0 ml-auto text-right">
                                                     <span className="font-display text-xl sm:text-2xl font-semibold text-spruce leading-none tabular-nums">
                                                         {plan.priceUSD === 0 ? '$0' : formatPrice(plan.id)}
                                                     </span>
@@ -319,7 +320,7 @@ export default function SignUpPage() {
                     >
                         {!inApp && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-8 text-sm">
                             <button
-                                onClick={() => { setStep(1); setError(''); }}
+                                onClick={() => { setWentBack(true); setStep(1); setError(''); }}
                                 className="inline-flex items-center gap-1.5 font-bold text-moss hover:text-spruce transition-colors"
                             >
                                 <FiArrowLeft className="w-4 h-4" />
@@ -329,6 +330,7 @@ export default function SignUpPage() {
                         </div>}
 
                         <AuthHeading
+                            takeFocus
                             title="Create your account."
                             lede={selectedPlan === 'free' ? 'No card needed.' : 'Payment comes next, on Stripe.'}
                         />
@@ -400,6 +402,7 @@ export default function SignUpPage() {
                         transition={{ duration: 0.2 }}
                     >
                         <AuthHeading
+                            takeFocus
                             title="Set up billing."
                             lede="Your account is ready. Confirm your plan and we'll send you to Stripe to pay."
                         />
@@ -437,6 +440,7 @@ export default function SignUpPage() {
                         transition={{ duration: 0.2 }}
                     >
                         <AuthHeading
+                            takeFocus
                             title="Check your inbox."
                             lede={<>We sent a verification link to <span className="font-bold text-spruce">{email}</span>. Click it, then come back here.</>}
                         />

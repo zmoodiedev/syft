@@ -149,7 +149,7 @@ export default function ProfileRecipesPage() {
                             {isOwnProfile ? 'My Recipes' : `${displayName}'s Recipes`}
                         </p>
                         {!loading && (
-                            <p className="text-xs text-moss/50">{filteredRecipes.length} recipe{filteredRecipes.length !== 1 ? 's' : ''}</p>
+                            <p className="text-xs text-moss/80">{filteredRecipes.length} recipe{filteredRecipes.length !== 1 ? 's' : ''}</p>
                         )}
                     </div>
                 </div>
@@ -157,7 +157,7 @@ export default function ProfileRecipesPage() {
                 <div className="flex items-center gap-3 mb-4">
                     <div className="relative flex-1">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <svg className="h-4 w-4 text-moss/50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <svg className="h-4 w-4 text-moss/80" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
                             </svg>
                         </div>
@@ -166,7 +166,7 @@ export default function ProfileRecipesPage() {
                             placeholder="Search recipes..."
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            className="w-full pl-11 pr-4 py-2.5 border border-spruce/15 rounded-xl text-spruce text-sm placeholder:text-moss/40 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors bg-white"
+                            className="w-full pl-11 pr-4 py-2.5 border border-field rounded-xl text-spruce text-sm placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors bg-white"
                         />
                     </div>
                     <div className="flex items-center bg-white border border-spruce/15 rounded-xl p-1 flex-shrink-0">
@@ -210,7 +210,7 @@ export default function ProfileRecipesPage() {
                         {selectedCategories.length > 0 && (
                             <button
                                 onClick={() => setSelectedCategories([])}
-                                className="px-3 py-1 rounded-full text-xs font-medium text-moss/60 hover:text-spruce transition-colors"
+                                className="px-3 py-1 rounded-full text-xs font-medium text-moss/80 hover:text-spruce transition-colors"
                             >
                                 Clear
                             </button>
@@ -254,7 +254,7 @@ export default function ProfileRecipesPage() {
                                     .sort(([a], [b]) => a.localeCompare(b))
                                     .map(([letter, letterRecipes]) => (
                                         <div key={letter}>
-                                            <p className="text-xs font-semibold text-moss/50 uppercase tracking-widest mb-2 px-1">
+                                            <p className="text-xs font-semibold text-moss/80 uppercase tracking-widest mb-2 px-1">
                                                 {letter}
                                             </p>
                                             <div className="space-y-2">

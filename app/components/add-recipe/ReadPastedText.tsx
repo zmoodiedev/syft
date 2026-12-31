@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/app/lib/scroll';
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { useAuth } from '@/app/context/AuthContext';
@@ -48,7 +49,7 @@ export default function ReadPastedText({
     setError(null);
     try {
       onRecipe(await readRecipeText(user, text, sourceUrl));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'We couldn’t find a recipe in that text.');
     } finally {
@@ -66,7 +67,7 @@ export default function ReadPastedText({
         disabled={reading}
         rows={8}
         placeholder="Paste it here"
-        className="mt-2 w-full min-h-[12rem] bg-white border border-spruce/15 rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/45 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors resize-y disabled:opacity-60"
+        className="mt-2 w-full min-h-[12rem] bg-white border border-field rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors resize-y disabled:opacity-60"
       />
       {error && <p role="alert" className="mt-3 text-sm font-bold text-paprika-deep">{error}</p>}
 

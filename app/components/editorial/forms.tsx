@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, forwardRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, forwardRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,8 +9,8 @@ import { nativePlugin } from '@/app/lib/nativeApp';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const inputClass =
-  'w-full bg-white border border-spruce/15 rounded-xl py-3 px-4 text-spruce placeholder:text-moss/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
+  'w-full bg-white border border-field rounded-xl py-3 px-4 text-spruce placeholder:text-moss/75 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors';
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; id: string };
 
@@ -158,10 +158,20 @@ export function Notice({ tone = 'error', title, children }: { tone?: 'error' | '
   );
 }
 
-export function AuthHeading({ title, lede }: { title: string; lede?: React.ReactNode }) {
+export function AuthHeading({ title, lede, takeFocus = false }: {
+  title: string;
+  lede?: React.ReactNode;
+  /** For a new step on the same page: moves screen readers and the keyboard to its heading. */
+  takeFocus?: boolean;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (takeFocus) heading.current?.focus();
+  }, [takeFocus]);
+
   return (
     <div className="mb-8">
-      <h1 className="font-display font-semibold text-spruce text-[clamp(2.25rem,4vw,3rem)] leading-[1] tracking-[-0.03em] mb-3 text-balance">
+      <h1 ref={heading} tabIndex={takeFocus ? -1 : undefined} className="font-display font-semibold text-spruce text-[clamp(2.25rem,4vw,3rem)] leading-[1] tracking-[-0.03em] mb-3 text-balance focus:outline-none">
         {title}
       </h1>
       {lede && <p className="text-moss leading-relaxed">{lede}</p>}
