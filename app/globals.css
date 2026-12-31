@@ -149,7 +149,7 @@ html { scroll-padding-bottom: var(--banner-space, 0px); }
 }
 
 
-/* The opening screen (OpeningScreen.tsx). One loop is 3.6s: sift, let the recipe write itself, rest. */
+/* The opening screen (OpeningScreen.tsx) and its sieve (Sifting.tsx). One loop is 3.6s: sift, let the recipe write itself, rest. */
 .opening-in { animation: opening-in 0.35s 0.12s ease-out both; }
 .opening-slow { animation: opening-slow 0.4s 9s ease-out both; }
 .opening-sieve, .opening-speck, .opening-line { transform-box: fill-box; transform-origin: center; }
