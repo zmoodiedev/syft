@@ -9,6 +9,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import { useInApp } from '@/app/hooks/useInApp';
 import { fullLoad, loadedAsStartScreen, setSignedInCookie } from '@/app/lib/startScreen';
 import Logo from '@/app/components/Logo';
+import { HoldOpeningScreen } from '@/app/components/OpeningScreen';
 import { ArrowIcon } from '@/app/components/editorial/ui';
 import { BANANA_BREAD, Brushed, RecipePaper } from '@/app/components/editorial/paper';
 
@@ -50,7 +51,7 @@ export default function AppWelcome({ signedInBefore = false }: { signedInBefore?
   }, [user, loading, inApp, router, signedInBefore]);
 
   // Signed in here before, so most likely on the way to the cookbook: don't flash the pitch.
-  if (user || signedInBefore || (inApp && fromElsewhere)) return <main className="min-h-[100dvh] bg-mint" />;
+  if (user || signedInBefore || (inApp && fromElsewhere)) return <HoldOpeningScreen />;
 
   // A full load, so the next page gets the normal status bar.
   const leave = (path: string) => (e: MouseEvent) => {

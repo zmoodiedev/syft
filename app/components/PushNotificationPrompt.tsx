@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/app/context/AuthContext';
+import { useBottomSpace } from '@/app/hooks/useBottomSpace';
 import { usePushNotification } from '@/app/hooks/usePushNotification';
 import { COOKIE_CONSENT_EVENT, getCookieChoice } from '@/app/lib/consent';
 import { hasNativePush, nativePushChoice, nativePushState, syncNativePush } from '@/app/lib/nativePush';
@@ -14,6 +15,8 @@ export default function PushNotificationPrompt() {
   const { user } = useAuth();
   const { isSupported, subscribe } = usePushNotification();
   const [visible, setVisible] = useState(false);
+  const prompt = useRef<HTMLElement>(null);
+  useBottomSpace(prompt, visible);
 
   // In the app: keep this phone registered with whoever is signed in.
   useEffect(() => {
@@ -63,6 +66,7 @@ export default function PushNotificationPrompt() {
     <AnimatePresence>
       {visible && (
         <motion.section
+          ref={prompt}
           aria-label="Notifications"
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

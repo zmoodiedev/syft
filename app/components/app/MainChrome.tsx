@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
+import { HoldOpeningScreen } from '@/app/components/OpeningScreen';
 import { useAuth } from '@/app/context/AuthContext';
 import { useInApp } from '@/app/hooks/useInApp';
 import { useUnreadNotifications } from '@/app/hooks/useUnreadNotifications';
@@ -42,7 +43,7 @@ export default function MainChrome({ children }: { children: React.ReactNode }) 
     return () => { delete document.documentElement.dataset.tabBar; };
   }, [tabBar]);
 
-  if (offHome) return <div className="min-h-[100dvh] bg-mint" />;
+  if (offHome) return <HoldOpeningScreen />;
 
   return (
     <>

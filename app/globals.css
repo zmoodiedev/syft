@@ -99,6 +99,14 @@
 html[data-tab-bar] { --tab-bar: calc(4.25rem + env(safe-area-inset-bottom)); --app-bottom: calc(var(--tab-bar) + 0.75rem); }
 @media (min-width: 768px) { html[data-tab-bar='phone'] { --tab-bar: 0px; --app-bottom: 0px; } }
 
+/* While a banner is pinned to the bottom of the screen (useBottomSpace), pages end with room to
+   scroll clear of it. The footer makes its own, so it stays dark to the end. On bigger screens
+   the banner is a small card in the corner, and only the footer needs it. */
+html { scroll-padding-bottom: var(--banner-space, 0px); }
+@media (max-width: 639px) {
+  body:not(:has(footer)) { padding-bottom: var(--banner-space, 0px); }
+}
+
 @layer components {
 
   /* Long-form legal text: links, bold, lists and tables */
@@ -141,9 +149,51 @@ html[data-tab-bar] { --tab-bar: calc(4.25rem + env(safe-area-inset-bottom)); --a
 }
 
 
+/* The opening screen (OpeningScreen.tsx). One loop is 3.6s: sift, let the recipe write itself, rest. */
+.opening-in { animation: opening-in 0.35s 0.12s ease-out both; }
+.opening-slow { animation: opening-slow 0.4s 9s ease-out both; }
+.opening-sieve, .opening-speck, .opening-line { transform-box: fill-box; transform-origin: center; }
+.opening-sieve { animation: opening-sieve 3.6s ease-in-out infinite; }
+.opening-clutter { animation: opening-clutter 3.6s ease-in-out infinite; }
+.opening-speck { opacity: 0; animation: opening-speck 3.6s cubic-bezier(0.5, 0, 0.9, 0.6) infinite; }
+.opening-recipe { animation: opening-recipe 3.6s linear infinite; }
+.opening-line { transform-origin: left; animation: 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.opening-line:nth-child(1) { animation-name: opening-line-1; }
+.opening-line:nth-child(2) { animation-name: opening-line-2; }
+.opening-line:nth-child(3) { animation-name: opening-line-3; }
+.opening-line:nth-child(4) { animation-name: opening-line-4; }
+.opening-line:nth-child(5) { animation-name: opening-line-5; }
+@keyframes opening-in { from { opacity: 0; } }
+@keyframes opening-slow { from { opacity: 0; visibility: hidden; } }
+@keyframes opening-sieve {
+  0%, 56%, 100% { transform: none; }
+  5%, 19%, 33%, 47% { transform: translateX(-6px) rotate(-1.5deg); }
+  12%, 26%, 40% { transform: translateX(6px) rotate(1.5deg); }
+}
+@keyframes opening-clutter {
+  0%, 60%, 100% { translate: 0 0; }
+  8%, 22%, 36%, 50% { translate: 0 -5px; }
+  15%, 29%, 43% { translate: 0 1px; }
+}
+@keyframes opening-speck {
+  0% { opacity: 0; transform: none; }
+  3% { opacity: 1; }
+  15% { opacity: 1; }
+  19%, 100% { opacity: 0; transform: translateY(38px) rotate(160deg); }
+}
+@keyframes opening-recipe { 0%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes opening-line-1 { 0%, 10% { transform: scaleX(0); } 24%, 100% { transform: none; } }
+@keyframes opening-line-2 { 0%, 19% { transform: scaleX(0); } 33%, 100% { transform: none; } }
+@keyframes opening-line-3 { 0%, 27% { transform: scaleX(0); } 41%, 100% { transform: none; } }
+@keyframes opening-line-4 { 0%, 35% { transform: scaleX(0); } 49%, 100% { transform: none; } }
+@keyframes opening-line-5 { 0%, 43% { transform: scaleX(0); } 55%, 100% { transform: none; } }
+
 /* Less motion: loading placeholders hold still. Framer Motion follows the same setting (ClientLayout). */
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse, .animate-marquee { animation: none !important; }
+  /* The opening screen holds still, with the recipe already written. */
+  .opening-sieve, .opening-clutter, .opening-speck, .opening-recipe, .opening-line { animation: none !important; }
+  .opening-speck { opacity: 1; }
 }
 
 /* Marquee animation */
