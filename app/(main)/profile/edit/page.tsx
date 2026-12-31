@@ -31,8 +31,8 @@ interface Editable {
 }
 
 const inputClass =
-  'w-full bg-white border border-spruce/15 rounded-xl py-3 px-4 text-spruce placeholder:text-moss/50 ' +
-  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors';
+  'w-full bg-white border border-field rounded-xl py-3 px-4 text-spruce placeholder:text-moss/75 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden';
 const pillOutline =
@@ -93,7 +93,7 @@ function Switch({ on, onToggle, disabled, label }: { on: boolean; onToggle: () =
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      className={`relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${on ? 'bg-garden' : 'bg-spruce/20'}`}
+      className={`relative w-12 h-7 shrink-0 rounded-full transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden ${on ? 'bg-garden' : 'bg-field'}`}
     >
       <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
     </button>
@@ -314,7 +314,7 @@ export default function EditProfilePage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mt-8 sm:mt-10 grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10"
+          className="mt-8 sm:mt-10 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-10"
         >
           {/* How you'll look to friends. Changes as you type. */}
           <aside
@@ -393,7 +393,7 @@ export default function EditProfilePage() {
                       onChange={(e) => { set('displayName', e.target.value); setNameError(''); }}
                       aria-invalid={!!nameError}
                       aria-describedby={nameError ? 'name-error' : undefined}
-                      className={`${inputClass} ${nameError ? 'border-paprika' : ''}`}
+                      className={`${inputClass} ${nameError ? '!border-paprika' : ''}`}
                     />
                     {nameError && <p id="name-error" role="alert" className="mt-2 text-sm font-bold text-paprika-deep">{nameError}</p>}
                   </div>

@@ -92,7 +92,7 @@ function SyftRecipe() {
                   <span className={`w-3 h-3 shrink-0 rounded-full border-[1.5px] flex items-center justify-center ${ticked ? 'bg-garden border-garden text-white' : 'border-spruce/25'}`}>
                     {ticked && <FiCheck className="w-2 h-2" strokeWidth={4} />}
                   </span>
-                  <span className={ticked ? 'text-moss/60 line-through decoration-spruce/30' : 'text-spruce/85'}>
+                  <span className={ticked ? 'text-moss/80 line-through decoration-spruce/30' : 'text-spruce/85'}>
                     <span className={ticked ? '' : 'font-bold text-spruce'}>{qty}</span> {item}
                   </span>
                 </li>

@@ -174,7 +174,7 @@ export default function UpgradeModal({ isOpen, onClose, reason = 'upgrade' }: Up
                     <input type="radio" name="upgrade-cycle" value={plan.id} checked={on} onChange={() => setCycle(plan.id)} className="sr-only" />
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-bold text-spruce">{plan.name}</span>
-                      <span aria-hidden="true" className={`w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-spruce' : 'border-spruce/30'}`}>
+                      <span aria-hidden="true" className={`w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-spruce' : 'border-field'}`}>
                         {on && <span className="w-2 h-2 rounded-full bg-garden" />}
                       </span>
                     </span>

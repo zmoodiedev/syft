@@ -54,7 +54,7 @@ export default function ShareChapter() {
             <span className="ml-auto text-xs font-bold text-lemon">Saved</span>
           </motion.div>
 
-          <p className="mt-6 text-sm text-white/45">You need Syft Pro to add friends and share. Opening and saving a shared link is free.</p>
+          <p className="mt-6 text-sm text-white/65">You need Syft Pro to add friends and share. Opening and saving a shared link is free.</p>
         </motion.div>
 
         <motion.div

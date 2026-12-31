@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 
 export default function ComingSoonPage() {
   return (
-    <div className="min-h-screen bg-mint flex flex-col items-center justify-center px-6 text-center">
+    <main className="min-h-screen bg-mint flex flex-col items-center justify-center px-6 text-center">
 
       {/* Ollie */}
       <div className="mb-8">
@@ -61,13 +61,13 @@ export default function ComingSoonPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.6, delay: 0.35 }}
-        className="mt-12 flex items-center gap-4 text-xs text-moss/50"
+        className="mt-12 flex items-center gap-4 text-xs text-moss"
       >
         <Link href="/privacy-policy" className="hover:text-moss transition-colors">Privacy Policy</Link>
         <span>·</span>
         <Link href="/terms-of-service" className="hover:text-moss transition-colors">Terms of Service</Link>
       </motion.div>
 
-    </div>
+    </main>
   );
 }

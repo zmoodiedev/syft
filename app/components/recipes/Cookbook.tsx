@@ -27,7 +27,7 @@ const SORTS: { id: SortId; label: string; phrase: string }[] = [
 const VIEWS = [['cards', FiGrid, 'Cards'], ['list', FiList, 'List']] as const;
 
 const grid = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-10';
-const control = 'h-12 rounded-full border border-spruce/15 bg-white text-spruce';
+const control = 'h-12 rounded-full border border-field bg-white text-spruce';
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garden';
 const textButton = `font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 ${focusRing}`;
 const messageTitle = 'font-display font-semibold text-spruce text-3xl tracking-[-0.02em] mb-3';
@@ -242,7 +242,7 @@ export default function Cookbook({ uid, recipes, loading, loadError, notice }: C
                   if (e.key === 'Escape' || e.key === 'Enter') e.currentTarget.blur();
                 }}
                 placeholder="Search recipes"
-                className={`w-full ${control} pl-10 sm:pl-11 ${search ? 'pr-11' : 'pr-3'} placeholder:text-moss/70 focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors [&::-webkit-search-cancel-button]:appearance-none`}
+                className={`w-full ${control} pl-10 sm:pl-11 ${search ? 'pr-11' : 'pr-3'} placeholder:text-moss/75 focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors [&::-webkit-search-cancel-button]:appearance-none`}
               />
               {search && (
                 <button

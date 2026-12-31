@@ -69,9 +69,9 @@ export function RecipePaper({
         aria-label={label}
         aria-hidden={label ? undefined : true}
       >
-        <h3 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-spruce mb-5">
+        <h2 className="font-display text-[2rem] sm:text-[2.4rem] leading-[1.02] tracking-[-0.02em] font-semibold text-spruce mb-5">
           {recipe.title.map((line) => <span key={line} className="block">{line}</span>)}
-        </h3>
+        </h2>
 
         <dl className="grid grid-cols-3 border-y border-spruce/10 divide-x divide-spruce/10 mb-7 text-center">
           {recipe.stats.map(([k, v]) => (
@@ -84,7 +84,7 @@ export function RecipePaper({
 
         <div className="grid sm:grid-cols-[0.9fr_1.1fr] gap-7 sm:gap-8">
           <div>
-            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Ingredients</h4>
+            <h3 className="font-display text-lg font-semibold text-spruce mb-2">Ingredients</h3>
             <ul className="space-y-1.5 text-sm text-spruce">
               {recipe.ingredients.map(([qty, item]) => (
                 <li key={item} className="flex gap-2 border-b border-dotted border-spruce/15 pb-1.5">
@@ -95,11 +95,11 @@ export function RecipePaper({
             </ul>
           </div>
           <div className="hidden sm:block">
-            <h4 className="font-display text-lg font-semibold text-spruce mb-2">Method</h4>
+            <h3 className="font-display text-lg font-semibold text-spruce mb-2">Method</h3>
             <ol className="space-y-3 text-sm text-moss leading-snug">
               {recipe.steps.map((step, i) => (
                 <li key={step} className="flex gap-3">
-                  <span className="font-display italic text-xl leading-none text-spruce/40 w-4 shrink-0">{i + 1}</span>
+                  <span className="font-display italic text-xl leading-none text-moss w-4 shrink-0">{i + 1}</span>
                   <span>{step}</span>
                 </li>
               ))}

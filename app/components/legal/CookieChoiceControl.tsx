@@ -39,7 +39,7 @@ export default function CookieChoiceControl() {
               }`}
             >
               <input type="radio" name="cookie-choice" checked={on} onChange={() => pick(o.id)} className="sr-only" />
-              <span aria-hidden="true" className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-spruce' : 'border-spruce/30'}`}>
+              <span aria-hidden="true" className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-spruce' : 'border-field'}`}>
                 {on && <span className="h-2 w-2 rounded-full bg-garden" />}
               </span>
               <span>

@@ -1,13 +1,14 @@
 'use client';
 
+import { scrollBehavior } from '@/app/lib/scroll';
 import { useEffect, useState } from 'react';
 import RecipeForm, { Recipe } from '@/app/components/RecipeForm';
 import { parseIngredientText, parseInstructionText, splitRecipeSections } from '@/app/lib/recipeText';
 import { BackLink, PanelIntro } from './shared';
 
 const boxClass =
-  'w-full min-h-[16rem] bg-white border border-spruce/15 rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/45 ' +
-  'focus:outline-none focus:ring-2 focus:ring-garden/25 focus:border-garden transition-colors resize-y';
+  'w-full min-h-[16rem] bg-white border border-field rounded-2xl py-4 px-5 text-spruce leading-relaxed placeholder:text-moss/75 ' +
+  'focus:outline-none focus:ring-2 focus:ring-garden/40 focus:border-garden transition-colors resize-y';
 
 export default function PasteText({
   initialTitle = '',
@@ -53,7 +54,7 @@ export default function PasteText({
       ingredients: parseIngredientText(ingredients),
       instructions: parseInstructionText(instructions),
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   if (recipe) {

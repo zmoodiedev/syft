@@ -4,26 +4,15 @@ import NavProgress from './NavProgress';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from '../context/AuthContext';
 import { FriendsProvider } from '../context/FriendsContext';
-import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { useTitleCount } from '../lib/pageTitle';
 import { useFriends } from '../context/FriendsContext';
 import CookieConsent from './CookieConsent';
 import PushNotificationPrompt from './PushNotificationPrompt';
 
 function TitleNotifications() {
   const { sharedRecipes } = useFriends();
-  
-  useEffect(() => {
-    if (sharedRecipes.length > 0) {
-      document.title = `(${sharedRecipes.length}) Syft - Save and share recipes`;
-    } else {
-      document.title = 'Syft - Save and share recipes';
-    }
-    
-    return () => {
-      document.title = 'Syft - Save and share recipes';
-    };
-  }, [sharedRecipes]);
-  
+  useTitleCount(sharedRecipes.length);
   return null;
 }
 
@@ -76,6 +65,8 @@ function ClientLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
+    // Honors the device's "reduce motion" setting in every Framer Motion animation.
+    <MotionConfig reducedMotion="user">
     <AuthProvider>
       <FriendsProvider>
         <ClientLayoutContent>
@@ -83,5 +74,6 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         </ClientLayoutContent>
       </FriendsProvider>
     </AuthProvider>
+    </MotionConfig>
   );
 } 
