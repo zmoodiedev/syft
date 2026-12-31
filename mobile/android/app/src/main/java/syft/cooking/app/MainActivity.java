@@ -1,8 +1,10 @@
 package syft.cooking.app;
 
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Animatable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -13,7 +15,6 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -218,10 +219,12 @@ public class MainActivity extends BridgeActivity {
         box.setBackgroundColor(Color.parseColor("#F7F3E9"));
         box.setClickable(true); // swallow taps meant for the page underneath
 
-        ImageView ollie = new ImageView(this);
-        ollie.setImageResource(R.drawable.ollie_chef);
-        ollie.setContentDescription(null);
-        box.addView(ollie, new LinearLayout.LayoutParams(dp(120), dp(140)));
+        ImageView sieve = new ImageView(this);
+        sieve.setImageResource(R.drawable.sifting);
+        sieve.setContentDescription(null);
+        box.addView(sieve, new LinearLayout.LayoutParams(dp(270), dp(259)));
+        // Holds still when the phone is set to remove animations.
+        if (ValueAnimator.areAnimatorsEnabled()) ((Animatable) sieve.getDrawable()).start();
 
         TextView title = new TextView(this);
         title.setText("Reading the recipe.");
@@ -242,12 +245,6 @@ public class MainActivity extends BridgeActivity {
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         np.topMargin = dp(8);
         box.addView(note, np);
-
-        ProgressBar spinner = new ProgressBar(this);
-        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#28483E")));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(32), dp(32));
-        sp.topMargin = dp(24);
-        box.addView(spinner, sp);
 
         box.setAlpha(0f);
         ((ViewGroup) findViewById(android.R.id.content)).addView(box,

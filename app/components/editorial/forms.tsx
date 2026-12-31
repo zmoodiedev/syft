@@ -3,9 +3,9 @@
 import { useState, useEffect, useRef, forwardRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { nativePlugin } from '@/app/lib/nativeApp';
+import Sifting from '@/app/components/Sifting';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const inputClass =
@@ -79,8 +79,9 @@ export function OrDivider() {
 }
 
 /**
- * Full-screen "working on it" screen: Ollie, a line or two, a spinner. Matches the app's native
- * reading screen (MainActivity.showOverlay), so a hand-off from one to the other doesn't show.
+ * Full-screen "working on it" screen: the sieve from the opening screen, and a line or two.
+ * Matches the app's native reading screen (MainActivity.showOverlay), so a hand-off from one to
+ * the other doesn't show.
  */
 export function BusyScreen({ title, note }: { title: string; note: string }) {
   // Drawn on <body>, not in place: an animating parent would drag a fixed layer along with it.
@@ -100,11 +101,10 @@ export function BusyScreen({ title, note }: { title: string; note: string }) {
       className="fixed inset-0 z-[100] bg-mint flex flex-col items-center justify-center px-6 text-center"
     >
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.05 }}>
-        <Image src="/images/branding/chef_ollie.png" alt="" width={160} height={160} priority className="w-36 h-auto mx-auto" />
+        <Sifting />
       </motion.div>
-      <h2 className="mt-6 font-display font-semibold text-spruce text-3xl tracking-[-0.02em]">{title}</h2>
+      <h2 className="mt-5 font-display font-semibold text-spruce text-2xl leading-tight tracking-[-0.02em]">{title}</h2>
       <p className="mt-2 text-moss max-w-xs">{note}</p>
-      <span className="mt-6 inline-block animate-spin h-6 w-6 border-[3px] rounded-full border-garden border-t-transparent" aria-hidden="true" />
     </motion.div>,
     document.body,
   );
