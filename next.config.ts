@@ -33,6 +33,13 @@ const nextConfig: NextConfig = {
 
   transpilePackages: ['framer-motion'],
 
+  // Firebase's Google sign-in page, served from our own address so people see syft.cooking and not
+  // firebaseapp.com. Used where NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is our domain (production), which
+  // also needs https://<domain>/__/auth/handler as a redirect URI on the Google OAuth client.
+  async rewrites() {
+    return [{ source: '/__/auth/:path*', destination: 'https://syft-c0ebf.firebaseapp.com/__/auth/:path*' }];
+  },
+
   // Basic hardening for every response. (A full Content-Security-Policy is a separate job:
   // it has to allow Firebase, Stripe, Cloudinary, and Google Analytics.)
   async headers() {
