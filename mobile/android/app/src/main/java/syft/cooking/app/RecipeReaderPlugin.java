@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Lets "Import a link" in the app read a recipe the way sharing does: on the phone, where
  * sites see a normal visit, instead of from our server, which many recipe sites block.
- * MainActivity takes it from there (Ollie's reading screen, then the add form).
+ * MainActivity takes it from there (the reading screen, then the add form).
  */
 @CapacitorPlugin(name = "RecipeReader")
 public class RecipeReaderPlugin extends Plugin {
