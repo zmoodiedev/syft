@@ -1,15 +1,11 @@
-import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { pageMetadata } from '@/app/lib/site';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: 'Syft roadmap',
   description: "What's being built for Syft right now, and what's coming after that.",
-  openGraph: {
-    title: 'Syft roadmap',
-    description: "What's being built for Syft right now, and what's coming after that.",
-    url: 'https://syft.cooking/roadmap',
-  },
-};
+  path: '/roadmap',
+});
 
 export default function Layout({ children }: { children: ReactNode }) {
   return <>{children}</>;

@@ -19,10 +19,12 @@ import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GO
 import { forgetNativePush } from '@/app/lib/nativePush';
 import { forgetBrowserPush } from '@/app/lib/browserPush';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import OpeningScreen from '@/app/components/OpeningScreen';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
-import { needsSignIn } from '@/app/lib/privatePages';
+import { needsSignIn, showsBeforeSignIn } from '@/app/lib/privatePages';
+import { rememberSignedIn, wasSignedIn } from '@/app/lib/signedInHint';
+import { isInApp } from '@/app/hooks/useInApp';
 
 /** Sends our own styled verification email. Falls back to Firebase's plain one if that fails. */
 async function sendVerification(user: User) {
@@ -120,6 +122,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [loading, setLoading] = useState(true);
     const router = useRouter();
     const pathname = usePathname();
+    const openPage = showsBeforeSignIn(useSelectedLayoutSegments());
+    // Our code is running, and nobody was signed in here before: an open page needn't wait. In the
+    // app it does, because the frame around the page depends on who's signed in.
+    const [strangerReady, setStrangerReady] = useState(false);
+    useEffect(() => { setStrangerReady(!isInApp() && !wasSignedIn()); }, []);
 
     useEffect(() => {
         getRedirectResult(auth)
@@ -142,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (!mounted) return;
+            rememberSignedIn(!!user);
 
             if (user) {
                 // Just confirmed their email: get a token that says so, or friends and sharing
@@ -273,8 +281,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthContext.Provider value={value}>
-            {!loading && children}
-            <OpeningScreen loading={loading} />
+            {/* First in the HTML, so it's up before a slow connection has fetched the page's words. */}
+            <OpeningScreen loading={loading && !(openPage && strangerReady)} />
+            {(!loading || openPage) && children}
         </AuthContext.Provider>
     );
 }
