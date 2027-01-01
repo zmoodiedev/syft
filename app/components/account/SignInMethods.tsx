@@ -14,6 +14,7 @@ import {
 } from 'firebase/auth';
 import { FiCheck } from 'react-icons/fi';
 import { auth } from '@/app/lib/firebase';
+import { googleBlockedMessage } from '@/app/lib/googleErrors';
 import { hasNativeGoogle, nativeGoogleCredential } from '@/app/lib/nativeGoogle';
 
 // Firebase's own error for a closed popup, so the app's account picker reads the same way.
@@ -108,7 +109,7 @@ export default function SignInMethods({ user }: { user: User }) {
       if (code === 'auth/weak-password') setError('That password is too weak. Try a longer one.');
       else if (code === 'auth/provider-already-linked') { await refresh(); setSettingPassword(false); }
       else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') setError('You need to confirm with Google to add a password.');
-      else setError("We couldn't add a password right now. Try again in a minute.");
+      else setError(googleBlockedMessage(err) ?? "We couldn't add a password right now. Try again in a minute.");
     } finally {
       setBusy(null);
     }
@@ -126,8 +127,7 @@ export default function SignInMethods({ user }: { user: User }) {
       const code = codeOf(err);
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
       if (code === 'auth/credential-already-in-use') setError('That Google account is already linked to a different Syft account.');
-      else if (code === 'auth/popup-blocked') setError('Your browser blocked the Google window. Allow popups for Syft and try again.');
-      else setError("We couldn't connect Google right now. Try again in a minute.");
+      else setError(googleBlockedMessage(err) ?? "We couldn't connect Google right now. Try again in a minute.");
     } finally {
       setBusy(null);
     }
