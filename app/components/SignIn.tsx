@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useIsIOS } from '../hooks/useIsIOS';
+import { googleBlockedMessage } from '../lib/googleErrors';
 import { Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, SigningIn } from './editorial/forms';
 
 export default function SignIn() {
@@ -19,10 +20,10 @@ export default function SignIn() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError('');
         setSubmitting(true);
         try {
             await signIn(email, password);
-            setError('');
             router.push('/recipes');
         } catch (err) {
             if (err instanceof Error && err.message === 'email-not-verified') {
@@ -36,9 +37,9 @@ export default function SignIn() {
     };
 
     const handleGoogleSignIn = async () => {
+        setError('');
         try {
             await signInWithGoogle(() => setSigningIn(true));
-            setError('');
             setTimeout(() => {
                 router.push('/recipes');
             }, 100);
@@ -47,7 +48,7 @@ export default function SignIn() {
             if ((error as { code?: string }).code === 'auth/cancelled-popup-request') return;
             if ((error as { code?: string }).code === 'app/native-google') { setError((error as Error).message); return; }
             console.error('Google sign-in error:', error);
-            setError('Failed to sign in with Google. Please try again.');
+            setError(googleBlockedMessage(error) ?? 'Failed to sign in with Google. Please try again.');
         }
     };
 
