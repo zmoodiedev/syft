@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { nativePlugin } from '@/app/lib/nativeApp';
+import { scrollBehavior } from '@/app/lib/scroll';
 import Sifting from '@/app/components/Sifting';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
@@ -143,12 +144,22 @@ export function GoogleButton({ children, ...props }: React.ButtonHTMLAttributes<
   );
 }
 
-/** Inline notice. "error" for failures, "note" for neutral heads-ups. */
+/**
+ * Inline notice. "error" for failures, "note" for neutral heads-ups. It scrolls itself into view when
+ * it appears, since the button that caused it can be a screen below on a phone. Clear the old one
+ * before trying again, so a repeat shows up too.
+ */
 export function Notice({ tone = 'error', title, children }: { tone?: 'error' | 'note'; title?: string; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() });
+  }, []);
+
   return (
     <div
+      ref={box}
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`mb-6 rounded-xl border-l-4 px-4 py-3 text-sm leading-relaxed ${
+      className={`scroll-my-24 mb-6 rounded-xl border-l-4 px-4 py-3 text-sm leading-relaxed ${
         tone === 'error' ? 'border-paprika bg-paprika/10 text-spruce' : 'border-garden bg-pistachio-soft text-spruce'
       }`}
     >
