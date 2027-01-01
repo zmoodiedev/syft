@@ -60,6 +60,7 @@ const sections: LegalSection[] = [
           <ul>
             <li><strong>Firebase (Google).</strong> Authentication and database storage. <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Cloudinary.</strong> Image hosting and storage. <a href="https://cloudinary.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
+            <li><strong>Google Cloud Vision.</strong> Checks every photo you add to a recipe or your profile for nudity and violence before it&apos;s saved. We send the photo, not your name or account. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Google Analytics.</strong> Anonymous usage analytics, only if you allow it. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Anthropic.</strong> When you import a recipe from a link or scan a photo of one, the page text or photo is sent to Anthropic&apos;s Claude to pull out the recipe. <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
             <li><strong>Resend.</strong> Sends email for Syft. When you sign up, we get an email with your name and email address. Messages from the contact form reach us the same way. <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy.</a></li>
@@ -98,7 +99,7 @@ const sections: LegalSection[] = [
           <ul>
             <li>Copies of your recipes that friends saved stay in their cookbooks, along with their photos and your name as the person they came from.</li>
             <li>Photos you replaced before December 15, 2026 may stay on Cloudinary. <a href="/contact">Ask us</a> and we&apos;ll remove them.</li>
-            <li>Account activity entries stay, tied to your old account ID but not your name or email. So do counts of the links and photos you imported.</li>
+            <li>Account activity entries stay, tied to your old account ID but not your name or email. So do counts of the links and photos you imported, and a note of any photo we refused and why. We don&apos;t keep refused photos.</li>
             <li>The signup email we received stays with us unless you ask us to delete it.</li>
             <li>Stripe keeps billing records under its own policy, and we keep what the law requires.</li>
           </ul>

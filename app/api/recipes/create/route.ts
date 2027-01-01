@@ -4,6 +4,7 @@ import { db, auth } from '@/lib/firebase-admin';
 import { TIER_FEATURES } from '@/app/lib/tiers';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logEvent } from '@/lib/analytics-server';
+import { PhotoError, savePhotoFromWeb } from '@/lib/save-photo';
 
 export async function POST(request: Request) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
@@ -50,6 +51,20 @@ export async function POST(request: Request) {
     delete recipeFields.sharedWith;
     delete recipeFields.locked;
 
+    // Recipes only ever show photos Syft has checked and stored. One from another website is copied
+    // here. If that doesn't work out, the recipe still saves, without it.
+    const { imageUrl } = recipeFields;
+    let photoNote: string | undefined;
+    if (imageUrl !== undefined) recipeFields.imageUrl = null;
+    if (typeof imageUrl === 'string' && imageUrl) {
+      try {
+        recipeFields.imageUrl = await savePhotoFromWeb(imageUrl, userId);
+      } catch (err) {
+        if (!(err instanceof PhotoError)) throw err;
+        photoNote = err.message;
+      }
+    }
+
     const docRef = await db.collection('recipes').add({
       ...recipeFields,
       visibility: vis === 'private' ? 'private' : 'friends',
@@ -58,7 +73,7 @@ export async function POST(request: Request) {
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    return NextResponse.json({ id: docRef.id, count: count + 1, limit });
+    return NextResponse.json({ id: docRef.id, count: count + 1, limit, ...(photoNote && { photoNote }) });
   } catch (error) {
     await reportError('api/recipes/create', error);
     return NextResponse.json({ error: 'Failed to create recipe' }, { status: 500 });
