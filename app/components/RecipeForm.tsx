@@ -9,7 +9,7 @@ import { db } from '@/app/lib/firebase';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
-import { uploadImage, deleteImage } from '@/lib/cloudinary';
+import { uploadImage, copyPhotoFromWeb, deleteImage, PhotoUploadError } from '@/lib/cloudinary';
 import UpgradeModal from './UpgradeModal';
 import { FiPlus, FiX, FiCamera, FiCheck } from 'react-icons/fi';
 import {
@@ -442,12 +442,12 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
       if (imageUrl && imageUrl.includes('cloudinary.com') && imageUrl !== initialData?.imageUrl) {
         try { await deleteImage(imageUrl, token); } catch {}
       }
-      const url = await uploadImage(file, token, { width: 1200, quality: 80 });
+      const url = await uploadImage(file, token);
       setImageUrl(url);
       setImageBroken(false);
       edited();
-    } catch {
-      toast.error('Couldn’t upload that photo. Try again.');
+    } catch (err) {
+      toast.error(err instanceof PhotoUploadError ? err.message : 'Couldn’t upload that photo. Try again.');
     } finally {
       setIsUploading(false);
     }
@@ -459,14 +459,22 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
     if (file) uploadFile(file);
   };
 
-  const applyPhotoLink = () => {
+  const applyPhotoLink = async () => {
     const url = imageLinkDraft.trim();
     if (!/^https?:\/\/\S+$/i.test(url)) { toast.error('That doesn’t look like a link.'); return; }
-    setImageUrl(url);
-    setImageBroken(false);
-    setShowImageLink(false);
-    setImageLinkDraft('');
-    edited();
+    if (!user || isUploading) return;
+    try {
+      setIsUploading(true);
+      setImageUrl(await copyPhotoFromWeb(url, await user.getIdToken()));
+      setImageBroken(false);
+      setShowImageLink(false);
+      setImageLinkDraft('');
+      edited();
+    } catch (err) {
+      toast.error(err instanceof PhotoUploadError ? err.message : 'Couldn’t add that photo. Try again.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   /* ---------- categories ---------- */
@@ -558,9 +566,10 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
       });
       if (res.status === 403) { setShowUpgradeModal(true); return; }
       if (!res.ok) throw new Error('Failed to save recipe');
-      const { id: newId } = await res.json();
+      const { id: newId, photoNote } = await res.json();
       savedRef.current = true;
-      toast.success('Saved to your cookbook');
+      toast.success(photoNote ? 'Saved, but without the photo' : 'Saved to your cookbook');
+      if (photoNote) toast.error(photoNote);
       router.push(`/recipes/${newId}`);
     } catch {
       savedRef.current = false;
@@ -852,7 +861,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     placeholder="https://..."
                     className={`${fieldClass} flex-1 min-w-0`}
                   />
-                  <button type="button" onClick={applyPhotoLink} className="shrink-0 rounded-xl border-2 border-spruce/15 px-4 font-bold text-spruce hover:border-spruce/40 transition-colors">Use</button>
+                  <button type="button" onClick={applyPhotoLink} disabled={isUploading} className="shrink-0 rounded-xl border-2 border-spruce/15 px-4 font-bold text-spruce hover:border-spruce/40 transition-colors disabled:opacity-60">Use</button>
                 </div>
               )}
             </section>

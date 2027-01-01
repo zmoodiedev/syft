@@ -1,7 +1,7 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
-import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
+import { IMPORTS_PER_DAY, PHOTOS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
 import { reportError } from '@/lib/error-log';
 
 // Only initialise the client when env vars are present so the app
@@ -30,6 +30,7 @@ export { IMPORTS_PER_DAY, SCANS_PER_DAY };
 export const scraperDailyLimit = makeRatelimit('scrape-day', IMPORTS_PER_DAY, '1 d');
 export const visionDailyLimit  = makeRatelimit('vision-day', SCANS_PER_DAY, '1 d');
 export const uploadLimit    = makeRatelimit('upload', 20, '1 m');  // 20 uploads / min / user
+export const photoDailyLimit = makeRatelimit('photo-day', PHOTOS_PER_DAY, '1 d'); // photos checked / day / user
 // Finding a friend reads every profile, and Firestore bills per read
 export const searchLimit      = makeRatelimit('user-search', 15, '1 m');      // 15 searches / min / user
 export const searchDailyLimit = makeRatelimit('user-search-day', 200, '1 d'); // 200 searches / day / user

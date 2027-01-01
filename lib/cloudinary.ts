@@ -1,16 +1,5 @@
 'use client';
 
-export interface CloudinaryUploadResult {
-  secure_url: string;
-  public_id: string;
-  format: string;
-  width: number;
-  height: number;
-  resource_type: string;
-  url: string;
-  [key: string]: string | number | boolean | unknown;
-}
-
 const MAX_DIMENSION = 1200;
 const CLIENT_QUALITY = 0.85; // JPEG quality before server re-encodes to WebP
 
@@ -78,39 +67,36 @@ async function compressImage(file: File): Promise<File> {
   });
 }
 
-export const uploadImage = async (
-  file: File,
-  token: string,
-  options?: { width?: number; height?: number; quality?: number }
-): Promise<string> => {
+/** Why a photo wasn't added, in words people can read. */
+export class PhotoUploadError extends Error {}
+
+async function photoAddress(response: Response): Promise<string> {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.imageUrl) throw new PhotoUploadError(data.error || "We couldn't add that photo. Try again in a minute.");
+  return data.imageUrl;
+}
+
+export const uploadImage = async (file: File, token: string): Promise<string> => {
   if (!file) throw new Error('No file provided');
 
   // Compress + strip EXIF client-side before the file leaves the device
-  const processed = await compressImage(file);
-
   const formData = new FormData();
-  formData.append('file', processed);
+  formData.append('file', await compressImage(file));
 
-  if (options) {
-    if (options.width) formData.append('width', options.width.toString());
-    if (options.height) formData.append('height', options.height.toString());
-    if (options.quality) formData.append('quality', options.quality.toString());
-  }
-
-  const response = await fetch('/api/upload-image', {
+  return photoAddress(await fetch('/api/upload-image', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: formData,
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error || 'Failed to upload image');
-  }
-
-  const data = await response.json();
-  return data.imageUrl;
+  }));
 };
+
+/** Has Syft check a photo from another website and keep a copy. Returns the copy's address. */
+export const copyPhotoFromWeb = async (url: string, token: string): Promise<string> =>
+  photoAddress(await fetch('/api/photos/from-link', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ url }),
+  }));
 
 export async function deleteImage(imageUrl: string, token: string) {
   const response = await fetch('/api/delete-image', {

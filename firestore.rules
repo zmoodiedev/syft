@@ -22,6 +22,13 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/friendships/$(b + '_' + a));
     }
 
+    // Photos must be ones Syft has checked and stored itself (lib/save-photo.ts), or none at all.
+    // Without this, someone could skip the check by pointing a recipe at any picture on the web.
+    function isOurPhoto(url) {
+      return url == null || (url is string && url.matches(
+        'https://res[.]cloudinary[.]com/dw04jotxx/image/upload/(v[0-9]+/)?(syft|whiisk)_recipes/[A-Za-z0-9_-]+([.][a-z]+)?'));
+    }
+
     // Fields only the server sets (Stripe webhook, push routes, admin routes via the Admin SDK,
     // which skips these rules). Users can't write them from the browser, or anyone could
     // make themselves Pro or admin from the console.
@@ -40,12 +47,15 @@ service cloud.firestore {
       allow create: if isAuthenticated() && isOwner(userId)
         && request.resource.data.get('tier', 'Free') == 'Free'
         && !request.resource.data.keys().hasAny(serverOwnedUserFields().removeAll(['tier']))
-        && request.resource.data.get('email', null) == request.auth.token.get('email', null);
+        && request.resource.data.get('email', null) == request.auth.token.get('email', null)
+        && isOurPhoto(request.resource.data.get('photoURL', null));
 
       // Name, bio, photo, privacy and categories are fine. Email and server-owned fields can't
       // change, except for admins (the /admin/test-subscription page sets your own tier).
       allow update: if isAuthenticated() && isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL'])
+          || isOurPhoto(request.resource.data.get('photoURL', null)))
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOwnedUserFields())
           || resource.data.get('role', '') == 'admin'
@@ -118,6 +128,9 @@ service cloud.firestore {
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.get('visibility', 'friends')
              in ['private', 'friends', 'Private', 'Friends']
+        // A photo from before photos were checked can stay, but not be changed to another one.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['imageUrl'])
+          || isOurPhoto(request.resource.data.get('imageUrl', null)))
         && (
           (resource.data.get('locked', false) != true
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['locked']))
@@ -146,7 +159,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['recipeId', 'recipeName', 'recipeImageUrl', 'senderId',
              'senderName', 'receiverId', 'status', 'createdAt'])
         && areFriends(request.auth.uid, request.resource.data.receiverId)
-        && canSee(get(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId)).data);
+        && canSee(get(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId)).data)
+        // The little photo on the notification has to be the recipe's own.
+        && request.resource.data.get('recipeImageUrl', null) in [null,
+             get(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId)).data.get('imageUrl', null)];
       allow update: if isAuthenticated()
         && resource.data.receiverId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])

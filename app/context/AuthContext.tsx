@@ -18,7 +18,8 @@ import { auth, db } from '../lib/firebase';
 import { hasNativeGoogle, nativeGoogleCredential, nativeGoogleSignOut, NATIVE_GOOGLE_ERROR } from '../lib/nativeGoogle';
 import { forgetNativePush } from '@/app/lib/nativePush';
 import { forgetBrowserPush } from '@/app/lib/browserPush';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { copyPhotoFromWeb } from '@/lib/cloudinary';
 import { useRouter, usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import OpeningScreen from '@/app/components/OpeningScreen';
 import { UserProfile, DEFAULT_USER_SETTINGS } from '../models/User';
@@ -72,7 +73,7 @@ const createUserProfile = async (
             ...DEFAULT_USER_SETTINGS,
             displayName: displayName || user.displayName || null,
             email: user.email,
-            photoURL: user.photoURL || null,
+            photoURL: null, // Google's is added below, once it's been checked
             tier: 'Free', // Always Free until payment confirmed
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -85,6 +86,16 @@ const createUserProfile = async (
         }
 
         await setDoc(userRef, profileData);
+
+        // Their Google photo, checked and copied like any other. Signing up never waits long for it.
+        if (user.photoURL) {
+            const google = user.photoURL;
+            const added = (async () => {
+                const photoURL = await copyPhotoFromWeb(google, await user.getIdToken());
+                await updateDoc(userRef, { photoURL });
+            })().catch(() => {});
+            await Promise.race([added, new Promise(done => setTimeout(done, 4000))]);
+        }
 
         // Fire and forget, never block or break signup. The server reads the details itself.
         user.getIdToken().then(token => fetch('/api/users/notify-signup', {
