@@ -5,6 +5,7 @@ import Contents from '@/app/components/home/Contents';
 import ShareChapter from '@/app/components/home/ShareChapter';
 import HomeFAQ from '@/app/components/home/HomeFAQ';
 import Closing from '@/app/components/home/Closing';
+import { STRUCTURED_DATA } from '@/app/lib/site';
 
 export const metadata: Metadata = {
   title: "Syft - Save and share recipes",
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="home-wrap">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
       <HomeHero />
       <Declutter />
       <ShareChapter />

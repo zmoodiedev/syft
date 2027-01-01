@@ -12,6 +12,20 @@ const PRIVATE_PAGES: { path: string; exact?: boolean }[] = [
   { path: '/save-to-syft' },
 ];
 
+/**
+ * Pages that read the same to everyone. They're drawn on the server, under the opening screen, so
+ * search engines get their words, and signed-out visitors see them without waiting for sign-in.
+ */
+const SAME_FOR_EVERYONE = new Set([
+  '/', '/about', '/contact', '/cookie-preferences', '/delete-account', '/pricing', '/privacy-policy',
+  '/roadmap', '/terms-of-service',
+]);
+
+/** Takes the route's segments, not the address: the app's / is really /welcome (middleware.ts). */
+export function showsBeforeSignIn(segments: string[]): boolean {
+  return SAME_FOR_EVERYONE.has(`/${segments.filter(s => !s.startsWith('(')).join('/')}`);
+}
+
 export function needsSignIn(pathname: string): boolean {
   return PRIVATE_PAGES.some(({ path, exact }) =>
     pathname === path || (!exact && pathname.startsWith(`${path}/`)));

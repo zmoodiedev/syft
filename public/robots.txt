@@ -15,4 +15,4 @@ Disallow: /add-recipe
 Disallow: /profile/edit
 Disallow: /recipes/edit/
 
-Sitemap: https://syft.cooking/sitemap.xml
+Sitemap: https://www.syft.cooking/sitemap.xml

@@ -41,8 +41,8 @@ const sections: LegalSection[] = [
                   <td>Keeps you signed in to your account</td>
                 </tr>
                 <tr>
-                  <td>App sign-in marker</td>
-                  <td>Lets the Android app open straight to your cookbook</td>
+                  <td>Sign-in marker</td>
+                  <td>Remembers that someone is signed in here, so Syft opens to the right screen</td>
                 </tr>
                 <tr>
                   <td>Your cookie choice</td>

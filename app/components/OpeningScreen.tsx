@@ -41,6 +41,7 @@ export default function OpeningScreen({ loading }: { loading: boolean }) {
   return (
     <div
       role="status"
+      data-nosnippet=""
       aria-hidden={busy ? undefined : true}
       className={`fixed inset-0 z-[400] flex flex-col items-center justify-center bg-mint px-6 text-center transition-opacity ${busy ? '' : 'opacity-0 pointer-events-none'}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
+/** The same answer for code that only runs in the browser, such as an effect. */
+export const isInApp = () => /\bSyftApp\//.test(navigator.userAgent);
+
 /**
  * True inside the Syft Android app, which adds "SyftApp/" to its user agent. The app sells
  * nothing, so Google Play lets it say in plain words that Pro is on our website. It must not
@@ -9,7 +12,7 @@ import { useSyncExternalStore } from 'react';
 export function useInApp(): boolean {
   return useSyncExternalStore(
     () => () => {},
-    () => /\bSyftApp\//.test(navigator.userAgent),
+    isInApp,
     () => false,
   );
 }

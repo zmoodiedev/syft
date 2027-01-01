@@ -4,6 +4,7 @@ import { useInApp } from '@/app/hooks/useInApp';
 import { IMPORTS_PER_DAY, SCANS_PER_DAY } from '@/app/lib/limits';
 import NotInApp from '@/app/components/NotInApp';
 import { useAuth } from '@/app/context/AuthContext';
+import { auth } from '@/app/lib/firebase';
 import { useState } from 'react';
 import { useDetectedCurrency, Currency } from '@/app/hooks/useDetectedCurrency';
 import { motion } from 'framer-motion';
@@ -125,6 +126,9 @@ function PricingPageContent() {
     Boolean((user && currentPlan === planId) || checkoutLoading);
 
   const handleUpgrade = async (planId: string) => {
+    // This page shows before sign-in is known, so make sure before sending anyone to sign up.
+    await auth.authStateReady();
+    const user = auth.currentUser;
     if (!user) { window.location.href = `/signup?plan=${planId}`; return; }
     if (planId === 'free') return;
     setCheckoutLoading(planId);
