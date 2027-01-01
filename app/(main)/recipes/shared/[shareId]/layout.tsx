@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ shareId: 
       title,
       description,
       robots: { index: false, follow: false },
-      openGraph: { title, description, url: `https://syft.cooking/recipes/shared/${shareId}`, ...(image ? { images: [image] } : {}) },
+      openGraph: { title, description, url: `/recipes/shared/${shareId}`, ...(image ? { images: [image] } : {}) },
       twitter: { card: image ? 'summary_large_image' : 'summary', title, description, ...(image ? { images: [image] } : {}) },
     };
   } catch {

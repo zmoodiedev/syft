@@ -56,7 +56,7 @@ describe('browser titles', () => {
       .map(f => path.dirname(f).split(path.sep).join('/'));
     const untitled = dirs.filter(d => !['page.tsx', 'layout.tsx'].some(f => {
       const file = path.join(app, d, f);
-      return fs.existsSync(file) && /metadata: Metadata = \{\s*title|generateMetadata/.test(fs.readFileSync(file, 'utf8'));
+      return fs.existsSync(file) && /metadata: Metadata = \{\s*title|pageMetadata\(\{\s*title|generateMetadata/.test(fs.readFileSync(file, 'utf8'));
     }));
     expect(untitled.sort()).toEqual(inherits);
   });

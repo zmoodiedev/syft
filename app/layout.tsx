@@ -3,6 +3,7 @@ import "@/app/globals.css";
 import Script from "next/script";
 import { Metadata, Viewport } from 'next';
 import ClientLayout from './components/ClientLayout';
+import { SITE_URL } from '@/app/lib/site';
 import GoogleAnalytics from '@/app/components/GoogleAnalytics';
 
 const jakarta = Nunito({
@@ -26,7 +27,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://syft.cooking'),
+  metadataBase: new URL(SITE_URL),
+  // Each page's own address, without any extras after the ?.
+  alternates: { canonical: './' },
   title: 'Syft - Save and share recipes',
   description: 'Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.',
   keywords: ['recipe manager', 'recipe organizer', 'cooking', 'recipes', 'food', 'meal planning'],
@@ -49,7 +52,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://syft.cooking',
+    url: SITE_URL,
     siteName: 'Syft',
     title: 'Syft - Save and share recipes',
     description: 'Save recipes from almost any site, keep them in your own cookbook, and share them with friends. No ads, no clutter.',
