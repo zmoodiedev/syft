@@ -32,13 +32,17 @@ export function photoId(url: unknown): string | null {
   }
 }
 
-/** Whether a recipe (say, a friend's saved copy) or a profile still shows the photo. */
-async function inUse(urls: string[]): Promise<boolean> {
-  const [recipes, users] = await Promise.all([
+/**
+ * Whether a recipe (say, a friend's saved copy) or a profile still shows the photo. A photo in an open
+ * report counts too, or someone could destroy the evidence by deleting it before we look.
+ */
+export async function inUse(urls: string[]): Promise<boolean> {
+  const [recipes, users, reports] = await Promise.all([
     db.collection('recipes').where('imageUrl', 'in', urls).limit(1).get(),
     db.collection('users').where('photoURL', 'in', urls).limit(1).get(),
+    db.collection('reports').where('photoUrl', 'in', urls).get(),
   ]);
-  return !recipes.empty || !users.empty;
+  return !recipes.empty || !users.empty || reports.docs.some(d => d.data().status === 'open');
 }
 
 /**

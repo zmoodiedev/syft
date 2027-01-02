@@ -26,6 +26,8 @@ import NotificationItem from '@/app/components/NotificationItem';
 import CategoryCard from '@/app/components/CategoryCard';
 import UpgradeModal from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
+import PersonMenu from '@/app/components/safety/PersonMenu';
+import { unblockPerson } from '@/app/lib/safety';
 import { toast } from 'react-hot-toast';
 import { useInApp } from '@/app/hooks/useInApp';
 
@@ -169,6 +171,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState('recipes');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [profileAccessDenied, setProfileAccessDenied] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [profileFriends, setProfileFriends] = useState<ProfileFriend[]>([]);
   const [sentRequestIds, setSentRequestIds] = useState<Set<string>>(new Set());
   const [friendToRemove, setFriendToRemove] = useState<{ id: string; name: string } | null>(null);
@@ -241,6 +244,7 @@ export default function ProfilePage() {
       setNotifications([]);
       setUnreadNotificationCount(0);
       setProfileAccessDenied(false);
+      setBlocked(false);
 
       try {
         // Profiles are for people with an account.
@@ -256,7 +260,9 @@ export default function ProfilePage() {
             const raw = await getUserProfile(id as string);
             if (raw) profileData = raw as UserProfile;
           } else {
-            profileData = (await getPublicProfile(id as string)) as UserProfile | null;
+            const found = await getPublicProfile(id as string);
+            setBlocked(!!found?.blockedByYou);
+            profileData = found as UserProfile | null;
           }
           if (profileData) setProfile(profileData);
         } catch (profileError) {
@@ -422,6 +428,23 @@ export default function ProfilePage() {
     }
   };
   
+  /** After blocking or unblocking: you're not friends either way, so only the short profile is left. */
+  const showBlocked = (isBlocked: boolean) => {
+    setBlocked(isBlocked);
+    setRecipes([]);
+    setRelationship({ isFriend: false, isPendingFriend: false, isFollowing: false });
+    setProfileAccessDenied(true);
+  };
+  const handleUnblock = async () => {
+    try {
+      await unblockPerson(id as string);
+      toast.success(`${name} is unblocked`);
+      showBlocked(false);
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+  };
+
   // Recipe counts for whoever is in the visible friends list. Count queries only.
   const friendIdsKey = (isOwnProfile ? friends : profileFriends).map(f => f.id).sort().join(',');
   useEffect(() => {
@@ -563,6 +586,7 @@ export default function ProfilePage() {
   if (profileAccessDenied) {
     return (
       <div className="min-h-[70vh] bg-mint">
+        <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="social_features" />
         <div className="container mx-auto max-w-6xl px-6 pt-16 pb-20 flex flex-col sm:flex-row sm:items-center gap-10">
           <Portrait src={profile.photoURL} name={name} />
           <div className="max-w-md">
@@ -570,19 +594,26 @@ export default function ProfilePage() {
               {name}
             </h1>
             <p className="text-moss leading-relaxed mb-7">
-              Profiles are private. Add {profile.displayName || 'them'} as a friend to see their recipes.
+              {blocked
+                ? 'You blocked them. You can’t find or add each other on Syft.'
+                : <>Profiles are private. Add {profile.displayName || 'them'} as a friend to see their recipes.</>}
             </p>
-            {relationship?.isPendingFriend ? (
-              <button className={pillOutline} disabled>
-                <FiUserCheck className="w-4 h-4" aria-hidden="true" />
-                Request sent
-              </button>
-            ) : (
-              <button className={pillInk} onClick={handleSendFriendRequest}>
-                <FiUserPlus className="w-4 h-4" aria-hidden="true" />
-                Add friend
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {blocked ? (
+                <button className={pillOutline} onClick={handleUnblock}>Unblock</button>
+              ) : relationship?.isPendingFriend ? (
+                <button className={pillOutline} disabled>
+                  <FiUserCheck className="w-4 h-4" aria-hidden="true" />
+                  Request sent
+                </button>
+              ) : (
+                <button className={pillInk} onClick={handleSendFriendRequest}>
+                  <FiUserPlus className="w-4 h-4" aria-hidden="true" />
+                  Add friend
+                </button>
+              )}
+              {!blocked && <PersonMenu person={{ id: profile.id, name }} onBlocked={() => showBlocked(true)} />}
+            </div>
           </div>
         </div>
       </div>
@@ -674,6 +705,7 @@ export default function ProfilePage() {
                           Friends
                         </span>
                       )}
+                      <PersonMenu person={{ id: profile.id, name }} onBlocked={() => showBlocked(true)} />
                     </>
                   )}
                 </div>

@@ -9,6 +9,7 @@ import { toast } from 'react-hot-toast';
 import { FiArrowUpRight, FiBookmark } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
 import UpgradeModal from '@/app/components/UpgradeModal';
+import ReportRecipe from '@/app/components/safety/ReportRecipe';
 import { InkButton } from '@/app/components/editorial/ui';
 import { Spinner } from '@/app/components/editorial/forms';
 import { displayAmount } from '@/app/lib/recipeText';
@@ -216,6 +217,15 @@ export default function SharedRecipePage() {
                   <Link href="/login" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">
                     I have an account
                   </Link>
+                )}
+                {!isOwner && (
+                  <ReportRecipe
+                    kind="share"
+                    id={typeof shareId === 'string' ? shareId : shareId?.[0] ?? ''}
+                    // Only a link is always from the recipe's owner. A friend can pass on someone else's.
+                    owner={user && view?.kind === 'link' ? { id: recipe.userId, name: sender } : undefined}
+                    onBlocked={() => router.push('/recipes')}
+                  />
                 )}
               </div>
 

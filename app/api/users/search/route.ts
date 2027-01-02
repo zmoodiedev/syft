@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { blockedEitherWay } from '@/lib/blocks';
 import { auth, db } from '@/lib/firebase-admin';
 import { checkRateLimit, searchDailyLimit, searchLimit } from '@/lib/rate-limit';
 import { reportError } from '@/lib/error-log';
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
       ?? await checkRateLimit(searchDailyLimit, requestingUserId, 'You’ve hit today’s search limit. Try again tomorrow.', down);
     if (limited) return limited;
 
-    const snapshot = await db.collection('users').get();
+    const [snapshot, blocked] = await Promise.all([db.collection('users').get(), blockedEitherWay(requestingUserId)]);
 
     interface UserDoc {
       id: string;
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     const matches = (snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as UserDoc[])
       .filter(user => {
         // Exclude the searching user
-        if (user.id === requestingUserId) return false;
+        if (user.id === requestingUserId || blocked.has(user.id)) return false;
         // Exclude private profiles
         if (user.profileVisibility === 'private') return false;
         // Names match on any part. Emails only match in full, so searching can't be used

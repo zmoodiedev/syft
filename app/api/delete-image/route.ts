@@ -1,8 +1,8 @@
 import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
-import { auth, db } from '@/lib/firebase-admin';
-import { photoId } from '@/lib/photos';
+import { auth } from '@/lib/firebase-admin';
+import { inUse, photoId } from '@/lib/photos';
 
 // Specify Node.js runtime for Cloudinary compatibility
 export const runtime = 'nodejs';
@@ -66,11 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Keep it if a recipe (say, a friend's saved copy) or a profile still uses it.
-    const [recipeRefs, userRefs] = await Promise.all([
-      db.collection('recipes').where('imageUrl', '==', imageUrl).limit(1).get(),
-      db.collection('users').where('photoURL', '==', imageUrl).limit(1).get(),
-    ]);
-    if (!recipeRefs.empty || !userRefs.empty) {
+    if (await inUse([imageUrl])) {
       return NextResponse.json({ success: true, message: 'Still in use, kept' });
     }
 

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   let userId: string;
   try {
-    const decoded = await auth.verifyIdToken(token);
+    const decoded = await auth.verifyIdToken(token, true); // true: refuse suspended accounts too
     userId = decoded.uid;
   } catch {
     return NextResponse.json({ error: 'Invalid token' }, { status: 401 });

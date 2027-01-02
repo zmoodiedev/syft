@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import { hasBlocked } from '@/lib/blocks';
 import { db } from '@/lib/firebase-admin';
 import { reportError } from '@/lib/error-log';
 import { checkRateLimit, notifyLimit } from '@/lib/rate-limit';
@@ -27,7 +28,9 @@ export async function POST(request: Request) {
     if (receiverId === uid) return refuse('You cannot send a friend request to yourself', 400);
 
     const [me, them] = (await Promise.all([uid, receiverId].map(id => db.collection('users').doc(id).get()))).map(d => d.data());
-    if (!them) return refuse('User not found', 404);
+    // Someone who's been blocked gets the same answer as for an account that doesn't exist.
+    if (!them || await hasBlocked(receiverId, uid)) return refuse('User not found', 404);
+    if (await hasBlocked(uid, receiverId)) return refuse('You blocked them. Unblock them first.', 409);
     if ((me?.tier ?? 'Free') === 'Free') return refuse('Friends is a Pro feature', 403);
 
     if (await pendingRequest(uid, receiverId)) return refuse('Friend request already sent', 409);

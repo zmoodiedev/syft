@@ -1,3 +1,9 @@
+/** What to tell someone whose account we suspended, or null if that isn't why sign-in failed. */
+export const suspendedMessage = (err: unknown): string | null =>
+  (err as { code?: string } | null)?.code === 'auth/user-disabled'
+    ? 'This account is suspended. If you think that’s a mistake, write to us on the contact page.'
+    : null;
+
 /** What to tell someone whose browser stopped Google sign-in, or null if it was something else. */
 export function googleBlockedMessage(err: unknown): string | null {
   const code = (err as { code?: string } | null)?.code;

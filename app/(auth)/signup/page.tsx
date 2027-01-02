@@ -15,7 +15,7 @@ import {
     AuthHeading, Field, PasswordField, InkSubmit, OrDivider, GoogleButton, Notice, Spinner, SigningIn, TextLink,
 } from '@/app/components/editorial/forms';
 import { useInApp } from '@/app/hooks/useInApp';
-import { googleBlockedMessage } from '@/app/lib/googleErrors';
+import { googleBlockedMessage, suspendedMessage } from '@/app/lib/googleErrors';
 
 type PlanId = 'free' | 'monthly' | 'yearly';
 type Step = 1 | 2 | 3 | 4;
@@ -172,7 +172,7 @@ export default function SignUpPage() {
             const code = (err as { code?: string }).code;
             if (code === 'auth/cancelled-popup-request') return;
             if (code === 'app/native-google') { setError((err as Error).message); return; }
-            setError(googleBlockedMessage(err) ?? 'Failed to sign up with Google. Please try again.');
+            setError(suspendedMessage(err) ?? googleBlockedMessage(err) ?? 'Failed to sign up with Google. Please try again.');
         }
     };
 

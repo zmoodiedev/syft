@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import UpgradeModal, { UpgradeReason } from '@/app/components/UpgradeModal';
 import ConfirmModal from '@/app/components/ConfirmModal';
+import ReportRecipe from '@/app/components/safety/ReportRecipe';
 import ModalShell from '@/app/components/editorial/ModalShell';
 import { usePageTitle } from '@/app/lib/pageTitle';
 import { toast } from 'react-hot-toast';
@@ -650,6 +651,14 @@ export default function RecipeDetail() {
                     <button onClick={() => setShowDeleteConfirm(true)} className="px-2 sm:px-3 py-2 font-bold text-moss hover:text-paprika-deep transition-colors">
                       Delete
                     </button>
+                  )}
+                  {!isOwner && user && (
+                    <ReportRecipe
+                      kind="recipe"
+                      id={recipe.id}
+                      owner={{ id: recipe.userId, name: recipeOwnerInfo?.displayName || 'this person' }}
+                      onBlocked={() => router.push('/recipes')}
+                    />
                   )}
                 </div>
 

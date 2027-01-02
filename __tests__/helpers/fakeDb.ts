@@ -16,7 +16,7 @@ export function fakeDb(seed: Record<string, Record<string, Data>> = {}) {
   });
   const snap = (name: string, id: string) => {
     const d = col(name).get(id);
-    return { id, exists: !!d, data: () => d, ref: ref(name, id) };
+    return { id, exists: !!d, data: () => d, get: (field: string) => d?.[field], ref: ref(name, id) };
   };
   const matches = (d: Data, [field, op, value]: Filter) => {
     if (op === '==') return d[field] === value;
@@ -28,6 +28,8 @@ export function fakeDb(seed: Record<string, Record<string, Data>> = {}) {
   const query = (name: string, filters: Filter[] = [], max = Infinity) => ({
     where: (f: string, op: string, v: unknown) => query(name, [...filters, [f, op, v]], max),
     limit: (n: number) => query(name, filters, n),
+    // Order isn't checked, only that the call is there.
+    orderBy: () => query(name, filters, max),
     get: async () => {
       const docs = [...col(name)].filter(([, d]) => filters.every(f => matches(d, f))).slice(0, max)
         .map(([id]) => snap(name, id));

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasBlocked } from '@/lib/blocks';
 import { db } from '@/lib/firebase-admin';
 import { reportError } from '@/lib/error-log';
 import { areFriends } from '@/lib/relations';
 import { signedInUser } from '@/lib/signed-in';
+import { isSuspended } from '@/lib/suspensions';
 
 /** Another person's profile, for signed-in people. Never email, billing or privacy settings. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -11,11 +13,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
 
   try {
-    const userDoc = await db.collection('users').doc(id).get();
-    if (!userDoc.exists) {
+    const [userDoc, suspended, blockedMe, blockedByYou] = await Promise.all([
+      db.collection('users').doc(id).get(), isSuspended(id), hasBlocked(id, viewer), hasBlocked(viewer, id),
+    ]);
+    if (!userDoc.exists || suspended || blockedMe) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
     const data = userDoc.data()!;
+    // Just enough to unblock them again.
+    if (blockedByYou) {
+      return NextResponse.json({ id, displayName: data.displayName ?? null, photoURL: null, bio: null, blockedByYou },
+        { headers: { 'Cache-Control': 'private, no-store' } });
+    }
 
     // Strangers get what search shows. With a private profile, only the name.
     const close = viewer === id || await areFriends(viewer, id);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { eitherBlocked } from '@/lib/blocks';
 import { db } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { publicIdentity } from '@/lib/relations';
@@ -20,6 +21,10 @@ export async function POST(req: NextRequest) {
     const requestData = requestDoc.data()!;
     if (requestData.receiverId !== userId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    if (await eitherBlocked(userId, requestData.senderId)) {
+      return NextResponse.json({ error: 'Friend request not found' }, { status: 404 });
     }
 
     const friendshipId = `${requestData.senderId}_${userId}`;

@@ -1,6 +1,7 @@
 // Server only: reads shares with the Admin SDK, which skips the Firestore rules.
 import { db } from '@/lib/firebase-admin';
 import { areFriends, canViewRecipe, publicIdentity } from '@/lib/relations';
+import { isSuspended } from '@/lib/suspensions';
 
 /** The recipe fields a share may show. Never owner-only fields like sharedWith or locked. */
 const PUBLIC_FIELDS = [
@@ -41,6 +42,8 @@ export async function loadShare(shareId: string, viewerId?: string | null): Prom
   const senderId = String(share.senderId ?? '');
   if (kind === 'friend' && viewerId !== senderId && !(await areFriends(senderId, viewerId!))) return null;
   if (kind === 'link' ? data.userId !== senderId : !(await canViewRecipe(senderId, data))) return null;
+
+  if (await isSuspended(String(data.userId))) return null;
 
   const recipe: Record<string, unknown> & { id: string; name: string } = { id: recipeSnap.id, name: String(data.name ?? 'Untitled recipe') };
   for (const key of PUBLIC_FIELDS) if (data[key] !== undefined) recipe[key] = data[key];

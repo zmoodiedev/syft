@@ -14,7 +14,8 @@ export async function DELETE(request: Request) {
     const token = request.headers.get('Authorization')?.split('Bearer ')[1];
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const decoded = await auth.verifyIdToken(token);
+    // Also refuses a suspended account, whose token can outlive the suspension by an hour.
+    const decoded = await auth.verifyIdToken(token, true);
     const userId = decoded.uid;
 
     const userDoc = await db.collection('users').doc(userId).get();
@@ -109,6 +110,16 @@ export async function DELETE(request: Request) {
       await notifBatch.commit();
     } catch (err) {
       console.error('Error deleting notifications during account deletion:', err);
+    }
+
+    try {
+      // Delete blocks they made, and blocks of them
+      const blocks = await Promise.all(['blockerId', 'blockedId'].map(side => db.collection('blocks').where(side, '==', userId).get()));
+      const blockBatch = db.batch();
+      for (const d of blocks.flatMap(s => s.docs)) blockBatch.delete(d.ref);
+      await blockBatch.commit();
+    } catch (err) {
+      await reportError('api/users/delete-account', err, { context: { step: 'blocks' } });
     }
 
     try {

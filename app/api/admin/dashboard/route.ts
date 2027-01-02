@@ -391,13 +391,14 @@ export async function GET(request: Request) {
     }
   };
 
-  const [m, c, a, e, s, ai] = await Promise.all([
+  const [m, c, a, e, s, ai, reports] = await Promise.all([
     settle('members', members(now)),
     settle('content', content(now)),
     settle('activity', activity(now)),
     settle('errors', errors(now)),
     settle('services', services()),
     settle('ai', aiSpend(now)),
+    settle('reports', count(db.collection('reports').where('status', '==', 'open'))),
   ]);
   const security = await settle('security', securityChecks(m.data));
 
@@ -417,6 +418,7 @@ export async function GET(request: Request) {
     errors: e,
     services: s,
     ai,
+    reports,
     security,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }

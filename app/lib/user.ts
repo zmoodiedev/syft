@@ -133,11 +133,16 @@ export interface PublicProfile {
   bio: string | null;
   /** Friends only. */
   tier?: string;
+  /** You blocked them, so only their name is here. */
+  blockedByYou?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const publicProfileCache = new Map<string, Promise<PublicProfile | null>>();
+
+/** Looks someone up again next time, after you block or unblock them. */
+export const forgetPublicProfile = (userId: string) => { publicProfileCache.delete(userId); };
 
 /**
  * Another user's public profile, through the server. Other people's profile records can't be

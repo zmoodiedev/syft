@@ -14,6 +14,7 @@ import { usePushNotification } from '@/app/hooks/usePushNotification';
 import { openNativePushSettings } from '@/app/lib/nativePush';
 import DeleteAccountModal from '@/app/components/DeleteAccountModal';
 import SignInMethods from '@/app/components/account/SignInMethods';
+import BlockedPeople from '@/app/components/safety/BlockedPeople';
 import { uploadImage, deleteImage, PhotoUploadError } from '@/lib/cloudinary';
 import { auth } from '@/app/lib/firebase';
 import { Spinner } from '@/app/components/editorial/forms';
@@ -488,6 +489,8 @@ export default function EditProfilePage() {
                 )}
               </div>
             </Card>
+
+            <BlockedPeople />
 
             <section aria-label="Delete account" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 sm:px-8 pt-2">
               <p className="text-moss max-w-md">Deleting your account removes your profile, recipes, photos and friends for good.</p>

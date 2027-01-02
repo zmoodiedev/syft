@@ -15,16 +15,18 @@ export async function signedInUser(request: Request): Promise<string | NextRespo
  * anyone can sign up with someone else's address, but only its owner can confirm it.
  */
 export async function confirmedUser(request: Request): Promise<string | NextResponse> {
-  const user = await tokenOf(request);
+  // Also asks Firebase whether the account is still allowed in. A token alone keeps working for up to
+  // an hour after someone is suspended.
+  const user = await tokenOf(request, true);
   if (!user) return refuse('Unauthorized', 401);
   return user.email_verified ? user.uid : refuse('Confirm your email first. The link is in your inbox.', 403);
 }
 
-async function tokenOf(request: Request) {
+async function tokenOf(request: Request, checkAccount = false) {
   const token = request.headers.get('Authorization')?.split('Bearer ')[1];
   if (!token) return null;
   try {
-    return await auth.verifyIdToken(token);
+    return await auth.verifyIdToken(token, checkAccount);
   } catch {
     return null;
   }

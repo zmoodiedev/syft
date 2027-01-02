@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   FiActivity, FiAlertOctagon, FiBarChart2, FiAlertTriangle, FiArrowDownRight, FiArrowLeft, FiArrowUpRight,
-  FiBookOpen, FiCheckCircle, FiMinus, FiCpu, FiChevronDown, FiCreditCard, FiExternalLink, FiGrid, FiHelpCircle,
+  FiBookOpen, FiCheckCircle, FiMinus, FiCpu, FiChevronDown, FiCreditCard, FiExternalLink, FiFlag, FiGrid, FiHelpCircle,
   FiRefreshCw, FiShield, FiStar, FiTrendingUp, FiUserPlus, FiUsers, FiXCircle, FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '@/app/context/AuthContext';
@@ -58,6 +58,8 @@ interface Dashboard {
   deploy: { env: string; branch: string | null; commit: string | null; commitMessage: string | null; region: string | null; nextVersion: string };
   members: Part<Members>; content: Part<Content>; activity: Part<Activity>;
   errors: Part<Errors>; services: Part<Service[]>; security: Part<Check[]>; ai: Part<AiSpend>;
+  /** How many are waiting. */
+  reports: Part<number>;
 }
 
 /* ---------- Helpers ---------- */
@@ -339,6 +341,7 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 const ANALYTICS_URL = 'https://analytics.google.com/analytics/web/';
 
 const TOOLS = [
+  { href: '/admin/reports', label: 'Reports', icon: FiFlag },
   ...(process.env.NODE_ENV === 'development' ? [{ href: '/admin/test-subscription', label: 'Test plans', icon: FiCreditCard }] : []),
 ];
 
@@ -358,7 +361,7 @@ function useActiveSection(ready: boolean) {
   return active;
 }
 
-function Sidebar({ active, badges }: { active: SectionId; badges: Partial<Record<SectionId, number>> }) {
+function Sidebar({ active, badges, reports }: { active: SectionId; badges: Partial<Record<SectionId, number>>; reports: number }) {
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-spruce text-white">
       <div className="px-6 pt-7 pb-6 flex items-center gap-3">
@@ -402,7 +405,9 @@ function Sidebar({ active, badges }: { active: SectionId; badges: Partial<Record
             {TOOLS.map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-white/70 hover:bg-white/5 hover:text-white transition-colors">
-                  <Icon className="h-4 w-4" aria-hidden />{label}
+                  <Icon className="h-4 w-4" aria-hidden />
+                  <span className="flex-1">{label}</span>
+                  {href === '/admin/reports' && reports > 0 && <span className="rounded-full bg-paprika-deep px-2 text-xs font-extrabold text-white tabular-nums">{reports}<span className="sr-only"> waiting</span></span>}
                 </Link>
               </li>
             ))}
@@ -495,7 +500,8 @@ export default function AdminDashboardPage() {
   const c7 = (t: string) => counts[t]?.d7 ?? 0;
   const c30 = (t: string) => counts[t]?.d30 ?? 0;
   const errors24 = e.data?.last24h ?? 0;
-  const allClear = failing === 0 && warning === 0 && servicesDown === 0 && errors24 === 0;
+  const reports = data.reports.data ?? 0;
+  const allClear = failing === 0 && warning === 0 && servicesDown === 0 && errors24 === 0 && reports === 0 && !data.reports.error;
   const name = userProfile?.displayName || user?.displayName || 'Admin';
   const envLabel = deploy.env === 'production' ? 'Production' : deploy.env === 'preview' ? 'Staging' : 'Local';
 
@@ -508,7 +514,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-mint">
-      <Sidebar active={active} badges={{ security: failing + warning, errors: errors24 }} />
+      <Sidebar active={active} badges={{ security: failing + warning, errors: errors24 }} reports={reports} />
 
       <div className="lg:pl-64">
         {/* Top bar */}
@@ -552,6 +558,9 @@ export default function AdminDashboardPage() {
                 {label}
               </a>
             ))}
+            <Link href="/admin/reports" className="rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap bg-white border border-spruce/10 text-moss">
+              Reports{reports > 0 && ` (${reports})`}
+            </Link>
             <a href={ANALYTICS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap bg-white border border-spruce/10 text-moss">
               Google Analytics<span className="sr-only"> (opens in a new tab)</span><FiExternalLink aria-hidden />
             </a>
@@ -563,12 +572,14 @@ export default function AdminDashboardPage() {
             <div>
               <h1 className="text-3xl sm:text-4xl">Hi, {name.split(' ')[0]}.</h1>
               <p className="text-moss mt-1">
+                {reports > 0 && <Link href="/admin/reports" className="font-bold text-paprika-deep underline underline-offset-4">{reports} report{reports === 1 ? '' : 's'} waiting</Link>}
+                {reports > 0 && (failing + warning + servicesDown + errors24 > 0) && ' · '}
                 {allClear ? 'All clear. Nothing needs you right now.' : [
                   failing && `${failing} check${failing === 1 ? '' : 's'} failing`,
                   warning && `${warning} to look at`,
                   servicesDown && `${servicesDown} service${servicesDown === 1 ? '' : 's'} down`,
                   errors24 && `${errors24} error${errors24 === 1 ? '' : 's'} today`,
-                ].filter(Boolean).join(' · ') + '.'}
+                ].filter(Boolean).join(' · ')}{data.reports.error && ' Reports couldn’t be counted.'}
               </p>
             </div>
             <p className="text-xs text-moss">
