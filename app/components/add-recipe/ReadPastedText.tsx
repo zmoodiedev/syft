@@ -33,7 +33,7 @@ export default function ReadPastedText({
   sourceUrl: string;
   initialText?: string;
   onRecipe: (recipe: Recipe) => void;
-  /** An extra action shown beside the button, e.g. "Or scan a screenshot". */
+  /** An extra action shown beside the button, e.g. "Or use a screenshot". */
   secondary?: React.ReactNode;
   /** Shown straight away, e.g. when an automatic read already failed. */
   initialError?: string | null;

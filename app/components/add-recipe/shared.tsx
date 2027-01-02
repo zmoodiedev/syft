@@ -6,7 +6,7 @@ export type MethodId = 'link' | 'photo' | 'paste' | 'manual';
 
 export const METHOD_NAMES: Record<MethodId, string> = {
   link: 'Import a link',
-  photo: 'Scan a photo',
+  photo: 'Use a picture',
   paste: 'Paste the text',
   manual: 'Type it in',
 };

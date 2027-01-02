@@ -105,7 +105,7 @@ export async function validateRecipeUrl(rawUrl: string): Promise<string> {
       if (err instanceof Error && err.message === PRIVATE_ADDRESS) throw err;
       throw new Error(
         `Could not connect to ${hostname}. The site may be blocking automated access. ` +
-        'Try uploading a photo of the recipe instead (Scan a Recipe), or paste the text manually (Bulk Entry).'
+        'Try a picture of the recipe instead, or paste the text.'
       );
     }
   }

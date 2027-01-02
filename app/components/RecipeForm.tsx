@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { uploadImage, copyPhotoFromWeb, deleteImage, PhotoUploadError } from '@/lib/cloudinary';
 import UpgradeModal from './UpgradeModal';
-import { FiPlus, FiX, FiCamera, FiCheck } from 'react-icons/fi';
+import { FiPlus, FiX, FiCamera, FiCheck, FiImage } from 'react-icons/fi';
 import {
   genId, parseIngredientLine, formatIngredient, parseIngredientText, parseInstructionText,
 } from '@/app/lib/recipeText';
@@ -179,6 +179,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const savedRef = useRef(false);
   const dragInfo = useRef<{ listType: ListType; sourceIdx: number; rowEls: HTMLElement[]; targetIdx: number } | null>(null);
@@ -803,6 +804,7 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
             <section aria-labelledby="photo-h">
               <h2 id="photo-h" className={asideTitle}>Photo</h2>
               <input accept="image/*" className="hidden" type="file" ref={fileInputRef} onChange={handleFileChange} />
+              <input accept="image/*" capture="environment" className="hidden" type="file" ref={cameraInputRef} onChange={handleFileChange} />
               <div
                 onDragOver={e => { e.preventDefault(); setPhotoDragOver(true); }}
                 onDragLeave={() => setPhotoDragOver(false)}
@@ -824,10 +826,17 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                     }`}
                   >
                     <span className="w-12 h-12 rounded-full bg-pistachio/70 text-garden flex items-center justify-center mb-1">
-                      <FiCamera className="w-5 h-5" aria-hidden="true" />
+                      <FiImage className="w-5 h-5" aria-hidden="true" />
                     </span>
                     <span className="font-bold text-spruce">{imageBroken ? 'That image didn’t load' : 'Add a photo'}</span>
-                    <span className="text-sm text-moss">{imageBroken ? 'Try another one.' : 'Drop one here, or tap to choose.'}</span>
+                    <span className="text-sm text-moss">
+                      {imageBroken ? 'Try another one.' : (
+                        <>
+                          <span className="pointer-coarse:hidden">Drop one here, or click to choose.</span>
+                          <span className="hidden pointer-coarse:inline">Tap to choose one you have.</span>
+                        </>
+                      )}
+                    </span>
                   </button>
                 )}
                 {isUploading && (
@@ -837,10 +846,23 @@ export default function RecipeForm({ initialData, onSubmit, submitButtonText, on
                   </div>
                 )}
               </div>
+              {/* Phones and tablets only. Their photo pickers often leave the camera out. */}
+              {!(imageUrl && !imageBroken) && (
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="hidden pointer-coarse:flex mt-3 w-full items-center justify-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-6 py-3 font-bold disabled:opacity-60"
+                >
+                  <FiCamera className="w-4 h-4" aria-hidden="true" />
+                  Take a photo
+                </button>
+              )}
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                 {imageUrl && !imageBroken && (
                   <>
                     <button type="button" onClick={() => fileInputRef.current?.click()} className="font-bold text-spruce hover:text-spruce transition-colors">Replace</button>
+                    <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={isUploading} className="hidden pointer-coarse:inline font-bold text-spruce disabled:opacity-60">Take a new one</button>
                     <button type="button" onClick={() => { setImageUrl(''); setImageBroken(false); edited(); }} className="font-bold text-moss hover:text-garden transition-colors">Remove</button>
                   </>
                 )}
