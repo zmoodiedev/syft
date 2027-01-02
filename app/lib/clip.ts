@@ -92,8 +92,10 @@ export function readClip(hash: string): ClipPayload | null {
 /** ISO 8601 durations ("PT1H30M") to how Syft writes times ("1 hr 30 mins"). */
 function formatDuration(iso?: string): string {
   if (!iso) return '';
-  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i.exec(iso.trim());
-  if (!m || (!m[1] && !m[2] && !m[3])) return iso;
+  if (!/^P[\dT]/i.test(iso.trim())) return iso;
+  // Some sites write out every part, even the empty ones: "P0Y0M0DT0H20M0.000S".
+  const m = /^P(?:\d+Y)?(?:\d+M(?=.*T))?(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i.exec(iso.trim());
+  if (!m) return '';
   const hours = Number(m[1] || 0) * 24 + Number(m[2] || 0);
   const mins = Number(m[3] || 0);
   const h = hours ? `${hours} ${hours === 1 ? 'hr' : 'hrs'}` : '';
@@ -109,7 +111,8 @@ export function clipToRecipe(c: Extract<ClipPayload, { kind: 'recipe' }>): Recip
     prepTime: formatDuration(c.prepTime),
     cookTime: formatDuration(c.cookTime),
     ingredients: parseIngredientText(c.ingredients.join('\n')),
-    instructions: parseInstructionText(c.steps.join('\n')),
+    // Some sites put all the steps under one heading that just repeats the recipe's name.
+    instructions: parseInstructionText(c.steps.filter(step => step !== `${c.name}:`).join('\n')),
     imageUrl: c.image || undefined,
     sourceUrl: c.url,
   };

@@ -108,7 +108,12 @@ export default function ImportLink({
   }
 
   const tips: { title: string; body: React.ReactNode }[] = [
-    { title: 'Recipe sites', body: 'Most of them work. If yours doesn’t, you can paste the text instead.' },
+    {
+      title: 'Recipe sites',
+      body: inApp
+        ? 'Most of them work. If yours doesn’t, you can paste the text instead.'
+        : 'Lots of them work, but some big ones, like Allrecipes, won’t let us in. You can paste the text from those.',
+    },
     { title: 'TikTok', body: 'Works when the recipe is written in the caption.' },
     {
       title: 'Instagram and others',
@@ -121,9 +126,11 @@ export default function ImportLink({
   ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 xl:gap-x-20 gap-y-14 items-start">
+    <div>
       {(loading || waiting) && <ReadingRecipe host={url || initialUrl ? hostOf(url || initialUrl || '') : undefined} />}
-      <div className="lg:col-span-7 min-w-0">
+      {/* Needs a mouse and a bookmarks bar, so not on phones and tablets. The app has its own share button. */}
+      {!inApp && <div className="hidden md:pointer-fine:block mb-14"><SaveToSyftCard /></div>}
+      <div className="max-w-3xl">
         <PanelIntro title="Import a link.">
           Paste the address of a recipe page. We&apos;ll keep the ingredients and steps, and you can tidy anything up before saving.
         </PanelIntro>
@@ -177,7 +184,6 @@ export default function ImportLink({
           <ImportHelp
             failure={blocked}
             onRecipe={setRecipe}
-            buttonTip={false}
             secondary={
               <button
                 type="button"
@@ -203,9 +209,6 @@ export default function ImportLink({
           </>
         )}
       </div>
-
-      {/* Phones have no bookmarks bar, and the app has its own share button. */}
-      {!inApp && <div className="hidden md:block lg:col-span-5"><SaveToSyftCard /></div>}
     </div>
   );
 }

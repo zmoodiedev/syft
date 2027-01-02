@@ -7,6 +7,7 @@ import type { Recipe } from '@/app/components/RecipeForm';
 import ReadPastedText from './ReadPastedText';
 import { useInApp } from '@/app/hooks/useInApp';
 import { SERVER_HANDLED } from '@/app/lib/nativeApp';
+import { refusesUs } from '@/app/lib/refusingSites';
 
 export const hostOf = (s: string) => { try { return new URL(s).hostname.replace(/^www\./, ''); } catch { return 'that page'; } };
 
@@ -21,6 +22,8 @@ export interface ImportFailure {
 
 /** Has our server read the recipe at a link. Throws an ImportFailure if it can't. */
 export async function importFromServer(user: User, url: string): Promise<Recipe> {
+  // No point making anyone wait for a site that always turns us away.
+  if (refusesUs(url)) throw { host: hostOf(url), url, refused: true } satisfies ImportFailure;
   let res: Response;
   let data: Record<string, unknown>;
   try {
@@ -53,13 +56,10 @@ export function ImportHelp({
   failure,
   onRecipe,
   secondary,
-  buttonTip = true,
 }: {
   failure: ImportFailure;
   onRecipe: (r: Recipe) => void;
   secondary?: React.ReactNode;
-  /** Mention the Save to Syft button. Off where the page already shows it. */
-  buttonTip?: boolean;
 }) {
   const inApp = useInApp();
   const social = SERVER_HANDLED.test(failure.url);
@@ -81,10 +81,18 @@ export function ImportHelp({
           then <span className="font-bold text-spruce">Save to Syft</span>. Or copy the recipe from the page and paste it below.
         </p>
       ) : (
-        <p className="mt-2 text-moss leading-relaxed max-w-xl">
-          Your browser can still open it. Copy the recipe from the page and paste it below, and we&rsquo;ll sort out the
-          ingredients and steps. Copying the whole page is fine, we skip the ads and comments.
-        </p>
+        <>
+          <p className="mt-2 hidden md:pointer-fine:block text-moss leading-relaxed max-w-xl">
+            Your browser can still open it. Go to the page and click <span className="font-bold text-spruce">Save to Syft</span> in
+            your bookmarks bar. No button yet?{' '}
+            <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Add it to your browser</Link>.
+            Or copy the recipe from the page and paste it below.
+          </p>
+          <p className="mt-2 md:pointer-fine:hidden text-moss leading-relaxed max-w-xl">
+            Your browser can still open it. Copy the recipe from the page and paste it below, and we&rsquo;ll sort out the
+            ingredients and steps. Copying the whole page is fine, we skip the ads and comments.
+          </p>
+        </>
       )}
       <a
         href={failure.url}
@@ -98,11 +106,6 @@ export function ImportHelp({
       <div className="mt-5">
         <ReadPastedText sourceUrl={failure.url} onRecipe={onRecipe} secondary={secondary} />
       </div>
-      {buttonTip && !inApp && !social && (
-        <p className="mt-6 hidden sm:block text-sm text-moss">
-          On a computer? The <Link href="/save-to-syft" className="font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4">Save to Syft button</Link> grabs recipes like this in one click.
-        </p>
-      )}
     </section>
   );
 }
