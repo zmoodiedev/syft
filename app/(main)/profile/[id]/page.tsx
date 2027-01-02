@@ -563,6 +563,7 @@ export default function ProfilePage() {
   if (profileAccessDenied) {
     return (
       <div className="min-h-[70vh] bg-mint">
+        <UpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} reason="social_features" />
         <div className="container mx-auto max-w-6xl px-6 pt-16 pb-20 flex flex-col sm:flex-row sm:items-center gap-10">
           <Portrait src={profile.photoURL} name={name} />
           <div className="max-w-md">
