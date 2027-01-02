@@ -7,7 +7,7 @@ import FaqList from '@/app/components/editorial/FaqList';
 const faqs = [
   {
     q: 'How do I save a recipe from a website?',
-    a: "Copy the link and paste it into Syft. We fill in the ingredients and steps for you to check and save. On a computer, there's an even quicker way: add our Save to Syft button to your bookmarks bar, then click it on any recipe page. It even works on sites where pasting a link doesn't.",
+    a: "On a computer, add our Save to Syft button to your bookmarks bar, then click it on a recipe page. Syft opens with the ingredients and steps filled in, ready to check and save. On your phone, copy the link and paste it into Syft. Some big sites, like Allrecipes, won't let us read their links. For those, copy the recipe and paste the text.",
   },
   {
     q: 'Can I save recipes from TikTok?',

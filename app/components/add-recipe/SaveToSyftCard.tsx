@@ -39,27 +39,29 @@ function BrowserSketch() {
   );
 }
 
-/** Beside "Import a link" on computers: what the bookmarks bar button does, and the button itself. */
+/** Above the link box on computers, where it's the best way to save from a website: what the button does, and the button itself. */
 export default function SaveToSyftCard() {
   const [hint, setHint] = useState<string | null>(null);
 
   return (
-    <aside aria-labelledby="save-button-title" className="rounded-2xl bg-pistachio-soft border border-spruce/10 p-6 lg:p-7">
-      <BrowserSketch />
-      <h3 id="save-button-title" className="mt-6 font-display font-semibold text-spruce text-2xl leading-tight tracking-[-0.02em]">
-        Or save it in one click.
-      </h3>
-      <p className="mt-2 text-moss leading-relaxed">
-        Drag this button up to your bookmarks bar. Then click it on any recipe page, and Syft opens with the recipe
-        filled in. It even works on sites where pasting a link doesn&rsquo;t.
-      </p>
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <SaveToSyftButton onHint={setHint} />
-        <Link href="/save-to-syft" className="text-sm font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 hover:decoration-spruce">
-          Need a hand?
-        </Link>
+    <section aria-labelledby="save-button-title" className="grid grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] items-center gap-8 lg:gap-14 rounded-2xl bg-pistachio-soft border border-spruce/10 p-6 lg:p-8">
+      <div>
+        <h2 id="save-button-title" className="font-display font-semibold text-spruce text-[clamp(1.75rem,3vw,2.25rem)] leading-[1.05] tracking-[-0.025em]">
+          Save it in one click.
+        </h2>
+        <p className="mt-2 text-moss leading-relaxed">
+          Drag this button up to your bookmarks bar. Then click it on any recipe page, and Syft opens with the recipe
+          filled in. It works on big sites like Allrecipes, where pasting a link doesn&rsquo;t.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <SaveToSyftButton onHint={setHint} />
+          <Link href="/save-to-syft" className="text-sm font-bold text-spruce underline decoration-garden decoration-2 underline-offset-4 hover:decoration-spruce">
+            Need a hand?
+          </Link>
+        </div>
+        <p role="status" className={hint ? 'mt-4 text-sm text-spruce' : 'sr-only'}>{hint}</p>
       </div>
-      <p role="status" className={hint ? 'mt-4 text-sm text-spruce' : 'sr-only'}>{hint}</p>
-    </aside>
+      <BrowserSketch />
+    </section>
   );
 }
