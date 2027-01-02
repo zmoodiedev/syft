@@ -105,7 +105,7 @@ async function extractFromText(text: string, sourceUrl: string, kind: 'webpage t
     } catch (err) {
         // Don't show the provider's raw error (keys, request ids) to the user.
         console.error('Recipe extraction failed:', err);
-        throw new Error('We couldn\'t read that recipe right now. Try again in a minute, or scan a screenshot instead.');
+        throw new Error('We couldn\'t read that recipe right now. Try again in a minute, or use a screenshot instead.');
     }
     const feature: AiFeature = kind === 'webpage text' ? 'import' : 'paste';
     await recordAiUsage(feature, response.model, response.usage, userId);

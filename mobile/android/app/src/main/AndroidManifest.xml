@@ -52,6 +52,13 @@
         </provider>
     </application>
 
+    <!-- Lets Syft find the phone's camera app, so "Take a photo" doesn't fall back to the gallery. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

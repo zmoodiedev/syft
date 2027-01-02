@@ -104,7 +104,7 @@ export default function ScanRecipe({
   if (phase === 'done' && recipe) {
     return (
       <div>
-        <BackLink onClick={() => { setRecipe(null); setPhase('idle'); onDirtyChange?.(false); }}>Scan a different photo</BackLink>
+        <BackLink onClick={() => { setRecipe(null); setPhase('idle'); onDirtyChange?.(false); }}>Use a different picture</BackLink>
         <p className="mb-8 text-moss">Here&apos;s what we read. Give it a quick check before you save.</p>
         <RecipeForm initialData={recipe} onDirtyChange={onDirtyChange} />
       </div>
@@ -113,7 +113,7 @@ export default function ScanRecipe({
 
   return (
     <div className="max-w-3xl">
-      <PanelIntro title="Scan a photo.">
+      <PanelIntro title="Use a picture.">
         A recipe card, a cookbook page or a screenshot. We&apos;ll read it and fill everything in.
       </PanelIntro>
 
@@ -152,7 +152,7 @@ export default function ScanRecipe({
           <span className="w-14 h-14 rounded-full bg-pistachio/70 text-garden flex items-center justify-center mb-4">
             <FiImage className="w-6 h-6" aria-hidden="true" />
           </span>
-          <p className="font-display text-2xl font-semibold text-spruce tracking-[-0.02em]">Drop a photo here</p>
+          <p className="font-display text-2xl font-semibold text-spruce tracking-[-0.02em]">Drop a picture here</p>
           <p className="mt-1 text-moss">or pick one from your device</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <button
@@ -161,19 +161,19 @@ export default function ScanRecipe({
               className="inline-flex items-center gap-2 rounded-full bg-garden text-white px-6 py-3 font-bold shadow-[0_14px_30px_-12px_rgba(var(--shadow-rgb),0.55)] transition-transform hover:-translate-y-0.5"
             >
               <FiImage className="w-4 h-4" aria-hidden="true" />
-              Choose a photo
+              Choose a picture
             </button>
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="sm:hidden inline-flex items-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-6 py-3 font-bold"
+              className="hidden pointer-coarse:inline-flex items-center gap-2 rounded-full border-2 border-spruce/20 text-spruce px-6 py-3 font-bold"
             >
               <FiCamera className="w-4 h-4" aria-hidden="true" />
-              Take a photo
+              Take a picture
             </button>
           </div>
           <p className="mt-6 text-sm text-moss">Works best with the whole recipe in frame and good light.</p>
-          <p className="mt-1.5 text-xs text-moss">Up to {SCANS_PER_DAY} scans a day.</p>
+          <p className="mt-1.5 text-xs text-moss">Up to {SCANS_PER_DAY} pictures a day.</p>
         </div>
       )}
     </div>
