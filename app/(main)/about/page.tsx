@@ -52,7 +52,7 @@ export default function WhoWeAre() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="lg:col-span-4 lg:col-start-9 text-lg text-moss leading-relaxed"
         >
-          Syft started as a personal project. The question was simple: why is saving a recipe so annoying?
+          Syft started as a personal project. The question was simple: why is trying to use and save an online recipe so annoying?
         </motion.p>
       </div>
 
