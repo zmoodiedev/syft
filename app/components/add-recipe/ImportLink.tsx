@@ -190,7 +190,7 @@ export default function ImportLink({
                 onClick={() => onSwitchMethod('photo')}
                 className="text-sm font-bold text-moss hover:text-spruce transition-colors"
               >
-                Or scan a screenshot
+                Or use a screenshot
               </button>
             }
           />

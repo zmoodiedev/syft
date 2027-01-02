@@ -6,7 +6,7 @@ import { MethodId } from '@/app/components/add-recipe/shared';
 const METHODS: { id: MethodId; icon: React.ElementType; title: string; note: string }[] = [
   { id: 'manual', icon: FiEdit3,     title: 'Type it in',     note: 'Start from a blank page' },
   { id: 'link',   icon: FiLink,      title: 'Import a link',  note: 'A recipe page or TikTok' },
-  { id: 'photo',  icon: FiCamera,    title: 'Scan a photo',   note: 'A card, page or screenshot' },
+  { id: 'photo',  icon: FiCamera,    title: 'Use a picture',  note: 'A card, page or screenshot' },
   { id: 'paste',  icon: FiClipboard, title: 'Paste the text', note: 'From a note or caption' },
 ];
 
