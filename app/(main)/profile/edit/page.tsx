@@ -14,7 +14,7 @@ import { usePushNotification } from '@/app/hooks/usePushNotification';
 import { openNativePushSettings } from '@/app/lib/nativePush';
 import DeleteAccountModal from '@/app/components/DeleteAccountModal';
 import SignInMethods from '@/app/components/account/SignInMethods';
-import { uploadImage, deleteImage } from '@/lib/cloudinary';
+import { uploadImage, deleteImage, PhotoUploadError } from '@/lib/cloudinary';
 import { auth } from '@/app/lib/firebase';
 import { Spinner } from '@/app/components/editorial/forms';
 import { Sprig } from '@/app/components/editorial/PassedAround';
@@ -218,7 +218,7 @@ export default function EditProfilePage() {
       router.push(`/profile/${user.uid}`);
     } catch (error) {
       console.error('Error updating profile:', error);
-      toast.error('That didn’t save. Try again.');
+      toast.error(error instanceof PhotoUploadError ? error.message : 'That didn’t save. Try again.');
     } finally {
       setSaving(false);
     }

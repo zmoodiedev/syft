@@ -119,7 +119,7 @@ export default function SharedRecipePage() {
       if (res.status === 403) { setShowUpgradeModal(true); return; }
       if (!res.ok) throw new Error('Failed to save');
       const data = await res.json();
-      toast.success('Saved to your cookbook');
+      toast.success(data.photoNote ? 'Saved, but without the photo' : 'Saved to your cookbook');
       router.push(`/recipes/${data.id}`);
     } catch {
       toast.error('That didn’t save. Try again.');
